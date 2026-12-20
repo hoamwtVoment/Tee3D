@@ -20,22 +20,44 @@ add_library(tee_simulation STATIC
     shared/Movement.cpp
     shared/Motion.cpp
     shared/PlayerText.cpp
+    shared/Directory.cpp
     shared/Simulation.cpp
     shared/SimulationCombat.cpp
 )
 target_include_directories(tee_simulation PUBLIC shared)
 
 if(UNIX OR BUILD_TESTING)
+    add_library(tee_directory STATIC server/DirectoryRegistry.cpp)
+    target_link_libraries(tee_directory PUBLIC tee_simulation)
+    target_include_directories(tee_directory PUBLIC server)
     add_library(tee_room STATIC server/Room.cpp server/Controller.cpp)
     target_link_libraries(tee_room PUBLIC tee_simulation)
 endif()
 if(UNIX)
     find_package(OpenSSL REQUIRED)
     find_package(Threads REQUIRED)
+    add_executable(tee3d-master server/Master.cpp)
+    target_link_libraries(tee3d-master PRIVATE tee_directory OpenSSL::Crypto)
     add_executable(tee3d-server server/main.cpp server/DatagramRoom.cpp shared/Datagram.cpp)
     target_link_libraries(tee3d-server PRIVATE tee_room OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
 if(BUILD_TESTING)
+    add_executable(directory_tests tests/DirectoryTests.cpp)
+    target_link_libraries(directory_tests PRIVATE tee_directory)
+    add_test(NAME directory COMMAND directory_tests)
+    if(UNIX)
+        add_executable(browser_probe tests/BrowserProbe.cpp client/ServerBrowser.cpp)
+        target_include_directories(browser_probe PRIVATE client)
+        target_link_libraries(browser_probe PRIVATE tee_simulation Threads::Threads)
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+        find_program(OPENSSL_CLI openssl)
+        if(Python3_Interpreter_FOUND AND OPENSSL_CLI)
+            add_test(NAME directory_loopback COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/DirectoryLive.py"
+                $<TARGET_FILE:tee3d-master> $<TARGET_FILE:tee3d-server> $<TARGET_FILE:browser_probe>)
+            set_tests_properties(directory_loopback PROPERTIES TIMEOUT 110 RUN_SERIAL TRUE)
+        endif()
+    endif()
     foreach(suite Simulation Impact Motion Arena Room Controller)
         string(TOLOWER "${suite}" name)
         add_executable(${name}_tests tests/${suite}Tests.cpp)

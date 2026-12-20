@@ -83,8 +83,19 @@ bool Controls(Room::Seat &seat,const Words &args)
 }
 } // namespace
 
-Controller::Controller(std::function<bool(std::string_view)> verify)
-    : verifyPassword(std::move(verify)) {}
+Controller::Controller(std::function<bool(std::string_view)> verify,AuditSink sink)
+    : verifyPassword(std::move(verify)),audit(std::move(sink)) {}
+
+// Only internal event names and seat IDs reach the sink, never command lines,
+// player names, addresses, chat messages or authentication material.
+void Controller::Log(std::string_view event,int player,int target) const
+{
+    if(!audit) return;
+    std::string text="tick="+std::to_string(now)+" event="+std::string(event);
+    if(player) text+=" player="+std::to_string(player);
+    if(target) text+=" target="+std::to_string(target);
+    audit(text);
+}
 
 void Controller::Player::Notify(std::string_view notice)
 {
@@ -149,6 +160,13 @@ void Controller::Load(ArenaId map,bool reset)
 {
     Resolve(VoteOutcome::Cancelled);
     room.Load(map,reset);
+    Log(std::string("map_loaded map=")+ArenaName(map));
+}
+
+void Controller::SetStartMap(ArenaId map)
+{
+    startMap=map;
+    Load(startMap,true);
 }
 
 int Controller::Join()
@@ -162,12 +180,13 @@ int Controller::Join()
     if(!slot) return 0;
     if(empty) {
         room.SetRules({});
-        Load(ArenaId::DM1,true);
+        Load(startMap,true);
     }
     room.Join(slot);
     Player &p=players[slot];
     p.occupied=true;
     p.joinedAt=p.lastInput=p.window=now;
+    Log("join",slot);
     return slot;
 }
 
@@ -188,6 +207,7 @@ void Controller::Remove(int id,bool expelled)
     // particular, its final Leave must not remove a newer occupant.
     players[id].kicked=true;
     players[id].expelled=expelled;
+    Log(expelled ? "expelled" : "leave",id);
     if(players[id].announced || expelled)
         Announce(Label(id)+(expelled ? " 被踢出了房间" : " 退出了游戏"));
     for(auto &p:players) p.nextRoster=0;
@@ -285,6 +305,7 @@ void Controller::Command(int id,std::string_view line)
     if(now-p.window>=Second) { p.window=now; p.commands=0; }
     if(++p.commands>160 || line.size()>512 ||
        std::any_of(line.begin(),line.end(),[](unsigned char c){return c<32 || c>126;})) {
+        Log("invalid_or_excess_input",id);
         Remove(id);
         return;
     }
@@ -334,12 +355,14 @@ void Controller::Command(int id,std::string_view line)
     } else if(cmd=="vote" && n==1 && (arg=="1" || arg=="-1")) {
         Vote(id,arg=="1" ? 1 : -1);
     } else if(cmd=="rcon_logout" && !n) {
+        if(p.admin) Log("admin_logout",id);
         p.admin=false;
         p.Notify("RCON logged out.");
     } else if(cmd=="rcon_auth") {
         if(now<p.nextAuth) { p.Notify("Please wait before trying again."); return; }
         p.nextAuth=now+2*Second;
         p.admin=n==1 && verifyPassword && verifyPassword(arg);
+        Log(p.admin ? "admin_login" : "admin_rejected",id);
         p.Notify(p.admin ? "RCON authenticated." : "RCON rejected.");
     } else if(!p.admin) {
         p.Notify("Admin only. Use rcon_auth <password>.");
@@ -357,6 +380,7 @@ void Controller::Command(int id,std::string_view line)
             return;
         }
         room.SetRules(rules);
+        Log(cmd=="tune" ? "tune" : "tune_reset",id);
         p.Notify(feedback);
     } else if(cmd=="mute_chat" || cmd=="unmute_chat") {
         const bool mute=cmd=="mute_chat";
@@ -368,14 +392,18 @@ void Controller::Command(int id,std::string_view line)
             p.Notify("Player is not muted.");
         } else {
             SetMute(who,mute ? seconds : 0);
+            Log(mute ? "mute_chat" : "unmute_chat",id,who);
             if(!p.social) p.Notify(mute ? "Player muted." : "Player unmuted.");
         }
     } else if(cmd=="give" && n==1 && arg=="all") {
         room.Give(id);
+        Log("give_all",id);
         p.Notify("Inventory refilled.");
     } else if(cmd=="respawn" && !n) {
         room.Respawn(id);
+        Log("respawn",id);
     } else if(cmd=="reset" && !n) {
+        Log("reset",id);
         Load(room.map,true);
         Broadcast("Room reset.");
     } else if(cmd=="kick" && n==1) {
@@ -384,12 +412,15 @@ void Controller::Command(int id,std::string_view line)
            (!Kicked(who) || (who>=BotId && who<BotId+BotCount))) {
             Resolve(VoteOutcome::Cancelled);
             Apply(Proposal::Kick,who<=Room::MaxUsers ? -who : who-BotId);
+            Log("kick",id,who);
             p.Notify("Player removed.");
         } else p.Notify("Invalid player ID.");
     } else if(cmd=="force_vote" && n==1 && (arg=="yes" || arg=="no")) {
         if(!ballot) p.Notify("No active vote.");
+        else Log(arg=="yes" ? "force_vote_yes" : "force_vote_no",id);
         Resolve(arg=="yes" ? VoteOutcome::ForcedYes : VoteOutcome::ForcedNo);
     } else if(cmd=="map" && n==1 && (arg=="dm1" || arg=="baseplate")) {
+        Log("change_map",id);
         Load(arg=="dm1" ? ArenaId::DM1 : ArenaId::Baseplate,false);
         Broadcast("Map changed.");
     }
@@ -403,7 +434,7 @@ void Controller::Tick()
         if(Kicked(id)) continue;
         const auto &p=players[id];
         const auto idle=now-p.lastInput;
-        if(idle>8*Second) { Remove(id); continue; }
+        if(idle>8*Second) { Log("timeout",id); Remove(id); continue; }
         if(idle>Second/2) {
             room.seats[id].game.inputFrame={};
             room.seats[id].typing=false;

@@ -1,6 +1,8 @@
 #pragma once
 #include "Controller.h"
 #include "Realtime.h"
+#include "Directory.h"
+#include <chrono>
 #include <netinet/in.h>
 #include <memory>
 
@@ -17,12 +19,18 @@ class DatagramRoom {
     };
     std::array<std::unique_ptr<Lane>,Room::MaxUsers+1> peers{};
     int fd{-1};
+    std::optional<directory::Endpoint> master;
+    std::chrono::steady_clock::time_point lastHeartbeat{};
+    int announcedUsers{-1};
+    ArenaId announcedMap{};
+    std::string roomName;
     bool Send(int id,Lane &lane,std::string_view message);
 public:
     bool Bind(sockaddr_in address);
+    void Advertise(directory::Endpoint endpoint,std::string_view name);
     std::string Offer(int id);
     void Leave(int id);
-    void Read(Controller &room,uint64_t frame);
+    void Read(Controller &room,uint64_t frame,int users);
     std::string Snapshot(int id,Controller &room,uint64_t frame);
 };
 } // namespace tee

@@ -1,4 +1,5 @@
 #include "DatagramRoom.h"
+#include "DirectorySocket.h"
 #include <openssl/crypto.h>
 #include <openssl/rand.h>
 #include <charconv>
@@ -44,9 +45,29 @@ bool DatagramRoom::Send(int id,Lane &lane,std::string_view message)
         reinterpret_cast<sockaddr*>(&lane.peer),sizeof(lane.peer))==ssize_t(packet.size());
 }
 
-void DatagramRoom::Read(Controller &room,uint64_t frame)
+void DatagramRoom::Advertise(directory::Endpoint endpoint,std::string_view name)
+{
+    master=endpoint;
+    roomName=name;
+}
+
+void DatagramRoom::Read(Controller &room,uint64_t frame,int users)
 {
     if(fd<0) return;
+    if(!master && !users) return;
+    if(master) {
+        using namespace std::chrono_literals;
+        const auto now=std::chrono::steady_clock::now();
+        const bool changed=users!=announcedUsers || room.Map()!=announcedMap;
+        if(announcedUsers<0 || now-lastHeartbeat>=(changed ? 1s : 10s)) {
+            std::string hello(directory::Heartbeat);
+            hello.resize(4+directory::TokenSize);
+            directory::SendPacket(fd,*master,hello);
+            lastHeartbeat=now;
+            announcedUsers=users;
+            announcedMap=room.Map();
+        }
+    }
     for(int budget=0;budget<48;++budget) {
         char buffer[wire::Datagram::Limit+1];
         sockaddr_in from{};
@@ -54,6 +75,21 @@ void DatagramRoom::Read(Controller &room,uint64_t frame)
         const auto n=recvfrom(fd,buffer,sizeof(buffer),MSG_DONTWAIT,reinterpret_cast<sockaddr*>(&from),&size);
         if(n<0) return;
         if(n<=0 || size!=sizeof(from)) continue;
+        // Browser traffic never enters a session or consumes a player slot.
+        if(master && n==4+directory::TokenSize) {
+            const std::string_view packet(buffer,size_t(n));
+            const auto source=directory::Address(from);
+            if(packet.starts_with(directory::Ping)) {
+                directory::SendPacket(fd,source,std::string(directory::Pong)+std::string(packet.substr(4)));
+                continue;
+            }
+            if(source==*master && packet.starts_with(directory::Challenge)) {
+                const directory::Entry entry{{},roomName,"DM",ArenaName(room.Map()),users,Room::MaxUsers};
+                directory::SendPacket(fd,source,std::string(directory::Register)+std::string(packet.substr(4))+
+                    directory::Describe(entry));
+                continue;
+            }
+        }
         const int id=static_cast<unsigned char>(buffer[0]);
         if(id<1 || id>Room::MaxUsers || !peers[id] || room.Kicked(id)) continue;
         Lane &lane=*peers[id];

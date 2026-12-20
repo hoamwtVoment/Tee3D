@@ -1,0 +1,17 @@
+[Unit]
+Description=Tee3D server directory
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/tee3d-master/tee3d-master
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

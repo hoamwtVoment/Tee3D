@@ -1,0 +1,7 @@
+# Copy to server.cfg in the game server working directory.
+sv_name "Tee3D"
+sv_port 21451
+sv_map dm1
+# Register on the master only when explicitly enabled.
+sv_register 0
+master_server "127.0.0.1:21453"

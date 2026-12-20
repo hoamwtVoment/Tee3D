@@ -1,5 +1,7 @@
 #include "Controller.h"
 #include "DatagramRoom.h"
+#include "DirectorySocket.h"
+#include "RoomConfig.h"
 #include <openssl/ssl.h>
 #include <openssl/sha.h>
 #include <arpa/inet.h>
@@ -17,7 +19,7 @@
 
 namespace {
 using namespace std::chrono_literals;
-constexpr char Name[]="3d测试啦啦啦咯咯咯";
+tee::RoomConfig settings;
 std::string verifier;
 
 bool Authenticate(std::string_view password)
@@ -30,12 +32,39 @@ bool Authenticate(std::string_view password)
     return CRYPTO_memcmp(hex,verifier.data(),64)==0;
 }
 
-tee::Controller room(Authenticate);
+// Called under the room lock. Never let slow journal/file writes hold up a
+// tick, and keep memory bounded even when the log consumer has stopped.
+std::deque<std::string> events;
+unsigned dropped{};
+void Record(const std::string &event)
+{
+    if(events.size()>=256) { ++dropped; return; }
+    events.push_back(event);
+}
+tee::Controller room(Authenticate,Record);
 tee::DatagramRoom realtime;
 std::mutex lock;
 std::atomic<int> sockets{};
 uint64_t frame{};
 int users{};
+
+void LogLoop()
+{
+    std::deque<std::string> pending;
+    for(;;) {
+        unsigned missed;
+        {
+            std::scoped_lock guard(lock);
+            pending.swap(events);
+            missed=dropped;
+            dropped=0;
+        }
+        if(missed) std::fprintf(stderr,"event=log_overflow dropped=%u\n",missed);
+        for(const auto &event:pending) std::fprintf(stderr,"%s\n",event.c_str());
+        pending.clear();
+        std::this_thread::sleep_for(100ms);
+    }
+}
 
 // Each socket is owned by a single thread. TLS and network backpressure
 // never hold the game lock. Slow readers skip old frames instead of queuing.
@@ -63,7 +92,7 @@ bool Send(SSL *session,std::string_view data)
 void Play(SSL *session,int fd,int id)
 {
     if(!id) { Send(session,"full"); return; }
-    if(!Send(session,"hello "+std::to_string(id)+" "+Name)) return;
+    if(!Send(session,"hello "+std::to_string(id)+" "+settings.name)) return;
     uint64_t last=0;
     for(;;) {
         std::string packet;
@@ -125,6 +154,8 @@ void Client(SSL_CTX *context,int fd)
             Play(session,fd,id);
         } catch(const std::exception &) {
             // Reject this connection without logging user commands.
+            std::scoped_lock guard(lock);
+            Record("event=client_error");
         }
         if(id) {
             std::scoped_lock guard(lock);
@@ -133,6 +164,9 @@ void Client(SSL_CTX *context,int fd)
             --users;
         }
         SSL_shutdown(session);
+    } else {
+        std::scoped_lock guard(lock);
+        Record("event=handshake_failed");
     }
     SSL_free(session);
     close(fd);
@@ -145,8 +179,8 @@ void SimulationLoop()
     for(;;) {
         {
             std::scoped_lock guard(lock);
+            realtime.Read(room,frame,users);
             if(users) {
-                realtime.Read(room,frame);
                 room.Tick();
                 ++frame;
             }
@@ -159,6 +193,37 @@ void SimulationLoop()
 
 int main(int argc,char **argv)
 {
+    bool localCheck=false;
+    std::optional<tee::directory::Endpoint> master;
+    std::string path="server.cfg";
+    bool explicitConfig=false;
+    std::optional<std::string> masterOverride;
+    for(int i=1;i<argc;++i) {
+        const std::string_view option=argv[i];
+        if(option=="--check-local") localCheck=true;
+        else if(option=="--master" && i+1<argc) masterOverride=argv[++i];
+        else if(option=="--config" && i+1<argc) {
+            path=argv[++i];
+            explicitConfig=true;
+        } else {
+            std::fputs("Usage: tee3d-server [--check-local] [--config file] [--master host[:port]]\n",stderr);
+            return 2;
+        }
+    }
+    std::error_code error;
+    if(explicitConfig || std::filesystem::exists(path,error) || error) {
+        size_t badLine;
+        if(!tee::cfg::Read(path,[](auto &key,auto &value){return settings.Set(key,value);},badLine)) {
+            std::fprintf(stderr,"Cannot load server config (line %zu).\n",badLine);
+            return 2;
+        }
+    }
+    if(masterOverride || (settings.advertise && !localCheck)) {
+        master=tee::directory::Resolve(masterOverride.value_or(settings.master));
+        if(!master) std::fputs("Master unavailable; starting unlisted.\n",stderr);
+    }
+    if(localCheck && master && (master->ip>>24)!=127) return 2;
+    room.SetStartMap(settings.map=="dm1" ? tee::ArenaId::DM1 : tee::ArenaId::Baseplate);
     std::signal(SIGPIPE,SIG_IGN);
     std::ifstream("rcon.sha256")>>verifier;
     SSL_CTX *ctx=SSL_CTX_new(TLS_server_method());
@@ -175,23 +240,26 @@ int main(int argc,char **argv)
     setsockopt(server,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof(reuse));
     sockaddr_in addr{};
     addr.sin_family=AF_INET;
-    const bool localCheck=argc==2 && std::string_view(argv[1])=="--check-local";
     addr.sin_addr.s_addr=htonl(localCheck?INADDR_LOOPBACK:INADDR_ANY);
-    addr.sin_port=htons(localCheck?21452:21451);
+    addr.sin_port=htons(localCheck?21452:settings.port);
     if(bind(server,reinterpret_cast<sockaddr*>(&addr),sizeof(addr)) || listen(server,16)) {
         std::perror("Tee3D listen");
         return 2;
     }
     const bool udp=realtime.Bind(addr);
-    std::printf("%s %s %d\n",Name,udp ? "TCP+UDP" : "TCP",int(ntohs(addr.sin_port)));
+    if(udp && master) realtime.Advertise(*master,settings.name);
+    std::printf("%s %s %d\n",settings.name.c_str(),udp ? "TCP+UDP" : "TCP",int(ntohs(addr.sin_port)));
     std::fflush(stdout);
+    std::fprintf(stderr,"event=start port=%u udp=%d listed=%d\n",
+                 unsigned(ntohs(addr.sin_port)),int(udp),int(udp && master));
+    std::thread(LogLoop).detach();
     std::thread(SimulationLoop).detach();
     for(;;) {
         const int fd=accept(server,nullptr,nullptr);
-        if(fd<0) { if(errno==EINTR) continue; return 3; }
+        if(fd<0) { if(errno==EINTR) continue; std::perror("Tee3D accept"); return 3; }
         if(sockets>=16) { close(fd); continue; }
         ++sockets;
         try { std::thread(Client,ctx,fd).detach(); }
-        catch(...) { --sockets; close(fd); }
+        catch(...) { --sockets; close(fd); std::fputs("event=thread_failed\n",stderr); }
     }
 }

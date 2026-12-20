@@ -1,4 +1,5 @@
 #include "../server/Controller.h"
+#include "../server/RoomConfig.h"
 #include "Protocol.h"
 #include "PlayerText.h"
 #include <cstdio>
@@ -198,12 +199,12 @@ void Social()
     c.Command(2,"name "+playertext::Encode("小明"));
     for(int id:{1,2}) CHECK(Read(c,id).notice=="system 「小明」 #2 加入了游戏");
     c.Command(2,"name 42");
-    for(int id:{1,2}) CHECK(Read(c,id).notice=="names 1:41 2:42");
     for(int id:{1,2}) CHECK(Read(c,id).notice=="system 「小明」 #2 改名为「B」");
-    c.Command(1,"rcon_auth unit-test");
+    for(int id:{1,2}) CHECK(Read(c,id).notice=="names 1:41 2:42");
     c.Command(2,"name 42");
     c.Command(2,"name 0A");
     for(int id:{1,2}) CHECK(Read(c,id).notice.empty());
+    c.Command(1,"rcon_auth unit-test");
     CHECK(Read(c,1).notice=="RCON authenticated.");
     for(auto bad:{"mute_chat 1","mute_chat 9","mute_chat 2 0","mute_chat 2 3601","unmute_chat 2 1"}) {
         c.Command(1,bad);
@@ -243,6 +244,34 @@ void Social()
     CHECK(Read(c,1).notice.starts_with("system 管理员强制通过投票"));
     CHECK(Read(c,1).notice=="system 「C」 #2 被踢出了房间");
     CHECK(Read(c,1).notice=="names 1:41");
+}
+
+void ConfigAndLog()
+{
+    RoomConfig cfg;
+    CHECK(!cfg.advertise && cfg.port==21451);
+    CHECK(cfg.Set("sv_name","测试 房间") && cfg.Set("sv_map","baseplate"));
+    CHECK(cfg.Set("sv_register","1") && cfg.Set("master_server","localhost:21453"));
+    CHECK(cfg.Set("sv_port","22000") && cfg.port==22000);
+    CHECK(!cfg.Set("sv_port","99999") && !cfg.Set("sv_port","-1") && cfg.port==22000);
+    CHECK(!cfg.Set("sv_register","true") && !cfg.Set("sv_map","invalid") && !cfg.Set("sv_name",""));
+    CHECK(!cfg.Set("master_server","bad host") && !cfg.Set("unknown","42"));
+    std::string events;
+    Controller c(Verify,[&](const auto &event){events+=event+"\n";});
+    c.SetStartMap(ArenaId::Baseplate);
+    CHECK(c.Join()==1 && c.Map()==ArenaId::Baseplate);
+    c.Command(1,"rcon_auth not-the-password");
+    Advance(c,101);
+    c.Command(1,"rcon_auth unit-test");
+    c.Command(1,"map dm1");
+    c.Command(1,"chat 48656c6c6f");
+    c.Leave(1);
+    CHECK(c.Join()==1 && c.Map()==ArenaId::Baseplate);
+    for(const auto *expected:{"event=join player=1","event=admin_rejected","event=admin_login",
+                             "event=map_loaded map=DM1","event=change_map player=1","event=leave player=1"})
+        CHECK(events.find(expected)!=events.npos);
+    for(const auto *secret:{"not-the-password","unit-test","48656c6c6f","Hello"})
+        CHECK(events.find(secret)==events.npos);
 }
 
 void SpectatorChat()
@@ -486,6 +515,7 @@ int main()
     Ballots();
     ChatBroadcast();
     Social();
+    ConfigAndLog();
     SpectatorChat();
     VoteChat();
     RemoteJumps();

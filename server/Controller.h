@@ -11,8 +11,11 @@ namespace tee {
 // One owner calls these methods on the simulation thread. The transport
 // supplies the sender's seat, never an id parsed from the command text.
 struct Controller {
-    explicit Controller(std::function<bool(std::string_view)> verify);
+    using AuditSink=std::function<void(const std::string &)>;
+    explicit Controller(std::function<bool(std::string_view)> verify,AuditSink sink={});
     int Join();
+    ArenaId Map() const { return room.map; }
+    void SetStartMap(ArenaId map);
     void Leave(int id);
     bool Kicked(int id) const;
     bool SendKickReason(int id) const;
@@ -46,7 +49,10 @@ private:
     };
     std::array<Player,Room::MaxUsers+1> players;
     Room room;
+    ArenaId startMap{ArenaId::DM1};
     std::function<bool(std::string_view)> verifyPassword;
+    AuditSink audit;
+    void Log(std::string_view event,int player=0,int target=0) const;
     TickNumber now{};
     std::optional<Ballot> ballot;
 
