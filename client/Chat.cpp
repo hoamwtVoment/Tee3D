@@ -170,7 +170,10 @@ void Chat::Update(App &app,float dt)
             } else if(app.network.Connecting()) {
                 System("正在连接，进入房间后再发送消息");
                 return;
-            } else Receive(0,hex,app.profile.name);
+            } else {
+                Receive(0,hex,app.profile.name);
+                app.console.Notice("聊天  你："+draft);
+            }
         }
         draft.clear();
         open=false;

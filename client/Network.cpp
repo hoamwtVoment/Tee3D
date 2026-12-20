@@ -232,7 +232,7 @@ void NetworkClient::Poll(App &app)
         app.DisconnectRoom(text);
         status=text;
         app.SetMessage(status);
-        app.console.Notice("Room disconnected.",true);
+        app.console.Notice("网络断开："+std::string(text),true);
     };
     if(!error.empty()) { failure(error); return; }
     for(const auto &move:sent) prediction.Sent(move);
@@ -268,7 +268,8 @@ void NetworkClient::Poll(App &app)
             app.offline->inputFrame={};
             roomTitle=link->title;
             status="已连接   #"+std::to_string(id);
-            app.console.Notice("Joined room as Player #"+std::to_string(id));
+            app.console.Notice("加入游戏："+roomTitle+"  · 玩家 #"+std::to_string(id));
+            app.chat.System("你加入了游戏");
         }
         const bool changed=joined || map!=int(app.arena.id);
         const float yaw=app.yaw,pitch=app.pitch;
@@ -319,16 +320,23 @@ void NetworkClient::Poll(App &app)
         if(app.vote.active && !v.active) app.menu.ClearSelection();
         app.vote=v;
         if(notice.starts_with("system ")) {
-            app.chat.System(notice.substr(7));
+            const auto text=notice.substr(7);
+            app.chat.System(text);
+            app.console.Notice("系统："+text);
         } else if(notice.starts_with("names ")) {
             app.ReceiveNames(std::string_view(notice).substr(6));
         } else if(notice.starts_with("chat ") && notice.size()>7 && notice[5]>='1' && notice[5]<='8') {
             const int peer=notice[5]-'0';
-            app.chat.Receive(peer,std::string_view(notice).substr(7),app.PeerName(peer));
+            const auto hex=std::string_view(notice).substr(7);
+            const auto name=app.PeerName(peer);
+            app.chat.Receive(peer,hex,name);
+            const auto text=playertext::Decode(hex,playertext::MaxChat);
+            app.console.Notice("聊天  "+(name.empty()?"玩家 #"+std::to_string(peer):name)+"："+text);
         } else if(notice=="Map changed." || notice=="Room reset." ||
                   notice=="Vote passed." || notice=="Vote rejected." ||
                   notice=="Vote already running or cooling down." || notice=="Please wait before switching.") {
             app.chat.System(notice);
+            app.console.Notice("系统："+notice);
         } else if(!notice.empty()) {
             app.console.RemoteNotice(std::move(notice));
         }
@@ -352,12 +360,14 @@ bool App::ConnectRoom(std::string_view address)
     if(!network.Connect(address)) return false;
     localAdmin=false;
     console.ResetRemote();
-    console.Notice("Connecting to room...");
+    console.Notice("正在连接游戏："+network.Address());
     return true;
 }
 
 void App::DisconnectRoom(std::string_view reason)
 {
+    if(network.Connected() || network.Connecting())
+        console.Notice("离开游戏："+std::string(reason));
     network.Disconnect();
     peerNames={};
     localAdmin=false;

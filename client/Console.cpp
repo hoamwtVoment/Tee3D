@@ -156,6 +156,7 @@ void ConsolePage::Show()
         Write("Type help for commands or help <name> for details.");
         Write("Try:   status     connect     weapon 4     zoom 6.75");
         Write("F2 opens the remote console. Ctrl+V pastes one line.");
+        Write("This F1 page also keeps room, network, join and chat events.");
     } else {
         Write("Enter the administrator password. Passwords are not saved.");
         Write("After login: help lists commands. Type rcon_logout to sign out.");

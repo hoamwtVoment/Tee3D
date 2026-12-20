@@ -172,6 +172,7 @@ class PauseMenu {
         }
         if(Button({905,108,169,40},"刷新",false,!loading)) {
             menu.ResetList();
+            app.console.Notice("服务器列表请求：UDP "+ServerAddress::Master());
             app.browser.Refresh(ServerAddress::Master());
             return;
         }
@@ -194,6 +195,7 @@ class PauseMenu {
                  room.ping<0 ? muted : gold);
             const bool full=room.players>=room.capacity;
             if(Button({941,y+4,133,36},full ? "已满" : "加入",false,available && !full,21)) {
+                app.console.Notice("服务器列表：正在加入 "+room.name+"  ·  "+room.address.Text());
                 app.ConnectRoom(room.address.Text());
                 menu.page=Menu::Game;
                 menu.ResetList();
@@ -462,7 +464,10 @@ public:
             if(Button({x,0,179,37},tabs[i],menu.page==i,true,26,tab)) {
                 menu.page=Menu::Page(i);
                 menu.ResetList();
-                if(menu.page==Menu::Browser) app.browser.Refresh(ServerAddress::Master());
+                if(menu.page==Menu::Browser) {
+                    app.console.Notice("服务器列表请求：UDP "+ServerAddress::Master());
+                    app.browser.Refresh(ServerAddress::Master());
+                }
                 return;
             }
         }
@@ -497,7 +502,14 @@ void App::SetPaused(bool value)
 
 void App::UpdatePause()
 {
+    const auto browserBefore=browser.State();
     browser.Poll();
+    if(browserBefore==ServerBrowser::Status::Loading && browser.State()!=browserBefore) {
+        if(browser.State()==ServerBrowser::Status::Ready)
+            console.Notice("服务器列表响应：收到 "+std::to_string(browser.Rows().size())+" 个房间");
+        else if(browser.State()==ServerBrowser::Status::Unavailable)
+            console.Notice("服务器列表响应失败：仍可手动直连",true);
+    }
     auto &field=menu.address;
     if(menu.page!=Menu::Game || network.Connected() || network.Connecting()) field={};
     if(field.focused) {

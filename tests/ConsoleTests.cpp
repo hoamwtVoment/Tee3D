@@ -314,6 +314,26 @@ void Graphics()
     CHECK(app.cameraDistance==4.65f && app.r.fovDegrees==45);
 }
 
+void ActivityLog()
+{
+    App app;
+    app.InitWorld();
+    app.profile.name="Fixture";
+    Send(app,{},VK_F1);
+    CHECK(ConsoleTest::Logged(app.console,"room, network, join and chat events"));
+    app.console.Notice("服务器列表请求：UDP 127.0.0.1:21453");
+    app.console.Notice("服务器列表响应：收到 1 个房间");
+    CHECK(ConsoleTest::Logged(app.console,"服务器列表请求") &&
+          ConsoleTest::Logged(app.console,"收到 1 个房间"));
+    app.console.Close();
+    app.chat.open=true;
+    app.inputFrame={};
+    app.inputFrame.text="本地聊天日志";
+    app.inputFrame.keysPressed[VK_RETURN]=true;
+    app.chat.Update(app,.02f);
+    CHECK(ConsoleTest::Logged(app.console,"聊天  你：本地聊天日志"));
+}
+
 } // namespace
 
 int main()
@@ -329,6 +349,7 @@ int main()
     ConnectionInput();
     Administration();
     Graphics();
+    ActivityLog();
     fs::remove(root/"Tee3D/client.cfg");
     fs::remove(root/"Tee3D/Admin/rcon.sha256");
     fs::remove(root/"Tee3D/Admin");
