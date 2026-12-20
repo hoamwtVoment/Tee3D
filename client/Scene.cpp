@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Art.h"
+#include "Visibility.h"
 
 namespace tee {
 
@@ -14,8 +15,12 @@ void App::DrawScene(bool hud)
     DrawShadows(r,*this);
     DrawPickups(r,*this);
 
+    const Visibility view(r);
     for(const Bot &bot : bots) {
         if(!bot.alive) continue;
+        // A hook may cross the screen even when its owner is behind us.
+        const bool showBody=view.Contains(bot.pos+BodyOffset,3.5f);
+        if(!showBody && !bot.hooking) continue;
         const float opacity=PeerOpacity(bot);
         if(opacity<.02f) continue;
         r.ActorOpacity(opacity);
@@ -36,7 +41,7 @@ void App::DrawScene(bool hud)
         target.hurt = bot.hitFlash/.15f;
         target.spawn = bot.spawnFlash/.4f;
         target.clock = time;
-        DrawActor(r,target);
+        if(showBody) DrawActor(r,target);
         if(target.hooking) DrawHook(r,target);
         r.ActorOpacity(1);
     }

@@ -25,6 +25,13 @@ CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动�
 - `tests/`：`ctest --test-dir build -C Release --output-on-failure`。room_live 为独立可选联网测试，非默认目标。仅空闲测试房间允许加 --private-check，此测试还会执行换图和移除测试玩家。
 - `tools/read_dm1.py` 离线分析用户提供的 dm1.map。shared/Arena.cpp 是按图中平台、出生点和道具布局手工调整纵深的 3D 空岛版本，非通用 .map 加载器。原 Baseplate 仍可通过换图投票使用。
 
+## 渲染性能对照
+
+Windows Release 下运行 `build\Release\tee3d.exe --benchmark captures\perf`，查看输出目录的 `capture.log` 和截图。不打开交互窗口，不连接房间。DM1 固定 1280×720，本地玩家分别独处、与 7 名模拟对手同场、再同时触发 12 处爆炸。每个场景两种渲染路径交替先后，同一动画帧各渲染一次；每种先预热 40 帧，再测 300 帧。
+
+- `reference` 不做新增的视锥剔除；`culled` 是正常游戏路径；`repeat` 是相同状态重复渲染的对照截图。日志中的图元数、顶点着色器调用数取自截图帧。
+- FPS 和 1% Low 分别是全部帧和最慢 3 帧的平均耗时换算值。计时含 CPU 提交和等待 GPU 完成，不含显示器同步、网络、音频和游戏模拟；不是实战帧率。调度抖动会影响极慢帧，比较时同时看中位帧时间与提交时间。
+
 ## 联机
 
 ### 服务器列表

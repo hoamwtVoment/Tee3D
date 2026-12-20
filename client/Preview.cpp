@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Preview.h"
+#include "Benchmark.h"
 #include "Showcase.h"
 #include "PlayerText.h"
 #include <shellapi.h>
@@ -338,8 +339,9 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const std::wstring_view mode=argc>1 ? args[1] : L"";
     const bool full=mode==L"--gallery";
     const bool motion=mode==L"--motion";
+    const bool benchmark=mode==L"--benchmark";
     const bool browser=mode==L"--capture-browser";
-    if(!full && !motion && !browser && mode!=L"--capture") {
+    if(!full && !motion && !benchmark && !browser && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -357,7 +359,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     HRESULT result = app.r.Init(app.hwnd,1440,900,warp);
     log << "Init: " << std::hex << result << " " << app.r.error << std::endl;
     if(SUCCEEDED(result)) {
-        if(browser) result=BrowserPreview(app,folder);
+        if(benchmark) result=RunBenchmark(app,folder,log);
+        else if(browser) result=BrowserPreview(app,folder);
         else result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
     }
     app.r.Shutdown();

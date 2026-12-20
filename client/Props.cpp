@@ -1,4 +1,5 @@
 #include "Art.h"
+#include "Visibility.h"
 
 namespace tee::art {
 namespace {
@@ -120,6 +121,7 @@ void Picture(Renderer &r, std::string_view name, V3 at, V3 across, V3 up, Color 
 
 void DrawPickups(Renderer &r, const Simulation &game)
 {
+    const Visibility view(r);
     constexpr const char *names[] = {
         "weapon_hammer_body","weapon_gun_body","weapon_shotgun_body","weapon_grenade_body","weapon_laser_body"
     };
@@ -129,7 +131,7 @@ void DrawPickups(Renderer &r, const Simulation &game)
         const float phase = game.time*2.36f+p.pos.x*.86f;
         V3 at = p.pos+Up*(.782f+.072f*std::sin(phase));
         const float distance = Dot(at-r.eye,r.cameraForward);
-        if(distance < .75f || (game.firstPerson && distance < 1.48f)) continue;
+        if(distance < .75f || (game.firstPerson && distance < 1.48f) || !view.Contains(at,2.5f)) continue;
         const char *name = prop ? names[p.weapon] :
             (p.type==PickupType::HealthItem ? "pickup_health" : "pickup_armor");
         const auto &rect = tee3d::assets::FindSprite(name)->packed;

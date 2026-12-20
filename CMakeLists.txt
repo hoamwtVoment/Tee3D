@@ -42,6 +42,9 @@ if(UNIX)
     target_link_libraries(tee3d-server PRIVATE tee_room OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
 if(BUILD_TESTING)
+    add_executable(visibility_tests tests/VisibilityTests.cpp)
+    target_include_directories(visibility_tests PRIVATE client shared)
+    add_test(NAME visibility COMMAND visibility_tests)
     add_executable(directory_tests tests/DirectoryTests.cpp)
     target_link_libraries(directory_tests PRIVATE tee_directory)
     add_test(NAME directory COMMAND directory_tests)
@@ -150,6 +153,7 @@ add_executable(tee3d WIN32
     client/Beam.cpp
     client/HookRenderer.cpp
     client/Preview.cpp
+    client/Benchmark.cpp
     client/Showcase.cpp
     client/HUD.cpp
 )

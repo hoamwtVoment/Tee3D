@@ -1,4 +1,5 @@
 #include "Art.h"
+#include "Visibility.h"
 
 namespace tee::art {
 namespace {
@@ -53,6 +54,7 @@ void Scatter(Renderer &r, const Effect &effect)
 
 void DrawEffects(Renderer &r, const Simulation &game)
 {
+    const Visibility view(r);
     for(const auto &t:game.tracers) {
         const float u=std::clamp(t.age/Tracer::Lifetime,0.f,1.f);
         const V3 a=Lerp(t.start,t.end,u*u);
@@ -60,6 +62,7 @@ void DrawEffects(Renderer &r, const Simulation &game)
     }
     for(const auto &shot : game.shots) {
         V3 p = shot.pos;
+        if(!view.Contains(p,3.5f)) continue; // Includes the projectile trail.
         V3 along = Normalize(shot.vel);
         if(shot.explosive) {
             const float a = shot.life*9.f;
@@ -78,8 +81,13 @@ void DrawEffects(Renderer &r, const Simulation &game)
     }
     for(const Beam &beam : game.beams) DrawBeam(r,beam);
     for(const Effect &fx : game.effects) {
-        if(fx.kind==EffectKind::Burst) DrawBurst(r,fx,game.arena.SurfaceBelow(fx.pos));
-        else Scatter(r,fx);
+        if(fx.kind==EffectKind::Burst) {
+            // Includes the ground glow, debris and the pressure ring.
+            if(view.Contains(fx.pos,12.f)) DrawBurst(r,fx,game.arena.SurfaceBelow(fx.pos));
+        } else if(view.Contains(fx.pos,6.f) ||
+                  (fx.kind!=EffectKind::Hit && view.Contains({fx.pos.x,.015f,fx.pos.z},4.f))) {
+            Scatter(r,fx);
+        }
     }
 }
 
