@@ -260,11 +260,14 @@ void Administration()
     CHECK(ConsoleTest::Display(app.console)=="volume 75");
     Send(app,{},VK_DOWN);
     for(auto command:{"kick 0","kick 9","kick 105","kick 1; reset","force_vote true",
-                      "map invalid","reset extra","give all now","rcon_logout now"}) {
+                      "map","reset extra","give all now","rcon_logout now"}) {
         Run(app,"clear");
         Run(app,command);
         CHECK(ConsoleTest::Logged(app.console,"Usage: "));
     }
+    Run(app,"clear");
+    Run(app,"map 999");
+    CHECK(ConsoleTest::Logged(app.console,"Map not installed.") && app.arena.id==ArenaId::Baseplate);
     app.bots[0].kicked=true;
     app.bots[1].peerId=7;
     Run(app,"clear");

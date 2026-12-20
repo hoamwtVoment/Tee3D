@@ -67,7 +67,7 @@
 2. 将 [`server.cfg.example`](../server/server.cfg.example) 复制为 `server.cfg`，按需要调整。默认地图为 DM1，不向列表服注册。
 3. 在此目录运行 `./tee3d-server`，给玩家提供地址和[证书指纹](#certificate-fingerprint)。默认游戏端口为 TCP 和 UDP `21451`。可参考 [游戏服](../server/tee3d.service)和[列表服](../server/tee3d-master.service)的 systemd 单元。
 
-- [server.cfg 示例](../server/server.cfg.example)：放在游戏服工作目录，或用 `--config 文件路径` 指定。可配 `sv_name`、`sv_port`、`sv_map`（dm1/baseplate）、`sv_register` 和 `master_server`。默认不公开，设 `sv_register 1` 后重启生效。命令行 `--master` 优先并启用注册。无效配置会在启动时提示错误行并停止。
+- [server.cfg 示例](../server/server.cfg.example)：放在游戏服工作目录，或用 `--config 文件路径` 指定。可配 `sv_name`、`sv_port`、`sv_map`（已安装的地图名或编号）、`sv_register` 和 `master_server`。默认不公开，设 `sv_register 1` 后重启生效。命令行 `--master` 优先并启用注册。无效配置会在启动时提示错误行并停止。
 - 服务器把启动、进入、离开、换图、管理员操作和错误事件写入标准错误。使用 systemd 时可通过 `journalctl -u tee3d.service -f` 查看。事件只记录动作和座位编号等必要信息，不打印命令原文、口令或聊天正文。
 
 <a id="certificate-fingerprint" name="certificate-fingerprint"></a>
@@ -96,7 +96,7 @@
 
 - **F1 本地控制台**：`help`、`status`、`connect`、`disconnect`、`volume`、`sensitivity`、`weapon` 等。按 Tab 补全，方向键翻历史，Esc 或再按 F1 关闭。
 - **图像设置**：在 F1 输入 `fov`、`zoom`、`fps` 查看当前值、范围和默认值。加参数可修改，例如 `fov 75`（45–105，默认 56）、`zoom 8`（4.65–11，默认 6.75）、`fps 0`（隐藏实时数据，默认 1）。与 Esc 设置页同步，正常退出保存。`gfx_reset` 只恢复这三项。
-- **F2 管理控制台**：连接后直接输入管理口令，支持粘贴原有的 `rcon_auth <密码>` 整行。认证通过后输入 `help` 查看指令。可用 `give all`、`kick ID`、`force_vote yes|no`、`map dm1|baseplate`、`reset`、`respawn`。真人 ID 1–8，机器人 101–104。离线使用独立的本机校验。F1、F2 可直接切换，两边输出、历史及补全分开。口令不回显、不记入历史。关闭窗口不等于注销；用 `rcon_logout` 注销，断开或更换房间后须重新认证。
+- **F2 管理控制台**：连接后直接输入管理口令，支持粘贴原有的 `rcon_auth <密码>` 整行。认证通过后输入 `help` 查看指令。可用 `give all`、`kick ID`、`force_vote yes|no`、`map <name|id>`、`reset`、`respawn`。真人 ID 1–8，机器人 101–104。离线使用独立的本机校验。F1、F2 可直接切换，两边输出、历史及补全分开。口令不回显、不记入历史。关闭窗口不等于注销；用 `rcon_logout` 注销，断开或更换房间后须重新认证。
 - 客户端不包含口令。离线验证读取 `%LOCALAPPDATA%\Tee3D\Admin\rcon.sha256`。不要打包或分享本机的 `Admin` 目录。
 
 <a id="administration-and-tuning" name="administration-and-tuning"></a>
@@ -144,7 +144,7 @@ ctest --test-dir build-linux --output-on-failure
 
 程序输出在 `build-linux/`。开服所需配置见[开服](#hosting)。
 
-`tools/read_dm1.py` 离线分析用户提供的 dm1.map。shared/Arena.cpp 是按图中平台、出生点和道具布局手工调整纵深的 3D 空岛版本，非通用 .map 加载器。原 Baseplate 仍可通过换图投票使用。
+普通地图存放在程序旁的 `resources/maps/`。两端需要相同版本的地图，修改后重新启动。详见[地图制作与分发](maps.zh-CN.md)。`tools/read_dm1.py` 用于离线分析原版 Teeworlds DM1；它不是 Tee3D 地图加载器。
 
 <a id="networking" name="networking"></a>
 

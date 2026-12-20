@@ -5,15 +5,6 @@
 namespace tee {
 namespace {
 
-constexpr float TargetDepth = 10;
-
-Bot Target(float x, float z, int team, Weapon weapon, float facingZ)
-{
-    Bot target{{x, 0, z}, std::atan2(-x, z - facingZ), team, weapon};
-    target.spawn = target.pos;
-    return target;
-}
-
 void Countdown(float& value, float dt)
 {
     value = value <= dt + .00001f ? 0.f : value - dt;
@@ -23,31 +14,17 @@ void Countdown(float& value, float dt)
 
 void Simulation::InitWorld(ArenaId id)
 {
-    *this = Simulation{};
-    if(id==ArenaId::DM1) {
-        arena.Load(id,bots,pickups);
-        player=arena.spawn;
-        yaw=arena.startYaw;
-        pitch=-.12f;
-        SyncCamera();
+    Simulation next;
+    if(!next.arena.Load(id,next.bots,next.pickups)) {
+        arena.error=next.arena.error;
+        message="MAP LOAD FAILED: "+arena.error;
+        messageTime=10.f;
         return;
     }
-    // Stagger the targets and pickups in depth; none sit in the default
-    // camera's path. The middle target is under the reticle at spawn.
-    bots = {
-        Target(0, -TargetDepth, 0, Rifle, 0),
-        Target(-5.15f, -4, 1, Hammer, 4.5f),
-        Target(4.6f, -12, 1, Shotgun, -3),
-        Target(5.25f, -4.2f, 0, Gun, -.5f)
-    };
-    pickups = {
-        {Shotgun, {-3.35f, 0, .15f}},
-        {Grenade, {-2.65f, 0, -4.45f}},
-        {Rifle, {3.35f, 0, .15f}},
-        {Gun, {-5.1f, 0, -10.1f}, 0, true, PickupType::HealthItem},
-        {Gun, {-3.35f, 0, -10.1f}, 0, true, PickupType::ArmorItem}
-    };
-    pitch = -std::asin(CameraRise() / TargetDepth);
+    *this=std::move(next);
+    player=arena.spawn;
+    yaw=arena.startYaw;
+    pitch=arena.startPitch;
     SyncCamera();
 }
 

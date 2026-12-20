@@ -15,7 +15,7 @@ struct Controller {
     explicit Controller(std::function<bool(std::string_view)> verify,AuditSink sink={});
     int Join();
     ArenaId Map() const { return room.map; }
-    void SetStartMap(ArenaId map);
+    bool SetStartMap(ArenaId map);
     void Leave(int id);
     bool Kicked(int id) const;
     bool SendKickReason(int id) const;
@@ -27,7 +27,7 @@ private:
     using TickNumber=uint64_t;
     struct Player {
         bool occupied{},kicked{},admin{};
-        bool killFeed{},social{},announced{},expelled{};
+        bool killFeed{},social{},mapChecksum{},announced{},expelled{};
         TickNumber joinedAt{},mutedUntil{};
         TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{},nextChatHint{};
         unsigned commands{};
@@ -58,7 +58,7 @@ private:
     void PublishDeaths();
     std::optional<Ballot> ballot;
 
-    void Load(ArenaId map,bool reset);
+    bool Load(ArenaId map,bool reset);
     void Broadcast(std::string_view text);
     std::string Label(int id) const;
     void Announce(const std::string &text);

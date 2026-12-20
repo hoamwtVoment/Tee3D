@@ -73,8 +73,10 @@ void App::AdminCommand(std::string_view command,std::string_view arg)
         }
     } else if(command=="map" || command=="reset") {
         const bool reset=command=="reset";
+        const auto *map=reset ? ArenaMaps().Find(arena.id) : ArenaMaps().Find(arg);
+        if(!map) { console.remote.Notice("Map not installed.",true); return; }
         if(reset) bots.clear();
-        ChangeMap(reset?arena.id:arg=="dm1"?ArenaId::DM1:ArenaId::Baseplate);
+        ChangeMap(map->id);
         console.remote.Notice(std::string("Loaded ")+ArenaName(arena.id));
     } else if(command=="kick") {
         int target=0;
@@ -127,11 +129,12 @@ void RegisterAdmin(Registry &remote)
             app.AdminCommand("give","all");
             return true;
         }});
-    remote.push_back({"map","map dm1|baseplate","Load a map.",
-        [](App &app,ConsolePage &,std::string_view arg) {
-            const auto map=Lower(arg);
-            if(map!="dm1" && map!="baseplate") return false;
-            app.AdminCommand("map",map);
+    remote.push_back({"map","map <name|id>","Load an installed map.",
+        [](App &app,ConsolePage &page,std::string_view arg) {
+            if(arg.empty()) return false;
+            const auto *map=ArenaMaps().Find(arg);
+            if(!map) { page.Notice("Map not installed.",true); return true; }
+            app.AdminCommand("map",map->name);
             return true;
         }});
     remote.push_back({"force_vote","force_vote yes|no","Decide the current vote.",

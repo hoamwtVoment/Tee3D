@@ -9,7 +9,6 @@
 namespace tee {
 namespace {
 constexpr uint64_t Second=uint64_t(tuning::TickRate);
-constexpr int BotCount=4;
 constexpr int BotId=Death::FirstBot;
 
 // Parse borrowed spans. No transcript of console commands or passwords
@@ -156,17 +155,22 @@ void Controller::SetMute(int id,int seconds)
     if(!target.social) target.Notify(text);
 }
 
-void Controller::Load(ArenaId map,bool reset)
+bool Controller::Load(ArenaId map,bool reset)
 {
+    if(!room.Load(map,reset)) {
+        Log("map_load_failed");
+        return false;
+    }
     Resolve(VoteOutcome::Cancelled);
-    room.Load(map,reset);
     Log(std::string("map_loaded map=")+ArenaName(map));
+    return true;
 }
 
-void Controller::SetStartMap(ArenaId map)
+bool Controller::SetStartMap(ArenaId map)
 {
+    if(!Load(map,true)) return false;
     startMap=map;
-    Load(startMap,true);
+    return true;
 }
 
 int Controller::Join()
@@ -179,8 +183,8 @@ int Controller::Join()
     }
     if(!slot) return 0;
     if(empty) {
+        if(!Load(startMap,true)) return 0;
         room.SetRules({});
-        Load(startMap,true);
     }
     room.Join(slot);
     Player &p=players[slot];
@@ -248,12 +252,16 @@ void Controller::Propose(int id,int kind,int target)
     if(kind<0 || kind>int(Proposal::Spectate)) return;
     const auto type=Proposal(kind);
     if(type==Proposal::Map) {
-        if((target!=0 && target!=1) || target==int(room.map)) return;
+        if(target==int(room.map)) return;
+        if(!ArenaMaps().Find(ArenaId(target))) {
+            p.Notify("Map not installed on this server.");
+            return;
+        }
     } else if(target<0) {
         if(target < -Room::MaxUsers || -target==id || Kicked(-target) ||
            (type==Proposal::Spectate && room.seats[-target].game.spectator)) return;
     } else {
-        if(target>=BotCount) return;
+        if(target>=room.BotCount()) return;
         const Bot bot=room.Snapshot(id).bots[target];
         if(bot.kicked || (type==Proposal::Spectate && bot.spectator)) return;
     }
@@ -315,6 +323,7 @@ void Controller::Command(int id,std::string_view line)
     const size_t n=words.count-1;
     if(cmd=="i") {
         if(n==1 && arg=="kill1") { p.killFeed=true; return; }
+        if(n==1 && arg=="map1") { p.mapChecksum=true; return; }
         if(n==1 && arg=="social1") {
             p.social=true;
             return;
@@ -413,12 +422,12 @@ void Controller::Command(int id,std::string_view line)
         Log("respawn",id);
     } else if(cmd=="reset" && !n) {
         Log("reset",id);
-        Load(room.map,true);
-        Broadcast("Room reset.");
+        if(Load(room.map,true)) Broadcast("Room reset.");
+        else p.Notify("Map load failed.");
     } else if(cmd=="kick" && n==1) {
         int who;
         if(words.Read(1,who) && who!=id &&
-           (!Kicked(who) || (who>=BotId && who<BotId+BotCount))) {
+           (!Kicked(who) || (who>=BotId && who<BotId+room.BotCount()))) {
             Resolve(VoteOutcome::Cancelled);
             Apply(Proposal::Kick,who<=Room::MaxUsers ? -who : who-BotId);
             Log("kick",id,who);
@@ -428,10 +437,15 @@ void Controller::Command(int id,std::string_view line)
         if(!ballot) p.Notify("No active vote.");
         else Log(arg=="yes" ? "force_vote_yes" : "force_vote_no",id);
         Resolve(arg=="yes" ? VoteOutcome::ForcedYes : VoteOutcome::ForcedNo);
-    } else if(cmd=="map" && n==1 && (arg=="dm1" || arg=="baseplate")) {
+    } else if(cmd=="map" && n==1) {
+        const auto *entry=ArenaMaps().Find(arg);
+        if(!entry) {
+            p.Notify("Map not installed on this server.");
+            return;
+        }
         Log("change_map",id);
-        Load(arg=="dm1" ? ArenaId::DM1 : ArenaId::Baseplate,false);
-        Broadcast("Map changed.");
+        if(Load(entry->id,false)) Broadcast("Map changed.");
+        else p.Notify("Map load failed.");
     }
 }
 
@@ -495,6 +509,11 @@ std::string Controller::Frame(int id,bool *notice)
     } else header<<"0 0 0 0 0 0 0 ";
     auto &notices=players[id].notices;
     auto &viewer=players[id];
+    if(viewer.mapChecksum) {
+        const auto *entry=ArenaMaps().Find(room.map);
+        if(!entry) return {};
+        header<<"map1 "<<entry->checksum<<' ';
+    }
     if(notice) *notice=!notices.empty() || (!viewer.name.empty() && now>=viewer.nextRoster);
     // Only clients that sent a name understand this notice. Full rosters
     // clear reused seats; repeat in case a snapshot was lost on a slow PC.

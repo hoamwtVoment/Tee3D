@@ -54,6 +54,7 @@ public:
     V3 cameraRight{1,0,0}, cameraUp{0,1,0}, cameraForward{0,0,-1}, eye{};
     Mesh sphere, drum, stick, block, puff, spike;
     Mesh chainLink, hookTip, landscape;
+    int landscapeId{-1};
     HRESULT CreateMesh(Mesh &mesh, std::span<const Vertex> vertices);
     Texture teeSkin, gameAtlas, emoteAtlas;
     std::filesystem::path resourceRoot;

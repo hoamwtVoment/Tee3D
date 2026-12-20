@@ -15,7 +15,8 @@ struct Room {
     std::array<Seat,MaxUsers+1> seats; // 1..8
     ArenaId map{ArenaId::DM1};
     Room();
-    void Load(ArenaId id, bool reset);
+    bool Load(ArenaId id, bool reset);
+    int BotCount() const { return int(world.bots.size()); }
     void Join(int id);
     void Leave(int id);
     void Observe(int id,bool value);

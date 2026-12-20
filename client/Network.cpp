@@ -249,9 +249,29 @@ void NetworkClient::Poll(App &app)
         h.imbue(std::locale::classic());
         if(end==packet.npos || end>1024 ||
            !(h>>map>>kind>>v.target>>v.remaining>>v.yes>>v.no>>v.total>>v.choice) ||
-           map<0 || map>1 || kind<0 || kind>2) {
+           map<0 || map>255 || kind<0 || kind>2) {
             failure("服务器数据错误");
             return;
+        }
+        const auto *installed=ArenaMaps().Find(ArenaId(map));
+        if(!installed) {
+            failure("未安装服务器地图 ID "+std::to_string(map));
+            return;
+        }
+        // A legacy room has no fingerprint. Check every marked snapshot
+        // before switching worlds, including after votes and UDP resync.
+        h>>std::ws;
+        if(h.peek()=='m') {
+            const auto before=h.tellg();
+            std::string tag;
+            h>>tag;
+            if(tag=="map1") {
+                uint32_t checksum;
+                if(!(h>>checksum) || checksum!=installed->checksum) {
+                    failure("地图校验不一致："+installed->name);
+                    return;
+                }
+            } else h.seekg(before);
         }
         v.type=Proposal(kind);
         v.active=v.remaining>0;

@@ -25,6 +25,13 @@ add_library(tee_simulation STATIC
     shared/SimulationCombat.cpp
 )
 target_include_directories(tee_simulation PUBLIC shared)
+# Tests, the room server and the client all resolve maps beside their executable.
+add_custom_target(tee_maps
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/maps"
+        "$<TARGET_FILE_DIR:tee_simulation>/resources/maps"
+    VERBATIM)
+add_dependencies(tee_simulation tee_maps)
 
 if(UNIX OR BUILD_TESTING)
     add_library(tee_directory STATIC server/DirectoryRegistry.cpp)

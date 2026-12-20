@@ -36,6 +36,10 @@ void App::SetSpectator(bool value,bool announce)
 
 void App::ChangeMap(ArenaId id)
 {
+    if(!ArenaMaps().Find(id)) {
+        SetMessage("没有安装所选地图");
+        return;
+    }
     if(vote.active) ResolveLocalVote(VoteOutcome::Cancelled);
     // Map changes reset world state, but do not let a kicked player rejoin
     // or turn observers back into active players.
@@ -66,8 +70,7 @@ void App::StartVote(Proposal type,int target)
 {
     if(vote.active) return;
     if(type==Proposal::Map) {
-        if((target!=int(ArenaId::Baseplate) && target!=int(ArenaId::DM1)) ||
-           target==int(arena.id)) return;
+        if(!ArenaMaps().Find(ArenaId(target)) || target==int(arena.id)) return;
     } else {
         if(target<0 || target>=int(bots.size()) || bots[target].kicked ||
            (type==Proposal::Spectate && bots[target].spectator)) return;

@@ -62,7 +62,7 @@ Open **Esc → 服务器列表**. **刷新** refreshes the list, **加入** join
 Both programs read UTF-8 settings, one per line. Double-quote values containing spaces and use `#` for comments. Config files aren't scripts. Keep passwords out of them.
 
 - [Client example](../client/client.cfg.example): the game reads legacy `settings.txt` first, then `client.cfg`. On exit it saves the latter without changing the old file. Edit it while the game is closed. It supports nickname, zoom (4.65–11), FOV (45–105), sensitivity (0.1–5), volume (0–1), mute, performance display, and directory address.
-- [Server example](../server/server.cfg.example): use `server.cfg` in the working directory or pass `--config path`. Set `sv_name`, `sv_port`, `sv_map` (`dm1` or `baseplate`), `sv_register`, and `master_server`. Invalid configuration stops startup and reports the line number.
+- [Server example](../server/server.cfg.example): use `server.cfg` in the working directory or pass `--config path`. Set `sv_name`, `sv_port`, `sv_map` (installed map name or numeric ID), `sv_register`, and `master_server`. Invalid configuration stops startup and reports the line number.
 
 ## Hosting
 
@@ -107,7 +107,7 @@ For a local test, start these in **separate terminals**. The room still needs th
 
 ## Administration and tuning
 
-- Use `status` for IDs (players 1–8, bots 101–104). F2 commands include `give all`, `kick ID`, `force_vote yes|no`, `map dm1|baseplate`, `reset`, and `respawn`.
+- Use `status` for IDs (players 1–8, bots 101–104). F2 commands include `give all`, `kick ID`, `force_vote yes|no`, `map <name|id>`, `reset`, and `respawn`.
 - `mute_chat 2 60` silences player 2 for 60 seconds. The duration defaults to 60 and accepts 1–3600. `unmute_chat 2` ends it early. Mutes belong to the connection, not future occupants of that slot. `mute` controls local sound.
 - `tune_dump` lists the 24 parameters with ranges and defaults. Query with `tune gravity`, change with `tune gravity 0.35` or `tune hook_length 450`, and restore with `tune_reset`. Rooms synchronize tuning with prediction, keep it across maps, and reset it when empty. Offline settings are separate.
 - Defaults include `gun_fire_delay 125` ms, `gun_speed 2200`, `grenade_speed 1400`, and `grenade_curvature 7`. Shotguns use hitscan by default; `tune shotgun_hitscan 0` enables projectiles and `shotgun_speed`. Multiply reference speeds by 1.72/41 for game units per second.
@@ -137,6 +137,8 @@ ctest --test-dir build-linux --output-on-failure
 ```
 
 The binaries are in `build-linux/`. See [Hosting](#hosting) before starting a room. [read_dm1.py](../tools/read_dm1.py) analyzes the source map offline. Tee3D's DM1 adapts the layout in 3D; the tool isn't a general Teeworlds map loader.
+
+Install matching `.map` files in `resources/maps/` next to the client and the room executable. Restart both after edits. Use `python tools/map_checksum.py --write path/to/map.map` to refresh an edited file. See the [map format and example (Chinese)](maps.zh-CN.md).
 
 ## Networking
 

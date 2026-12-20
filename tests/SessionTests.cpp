@@ -421,4 +421,16 @@ int main()
     CHECK(a.chat.LastSystem().starts_with("投票通过 · 更换地图：Baseplate"));
     CHECK(a.arena.id==ArenaId::Baseplate && a.bots[0].kicked && a.bots[1].spectator);
     CHECK(!a.bots[0].alive && !a.bots[1].alive && a.bots[2].alive && a.kills==0);
+    for(const auto &entry:ArenaMaps().entries) {
+        if(entry.id==a.arena.id) continue;
+        a.StartVote(Proposal::Map,int(entry.id));
+        CHECK(a.vote.active);
+        a.CastVote(true);
+        CHECK(a.arena.id==entry.id && a.bots.size()==entry.bots.size());
+        CHECK(a.pickups.size()==entry.pickups.size());
+        CHECK(Len(a.player-entry.arena.spawn)<.001f);
+    }
+    const auto previous=a.arena.id;
+    a.ChangeMap(ArenaId(256));
+    CHECK(a.arena.id==previous && !a.vote.active);
 }

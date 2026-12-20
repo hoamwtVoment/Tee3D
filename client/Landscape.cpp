@@ -334,41 +334,18 @@ struct Landscape {
         }
     }
 
-    V3 PlantAt(float x, float z, float ceiling=50.f) const
-    {
-        return {x,arena.SurfaceBelow({x,ceiling,z}),z};
-    }
-
     void Garden()
     {
-        // Keep large crowns on the outer edges, with trunks leaning out
-        // over the valley. The middle of the bridge stays open for aiming.
-        Tree(PlantAt(-18,-16),1.27f,-Z);
-        Tree(PlantAt(23,-12),1.08f,-Z);
-        Tree(PlantAt(10,-19),.94f,-Z);
-        Tree(PlantAt(34,8),1.14f,X);
-        Tree(PlantAt(-34,1),.97f,-X);
-        Tree(PlantAt(-34,-18,7),1.36f,-X);
-        Tree(PlantAt(-19,20,7),1.23f,Z);
-        Tree(PlantAt(27,20,7),1.42f,Z);
-        Tree(PlantAt(34,-19,10),1.03f,X);
-        Tree(PlantAt(14,20,1),1.17f,Z);
-        Tree(PlantAt(-3,-20,1),1.38f,-Z);
-        Tree(PlantAt(9,14,13),.89f,Z);
-
-        Fence(PlantAt(-1.9f,-5.55f),X,-Z);
-        Fence(PlantAt(5.8f,-5.55f),X,-Z);
-        Fence(PlantAt(-23,-16.5f),X,-Z);
-        Fence(PlantAt(34.7f,-15,10),Z,X);
-        Fence(PlantAt(-11,21.6f,7),X,Z);
-        Fence(PlantAt(13,14.6f,13),X,Z);
-        for(V3 p : {PlantAt(-7.8f,-4.6f),PlantAt(12.4f,-5.2f),PlantAt(13.7f,6),
-                    PlantAt(-18,-3.7f),PlantAt(-8,-19),PlantAt(22,8),PlantAt(-22,15,15),
-                    PlantAt(-13,21,7),PlantAt(9,-20,10),PlantAt(7,21,1)}) {
-            Crown(p,.88f,Color::Hex(0x7db238));
-            Crown(p+X*.77f,.6f,Color::Hex(0x99c946));
-            Flower(p+Z*.85f,Color::Hex(0xff7451));
-            Flower(p+X*.55f+Z*.8f,Color::Hex(0xfff6ce));
+        for(const auto &d:arena.garden) {
+            const V3 p=d.pos;
+            if(d.kind==Decoration::Tree) Tree(p,d.scale,d.out);
+            else if(d.kind==Decoration::Fence) Fence(p,d.out.x==0 ? X : Z,d.out);
+            else {
+                Crown(p,.88f,Color::Hex(0x7db238));
+                Crown(p+X*.77f,.6f,Color::Hex(0x99c946));
+                Flower(p+Z*.85f,Color::Hex(0xff7451));
+                Flower(p+X*.55f+Z*.8f,Color::Hex(0xfff6ce));
+            }
         }
     }
 
@@ -409,14 +386,17 @@ void DrawGalleryIsland(Renderer &r, const Arena &arena, Mesh &mesh)
 
 void DrawLandscape(Renderer &r, const Simulation &game)
 {
-    if(game.arena.id!=ArenaId::DM1) return;
-    if(!r.landscape.vertices) {
+    if(game.arena.solids.empty()) return;
+    if(!r.landscape.vertices || r.landscapeId!=int(game.arena.id)) {
         Landscape scene(game.arena);
         scene.Build();
-        if(FAILED(r.CreateMesh(r.landscape,scene.vertices))) {
-            r.error="Could not upload the DM1 landscape";
+        Mesh mesh;
+        if(FAILED(r.CreateMesh(mesh,scene.vertices))) {
+            r.error="Could not upload the landscape";
             return;
         }
+        r.landscape=std::move(mesh);
+        r.landscapeId=int(game.arena.id);
     }
     r.Draw(r.landscape,M4::Identity(),{},0,Paint::Flat);
 }

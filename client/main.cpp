@@ -61,6 +61,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 	App app;
 	gApp = &app;
 	app.InitWorld(ArenaId::DM1);
+	if(!app.arena.error.empty())
+	{
+		MessageBoxA(nullptr, app.arena.error.c_str(), "Tee 3D - resources/maps", MB_ICONERROR);
+		gApp = nullptr;
+		return 4;
+	}
 	app.LoadSettings();
 
 	WNDCLASSEXW windowClass{};

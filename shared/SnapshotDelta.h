@@ -42,7 +42,7 @@ struct SnapshotDelta {
     {
         if(message.empty() || message.size()>Limit) return false;
         if(static_cast<unsigned char>(message.front())!=Tag) {
-            if(message.front()!='0' && message.front()!='1') return false;
+            if(message.front()<'0' || message.front()>'9') return false;
             baseline=message;
             return true;
         }

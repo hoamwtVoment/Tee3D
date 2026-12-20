@@ -52,6 +52,33 @@ void Roster()
     CHECK(!room.seats[2].game.spectator && !room.seats[3].joined);
 }
 
+void MapLandings()
+{
+    Room room;
+    for(int id=1;id<=Room::MaxUsers;++id) room.Join(id);
+    CHECK(ArenaMaps().error.empty() && ArenaMaps().entries.size()>=2);
+    for(const auto &entry:ArenaMaps().entries) {
+        CHECK(room.Load(entry.id,true) && room.BotCount()==int(entry.bots.size()));
+        for(int id=1;id<=Room::MaxUsers;++id) {
+            const V3 spawn=id==1 ? entry.arena.spawn : entry.arena.landings[id-2];
+            auto &game=room.seats[id].game;
+            CHECK(LenSq(game.player-spawn)==0 && game.arena.Grounded(spawn));
+            CHECK(LenSq(game.arena.spawn-spawn)==0);
+            game.player+=V3{0,1,0};
+            room.Respawn(id);
+            CHECK(LenSq(game.player-spawn)==0);
+        }
+        const auto view=room.Snapshot(1);
+        for(int peer=1;peer<=Room::MaxUsers;++peer) {
+            const auto &avatar=view.bots.at(entry.bots.size()+peer-1);
+            CHECK(avatar.peerId==peer && avatar.kicked==(peer==1));
+        }
+        room.Give(1);
+        CHECK(!room.Load(ArenaId(256),true));
+        CHECK(room.map==entry.id && room.Snapshot(1).armor==10);
+    }
+}
+
 void SharedClock()
 {
     Room single,group;
@@ -222,6 +249,7 @@ void NetworkFrames()
 int main()
 {
     Roster();
+    MapLandings();
     SharedClock();
     RemoteDamage();
     HookAndControls();

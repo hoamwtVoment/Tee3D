@@ -271,11 +271,11 @@ void ConfigAndLog()
     CHECK(cfg.Set("sv_register","1") && cfg.Set("master_server","localhost:21453"));
     CHECK(cfg.Set("sv_port","22000") && cfg.port==22000);
     CHECK(!cfg.Set("sv_port","99999") && !cfg.Set("sv_port","-1") && cfg.port==22000);
-    CHECK(!cfg.Set("sv_register","true") && !cfg.Set("sv_map","invalid") && !cfg.Set("sv_name",""));
+    CHECK(!cfg.Set("sv_register","true") && !cfg.Set("sv_map","bad/map") && !cfg.Set("sv_name",""));
     CHECK(!cfg.Set("master_server","bad host") && !cfg.Set("unknown","42"));
     std::string events;
     Controller c(Verify,[&](const auto &event){events+=event+"\n";});
-    c.SetStartMap(ArenaId::Baseplate);
+    CHECK(cfg.map==ArenaId::Baseplate && c.SetStartMap(cfg.map));
     CHECK(c.Join()==1 && c.Map()==ArenaId::Baseplate);
     c.Command(1,"rcon_auth not-the-password");
     Advance(c,101);
@@ -289,6 +289,59 @@ void ConfigAndLog()
         CHECK(events.find(expected)!=events.npos);
     for(const auto *secret:{"not-the-password","unit-test","48656c6c6f","Hello"})
         CHECK(events.find(secret)==events.npos);
+}
+
+void InstalledMaps()
+{
+    // Include any extra maps installed alongside this test executable.
+    CHECK(ArenaMaps().error.empty() && ArenaMaps().entries.size()>=2);
+    for(const auto &entry:ArenaMaps().entries) {
+        const auto number=std::to_string(int(entry.id));
+        RoomConfig cfg;
+        CHECK(cfg.Set("sv_map",entry.name) && cfg.map==entry.id);
+        CHECK(cfg.Set("sv_map",number) && cfg.map==entry.id);
+        CHECK(!cfg.Set("sv_map","256") && cfg.map==entry.id);
+        Controller c(Verify);
+        CHECK(c.SetStartMap(cfg.map));
+        CHECK(c.Join()==1 && c.Join()==2 && c.Map()==entry.id);
+        c.Command(2,"i map1");
+        const auto marker="map1 "+std::to_string(entry.checksum)+" ";
+        CHECK(Read(c,2).notice.starts_with(marker));
+        CHECK(!Read(c,1).notice.starts_with("map1 "));
+        c.Command(1,"rcon_auth unit-test");
+        CHECK(Read(c,1).notice=="RCON authenticated.");
+        c.Command(1,"map 256");
+        CHECK(Read(c,1).notice.starts_with("Map not installed") && c.Map()==entry.id);
+        CHECK(!c.SetStartMap(ArenaId(256)) && c.Map()==entry.id);
+
+        // The first avatar after the bots is a human proxy, not another bot.
+        const int count=int(entry.bots.size());
+        c.Command(1,"propose 1 "+std::to_string(count));
+        CHECK(!Read(c,1).total);
+        c.Command(1,"kick "+std::to_string(Death::FirstBot+count));
+        CHECK(Read(c,1).notice=="Invalid player ID.");
+        const auto other=entry.id==ArenaId::DM1 ? ArenaId::Baseplate : ArenaId::DM1;
+        c.Command(1,"map "+std::to_string(int(other)));
+        CHECK(c.Map()==other && Read(c,1).notice=="Map changed.");
+        c.Command(1,"map "+entry.name);
+        CHECK(c.Map()==entry.id && Read(c,1).notice=="Map changed.");
+        c.Command(1,"map "+std::to_string(int(other)));
+        CHECK(c.Map()==other && Read(c,1).notice=="Map changed.");
+        c.Command(1,"propose 0 256");
+        CHECK(Read(c,1).notice.starts_with("Map not installed"));
+        c.Command(1,"propose 0 "+number);
+        const auto pending=Read(c,1);
+        CHECK(pending.total==2 && pending.target==int(entry.id));
+        c.Command(1,"vote 1");
+        c.Command(2,"vote 1");
+        for(int id:{1,2}) {
+            const auto frame=Read(c,id);
+            CHECK(frame.map==int(entry.id) && !frame.total);
+            if(id==2) CHECK(frame.notice.starts_with(marker));
+            CHECK(frame.game.bots.size()==entry.bots.size()+Room::MaxUsers);
+            CHECK(frame.game.pickups.size()==entry.pickups.size());
+        }
+    }
 }
 
 void SpectatorChat()
@@ -534,6 +587,7 @@ int main()
     Social();
     ChatFeedback();
     ConfigAndLog();
+    InstalledMaps();
     SpectatorChat();
     VoteChat();
     RemoteJumps();

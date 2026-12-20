@@ -22,7 +22,6 @@ constexpr float stripe[] = {1, .95f, .86f, .075f};
 constexpr float gold[]   = {1, .83f, .49f, 1};
 
 constexpr Proposal proposals[] = {Proposal::Map, Proposal::Kick, Proposal::Spectate};
-constexpr ArenaId maps[] = {ArenaId::Baseplate, ArenaId::DM1};
 
 std::string VoteTitle(Proposal type, int target, const App &app)
 {
@@ -431,7 +430,8 @@ class PauseMenu {
         }
         const Proposal type=proposals[menu.category];
         const bool map=type==Proposal::Map;
-        const int count=map ? int(std::size(maps)) : OtherPlayers();
+        const auto &maps=ArenaMaps().entries;
+        const int count=map ? int(maps.size()) : OtherPlayers();
         const float footer=118+48.f*std::clamp(count,1,pageSize);
         Panel(79,footer-79+67+(count>pageSize ? 45 : 0),map ? "地图" : "玩家");
         const int offset=RosterOffset(count,footer+67);
@@ -452,10 +452,11 @@ class PauseMenu {
             ++row;
         };
         if(map) {
-            for(ArenaId id:maps) {
+            for(int i=offset;i<count && row<pageSize;++i) {
+                const auto id=maps[i].id;
                 const bool current=app.arena.id==id;
                 option(int(id),ArenaName(id),current ? "当前地图" :
-                       id==ArenaId::DM1 ? "立体竞技场" : "测试平地",!current);
+                       id==ArenaId::Baseplate ? "测试平地" : "立体竞技场",!current);
             }
         } else {
             int index=0;

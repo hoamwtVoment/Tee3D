@@ -210,10 +210,18 @@ int main(int argc,char **argv)
             return 2;
         }
     }
+    if(!tee::ArenaMaps().error.empty()) {
+        std::fprintf(stderr,"Cannot load maps: %s\n",tee::ArenaMaps().error.c_str());
+        return 2;
+    }
     std::error_code error;
     if(explicitConfig || std::filesystem::exists(path,error) || error) {
         size_t badLine;
-        if(!tee::cfg::Read(path,[](auto &key,auto &value){return settings.Set(key,value);},badLine)) {
+        if(!tee::cfg::Read(path,[](auto &key,auto &value){
+            if(settings.Set(key,value)) return true;
+            if(key=="sv_map") std::fputs("Unknown sv_map; expected an installed map name or ID.\n",stderr);
+            return false;
+        },badLine)) {
             std::fprintf(stderr,"Cannot load server config (line %zu).\n",badLine);
             return 2;
         }
@@ -223,7 +231,10 @@ int main(int argc,char **argv)
         if(!master) std::fputs("Master unavailable; starting unlisted.\n",stderr);
     }
     if(localCheck && master && (master->ip>>24)!=127) return 2;
-    room.SetStartMap(settings.map=="dm1" ? tee::ArenaId::DM1 : tee::ArenaId::Baseplate);
+    if(!room.SetStartMap(settings.map)) {
+        std::fputs("Cannot load the configured start map.\n",stderr);
+        return 2;
+    }
     std::signal(SIGPIPE,SIG_IGN);
     std::ifstream("rcon.sha256")>>verifier;
     SSL_CTX *ctx=SSL_CTX_new(TLS_server_method());

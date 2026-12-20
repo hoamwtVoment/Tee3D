@@ -3,6 +3,10 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 
 namespace {
 using namespace tee;
@@ -25,6 +29,131 @@ void CheckPlacement(const Arena &arena,V3 feet,float radius,float height)
         CHECK(feet.x+radius<=box.low.x+Epsilon || feet.x-radius>=box.high.x-Epsilon ||
               feet.z+radius<=box.low.z+Epsilon || feet.z-radius>=box.high.z-Epsilon);
     }
+}
+
+void FileCatalog()
+{
+    namespace fs=std::filesystem;
+    const auto &installed=ArenaMaps();
+    if(!installed.error.empty()) std::fprintf(stderr,"%s\n",installed.error.c_str());
+    CHECK(installed.error.empty() && installed.entries.size()>=2);
+    CHECK(installed.Find("Dm1")==installed.Find(ArenaId::DM1));
+    CHECK(installed.Find("0")==installed.Find("baseplate"));
+    const auto stamp=std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto dir=fs::temp_directory_path()/("tee3d-arenas-"+std::to_string(stamp));
+    CHECK(!ArenaCatalog(dir).error.empty());
+    CHECK(fs::create_directory(dir));
+    auto write=[&](const char *filename,const std::string &body,bool crlf=false) {
+        uint32_t hash=2166136261u;
+        for(unsigned char c:body) hash=(hash^c)*16777619u;
+        std::ostringstream full;
+        full<<"T3MAP 1\nchecksum "<<std::hex<<std::setfill('0')<<std::setw(8)<<hash<<"\n"<<body;
+        std::ofstream out(dir/filename,std::ios::binary);
+        for(char c:full.str()) {
+            if(crlf && c=='\n') out.put('\r');
+            out.put(c);
+        }
+        out.close();
+        CHECK(out);
+    };
+    const std::string fields=
+        "bounds 10 10\nspawn 0 0 0 0 0\nlanding 0 4\nlanding 0 -4\nlanding -4 0\n"
+        "landing 4 0\nlanding 8 -8\nlanding -8 8\nlanding 8 8\n";
+    const std::string island=fields+"solid -11 -1 -11 11 0 11\n";
+    write("b.map","id 0\nname Baseplate\n"+fields);
+    CHECK(ArenaCatalog(dir).error.find("DM1")!=std::string::npos);
+    write("z.map","id 1\nname DM1\n"+island);
+    const std::string extra="id 71\nname Fold_71\n"+island;
+    write("a.map",extra,true);
+    const ArenaCatalog catalog(dir);
+    CHECK(catalog.error.empty() && catalog.entries.size()==3);
+    CHECK(catalog.entries.back().id==ArenaId(71));
+    CHECK(catalog.Find("71")==catalog.Find("fOlD_71") && catalog.Find(ArenaId(71)));
+    CHECK(!catalog.Find("71x") && !catalog.Find("4294967367") && !catalog.Find(ArenaId(2)));
+    CHECK(!catalog.Find("-1") && !catalog.Find("") && !catalog.Find("12"));
+    write("a.map",extra);
+    const ArenaCatalog lf(dir);
+    CHECK(lf.error.empty() && lf.Find("71")->checksum==catalog.Find("71")->checksum);
+
+    auto rejected=[&](std::string_view why) {
+        const ArenaCatalog invalid(dir);
+        CHECK(invalid.entries.empty() && invalid.error.find(why)!=std::string::npos);
+    };
+    std::ofstream(dir/"a.map",std::ios::binary|std::ios::app)<<" ";
+    rejected("checksum");
+    std::ofstream(dir/"a.map",std::ios::binary)<<"T3MAP 2\nchecksum 00000000\n";
+    rejected("header");
+    std::ofstream(dir/"a.map",std::ios::binary)<<std::string(65537,'x');
+    rejected("64 KiB");
+    write("a.map","id 7\nname dm1\n"+island);
+    rejected("duplicate map name");
+    write("a.map","id 7\nname 7\n"+island);
+    rejected("invalid map name");
+    write("a.map","id 256\nname Test\n"+island);
+    rejected("invalid or duplicate id");
+    write("a.map","id 7\nname Test\n"+fields);
+    rejected("missing terrain");
+    write("a.map",extra);
+    write("c.map","id 71\nname Another\n"+island);
+    rejected("duplicate map id");
+    fs::remove(dir/"c.map");
+    for(const char *bad:{"solid 0 0 0 1 0 1","solid 1 2 3 4 5 6 extra","unknown 1",
+                        "bounds 10 10","spawn 0 0 0 0 0","landing 0 0","name Test",
+                        "bot 1 0 1 99 0 0","bot 2 1 2 0 1 0","bot 0 0 0 1 1",
+                        "pickup 1 nan 0 0 health","pickup 1 0 0 0 invalid",
+                        "pickup 99 0 0 0 weapon","pickup 1 12 0 0 armor",
+                        "tree 1 1 50 1 Q","fence 2 2 50","shrub 300 0 0",
+                        "solid -1 0 -1 1 1 1","solid -199 -4 -199 199 0 199"}) {
+        write("a.map",extra+bad+"\n");
+        rejected("a.map:");
+    }
+    std::string oversized=extra;
+    for(int i=0;i<5;++i) oversized+="bot 1 0 1 0 0 0\n";
+    write("a.map",oversized);
+    rejected("invalid bot");
+    oversized=extra;
+    for(int i=0;i<65;++i) oversized+="pickup 1 0 0 0 armor\n";
+    write("a.map",oversized);
+    rejected("invalid pickup");
+    CHECK(catalog.Find("71")->arena.solids.size()==1); // no live edits
+    fs::remove(dir/"a.map");
+    fs::remove(dir/"b.map");
+    fs::remove(dir/"z.map");
+    CHECK(fs::remove(dir));
+}
+
+void MigratedData()
+{
+    Simulation s;
+    s.InitWorld(ArenaId::Baseplate);
+    CHECK(s.arena.error.empty() && s.arena.solids.empty() && s.arena.garden.empty());
+    CHECK(std::abs(s.pitch+std::asin(1.46f/10))<.00001f);
+    CHECK(s.bots.size()==4 && s.pickups.size()==5);
+    constexpr float facingZ[]={0,4.5f,-3,-.5f};
+    for(size_t i=0;i<s.bots.size();++i) {
+        const auto &b=s.bots[i];
+        CHECK(std::abs(b.yaw-std::atan2(-b.pos.x,b.pos.z-facingZ[i]))<.00001f);
+    }
+    CHECK(Len(s.arena.landings.front()-V3{0,0,-7})<Epsilon);
+    CHECK(Len(s.arena.landings.back()-V3{6,0,6})<Epsilon);
+    s.InitWorld(ArenaId::DM1);
+    CHECK(s.arena.solids.size()==25 && s.arena.garden.size()==28);
+    CHECK(s.arena.garden.front().kind==Decoration::Tree && s.arena.garden[12].kind==Decoration::Fence);
+    CHECK(s.arena.garden.back().kind==Decoration::Shrub);
+    CHECK(s.bots.size()==4 && s.pickups.size()==23);
+    constexpr V3 targets[]={{-25.6f,32.48f,-6},{24.32f,34.8f,-7},{17.92f,13.92f,8},{-12.8f,4.64f,10}};
+    for(size_t i=0;i<s.bots.size();++i) {
+        const auto &b=s.bots[i];
+        CHECK(Len(b.pos-targets[i])<Epsilon);
+        const V3 face=s.player-b.pos;
+        CHECK(std::abs(b.yaw-std::atan2(face.x,-face.z))<.00001f);
+    }
+    for(const V3 p:s.arena.landings) CheckPlacement(s.arena,p,s.BodyRadius,Height);
+    CHECK(Len(s.arena.landings.front()-V3{-3.8f,23.2f,-2.2f})<Epsilon);
+    CHECK(Len(s.arena.landings.back()-V3{-3,37.12f,-15})<Epsilon);
+    CHECK(!s.arena.Load(ArenaId(300),s.bots,s.pickups));
+    CHECK(!s.arena.error.empty() && s.arena.id==ArenaId::DM1);
+    CHECK(s.arena.solids.size()==25 && s.bots.size()==4 && s.pickups.size()==23);
 }
 
 void LayoutAndRespawn()
@@ -182,6 +311,8 @@ void SideReflection()
 
 int main()
 {
+    FileCatalog();
+    MigratedData();
     LayoutAndRespawn();
     for(int hz:{30,120}) BridgeMovement(hz);
     ValleyWall();

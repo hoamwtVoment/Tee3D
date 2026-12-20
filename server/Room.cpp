@@ -6,18 +6,12 @@ namespace {
 
 constexpr float TickTime=1.f/tuning::TickRate;
 
-// Give each user a distinct landing. The first pair starts opposite one
-// another; the remaining seats cover the bridge, valley and both flanks.
+// Seat one uses the local spawn. The remaining seats face that spawn.
 void Place(Simulation &game,int id)
 {
     if(id==1) return;
-    constexpr V3 bridge[]={{-3.8f,0,-2.2f},{11,0,4},{-15,0,0},{6,0,19},
-                            {28,0,3},{-29,0,8},{-3,0,-15}};
-    constexpr V3 plate[]={{0,0,-7},{-8,0,0},{8,0,0},{-10,0,-9},
-                           {9,0,-9},{-6,0,6},{6,0,6}};
-    static_assert(std::size(bridge)==Room::MaxUsers-1 && std::size(plate)==std::size(bridge));
-    V3 p=game.arena.id==ArenaId::DM1 ? bridge[id-2] : plate[id-2];
-    p.y=game.arena.SurfaceBelow(p+V3{0,100,0});
+    static_assert(std::tuple_size_v<decltype(game.arena.landings)> == Room::MaxUsers-1);
+    const V3 p=game.arena.landings[id-2];
     const V3 forward=game.arena.spawn-p;
     game.arena.startYaw=game.yaw=std::atan2(forward.x,-forward.z);
     game.player=game.arena.spawn=p;
@@ -75,21 +69,22 @@ void Room::SetRules(const tuning::Rules &rules)
     for(auto &seat:seats) if(seat.joined) seat.game.rules=rules;
 }
 
-void Room::Load(ArenaId id,bool reset)
+bool Room::Load(ArenaId id,bool reset)
 {
-    map=id;
-    const auto previous=std::move(world.bots);
-    const auto rules=world.rules;
-    world.InitWorld(id);
-    world.rules=rules;
+    Simulation next;
+    next.InitWorld(id);
+    if(!next.arena.error.empty()) return false;
+    next.rules=world.rules;
     if(!reset) {
-        for(size_t i=0;i<std::min(previous.size(),world.bots.size());++i) {
-            Bot &b=world.bots[i];
-            b.kicked=previous[i].kicked;
-            b.spectator=previous[i].spectator;
+        for(size_t i=0;i<std::min(world.bots.size(),next.bots.size());++i) {
+            Bot &b=next.bots[i];
+            b.kicked=world.bots[i].kicked;
+            b.spectator=world.bots[i].spectator;
             b.alive=!b.kicked && !b.spectator;
         }
     }
+    world=std::move(next);
+    map=id;
     for(int peer=1;peer<=MaxUsers;++peer) {
         if(!Present(peer)) continue;
         const bool observing=seats[peer].game.spectator;
@@ -97,6 +92,7 @@ void Room::Load(ArenaId id,bool reset)
         Join(peer);
         if(observing) Observe(peer,true);
     }
+    return true;
 }
 
 void Room::Join(int id)

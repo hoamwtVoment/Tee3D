@@ -243,9 +243,11 @@ int main(int argc,char**argv)
     const bool consoleCheck=argc==2 && std::string_view(argv[1])=="--console-check";
     const bool creditsCheck=argc==2 && std::string_view(argv[1])=="--credits-check";
     const bool launchCheck=argc==2 && std::string_view(argv[1])=="--launch-check";
+    const bool mismatch=argc==2 && std::string_view(argv[1])=="--map-mismatch-check";
+    const bool mapCheck=mismatch || (argc==2 && std::string_view(argv[1])=="--map-check");
     const bool soundCheck=argc>1 && std::string_view(argv[1])=="--sound-check";
     if(soundCheck && argc!=2) return 80;
-    const bool addressCheck=consoleCheck || creditsCheck || soundCheck || launchCheck ||
+    const bool addressCheck=consoleCheck || creditsCheck || soundCheck || launchCheck || mapCheck ||
         (argc>1 && std::string_view(argv[1])=="--address-check");
     if(addressCheck) {
         // Use the local fixture's settings, never the player's server.txt.
@@ -348,6 +350,38 @@ int main(int argc,char**argv)
         std::printf("Menu + F1, custom port, snapshots and saved address passed (%s / %s).\n",
                     a.network.Udp()?"UDP":"TCP",b.network.Udp()?"UDP":"TCP");
         if(soundCheck) return SoundCheck(a,b,spin);
+        if(mapCheck) {
+            // Only run in the isolated room, with tests/fixtures/maps/courtyard.map
+            // installed beside both executables. Exercise a non-contiguous map ID.
+            a.SetPaused(false);
+            b.SetConsole(false);
+            const auto *map=ArenaMaps().Find("Courtyard");
+            if(!map || int(map->id)!=42 || !map->bots.empty()) return 93;
+            a.StartVote(Proposal::Map,42);
+            if(!spin([&]{return a.vote.active && b.vote.active &&
+                a.vote.target==42 && b.vote.target==42;})) return 94;
+            a.CastVote(true);
+            b.CastVote(true);
+            if(mismatch) {
+                // The fixture has valid files on both sides, but the server
+                // has a different layout under the very same name and ID.
+                auto rejected=[](const App &app) {
+                    return !app.network.Connected() && !app.network.Connecting() && !app.offline &&
+                           app.arena.id==ArenaId::Baseplate && !app.vote.active &&
+                           app.network.Status().find("地图校验不一致：Courtyard")!=std::string_view::npos;
+                };
+                if(!spin([&]{return rejected(a) && rejected(b);})) return 97;
+                std::puts("Both clients rejected the changed map and restored local play.");
+                return 0;
+            }
+            if(!spin([&]{return a.arena.id==map->id && b.arena.id==map->id &&
+                !a.vote.active && !b.vote.active;})) return 95;
+            if(a.bots.size()!=8 || b.bots.size()!=8 || a.pickups.size()!=4 || b.pickups.size()!=4 ||
+               Len(a.player-map->arena.spawn)>.01f || Len(b.player-map->arena.landings[0])>.01f ||
+               !a.arena.Grounded(a.player) || !b.arena.Grounded(b.player)) return 96;
+            std::puts("Two clients: voted into Courtyard #42, spawns, collision, pickups and roster passed.");
+            return 0;
+        }
         if(consoleCheck) {
             auto submit=[&](std::string text) {
                 b.inputFrame={};

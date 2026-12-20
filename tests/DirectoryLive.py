@@ -1,6 +1,7 @@
 """Exercise the actual master, room process and browser on loopback only."""
 import contextlib
 from pathlib import Path
+import shutil
 import socket
 import ssl
 import struct
@@ -89,6 +90,28 @@ with tempfile.TemporaryDirectory() as root:
         (work / "restart.cfg").write_text('sv_map baseplate\nsv_register 0\n')
         with run(root, server, "--check-local", "--config", "restart.cfg", "--master", address):
             check_count(0, expected_map="Baseplate")
+        # Install the same binary in a separate directory, leaving release
+        # resources untouched. The working directory still contains no maps.
+        install = work / "custom"
+        maps = install / "resources" / "maps"
+        maps.mkdir(parents=True)
+        custom = shutil.copy(server, install)
+        for name in ("baseplate.map", "dm1.map"):
+            shutil.copy(Path(server).parent / "resources" / "maps" / name, maps)
+        (work / "restart.cfg").write_text("sv_map Courtyard\n")
+        args = [custom, "--check-local", "--config", "restart.cfg", "--master", address]
+        fixture = Path(__file__).parent / "fixtures" / "maps" / "courtyard.map"
+        def expect_map_error(error):
+            failure = subprocess.run(args, cwd=root, capture_output=True, timeout=5)
+            if failure.returncode != 2 or error not in failure.stderr:
+                raise RuntimeError(f"expected {error!r}: {failure.stderr!r}")
+
+        expect_map_error(b"Unknown sv_map")
+        (maps / fixture.name).write_bytes(fixture.read_bytes() + b" ")
+        expect_map_error(b"courtyard.map: map checksum mismatch")
+        shutil.copy(fixture, maps)
+        with run(root, *args):
+            check_count(0, expected_map="Courtyard")
         print("Room stopped; waiting for the 35-second lease to expire.", flush=True)
         time.sleep(35)
         check_count(None)
