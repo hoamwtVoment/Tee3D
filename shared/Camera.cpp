@@ -195,9 +195,6 @@ void Simulation::SyncCamera()
     const V3 offset=firstPerson ? EyeLift : up*frame.lift+Right()*frame.side;
     V3 normal{};
     V3 pivot=center+offset;
-    float pivotReach=Len(offset);
-    if(!firstPerson && !arena.solids.empty() && arena.Cast(center,Normalize(offset),pivotReach,normal,.24f))
-        pivot=center+Normalize(offset)*pivotReach;
 
     // Anticipate the floor instead of hitting a hard pitch stop. Compress
     // the arm before reaching the horizon of the ground-level orbit.
