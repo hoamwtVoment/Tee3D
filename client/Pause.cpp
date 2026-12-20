@@ -154,6 +154,54 @@ class PauseMenu {
         }
     }
 
+    void BrowserPage()
+    {
+        const auto &rooms=app.browser.Rows();
+        const auto state=app.browser.State();
+        const bool loading=state==ServerBrowser::Status::Loading;
+        const bool available=!app.network.Connected() && !app.network.Connecting();
+        Panel(67,494,"服务器列表");
+        Text({24,108,500,40},loading ? "正在刷新服务器列表…" :
+            state==ServerBrowser::Status::Unavailable ? "列表服务不可用，仍可手动直连" :
+            rooms.empty() ? "暂无公开房间" : "找到 "+std::to_string(rooms.size())+" 个房间",
+            22,gold,0);
+        if(Button({731,108,164,40},"手动直连")) {
+            menu.page=Menu::Game;
+            menu.ResetList();
+            return;
+        }
+        if(Button({905,108,169,40},"刷新",false,!loading)) {
+            menu.ResetList();
+            app.browser.Refresh(ServerAddress::Master());
+            return;
+        }
+        if(rooms.empty()) return;
+        const int offset=RosterOffset(int(rooms.size()),519);
+        Text({26,153,342,33},"房间名称",20,muted,0);
+        Text({386,153,147,33},"玩法",20,muted);
+        Text({541,153,161,33},"地图",20,muted);
+        Text({715,153,98,33},"人数",20,muted);
+        Text({821,153,109,33},"延迟",20,muted);
+        for(int i=offset;i<std::min(offset+pageSize,int(rooms.size()));++i) {
+            const auto &room=rooms[i];
+            const float y=187+46.f*(i-offset);
+            Fill({7,y,width-14,44},i%2 ? dark : stripe);
+            Text({26,y,342,44},room.name,20,white,0);
+            Text({386,y,147,44},room.mode,17,muted);
+            Text({541,y,161,44},room.map,18);
+            Text({715,y,98,44},std::to_string(room.players)+"/"+std::to_string(room.capacity),20);
+            Text({821,y,109,44},room.ping<0 ? "—" : std::to_string(room.ping)+" ms",19,
+                 room.ping<0 ? muted : gold);
+            const bool full=room.players>=room.capacity;
+            if(Button({941,y+4,133,36},full ? "已满" : "加入",false,available && !full,21)) {
+                app.ConnectRoom(room.address.Text());
+                menu.page=Menu::Game;
+                menu.ResetList();
+                return;
+            }
+        }
+    }
+
     int OtherPlayers() const
     {
         return int(std::count_if(app.bots.begin(),app.bots.end(),[](const Bot &b){ return !b.kicked; }));
@@ -408,12 +456,13 @@ public:
             app.SetPaused(false);
             return;
         }
-        constexpr const char *tabs[]={"游戏","玩家","服务器信息","发起投票","设置"};
-        for(int i=0;i<5;++i) {
+        constexpr const char *tabs[]={"游戏","玩家","服务器信息","发起投票","服务器列表","设置"};
+        for(int i=0;i<int(std::size(tabs));++i) {
             float x=i==Menu::Settings ? width-179 : i*183.f;
             if(Button({x,0,179,37},tabs[i],menu.page==i,true,26,tab)) {
                 menu.page=Menu::Page(i);
                 menu.ResetList();
+                if(menu.page==Menu::Browser) app.browser.Refresh(ServerAddress::Master());
                 return;
             }
         }
@@ -422,6 +471,7 @@ public:
         case Menu::Players:  Players(); break;
         case Menu::Server:   Server(); break;
         case Menu::Vote:     VotePage(); break;
+        case Menu::Browser:  BrowserPage(); break;
         case Menu::Settings: Settings(); break;
         }
     }
@@ -447,6 +497,7 @@ void App::SetPaused(bool value)
 
 void App::UpdatePause()
 {
+    browser.Poll();
     auto &field=menu.address;
     if(menu.page!=Menu::Game || network.Connected() || network.Connecting()) field={};
     if(field.focused) {

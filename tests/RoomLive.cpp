@@ -82,8 +82,62 @@ static int MeasureStream(bool delta,bool udp=false,bool fallback=false)
     return 0;
 }
 
+// Drive the real pause menu, but only join the explicitly requested room.
+static int BrowserCheck(std::string_view target)
+{
+    const auto endpoint=ServerAddress::Parse(target);
+    if(!endpoint) return 60;
+    App app;
+    app.InitWorld();
+    app.profile.name="Tee3D Test";
+    app.r.width=1920;
+    app.r.height=1080;
+    app.SetPaused(true);
+    auto click=[&](int x,int y) {
+        app.inputFrame={};
+        app.inputFrame.mousePressed[0]=true;
+        app.inputFrame.cursorX=x;
+        app.inputFrame.cursorY=y;
+        app.UpdateInput(.01f);
+        app.inputFrame={};
+    };
+    auto wait=[&](auto done) {
+        for(int i=0;i<850;++i) {
+            app.UpdateInput(.01f);
+            if(done()) return true;
+            Sleep(10);
+        }
+        return false;
+    };
+    click(1220,71);
+    if(app.menu.page!=Menu::Browser) return 61;
+    for(int query=0;query<2;++query) {
+        if(query) click(1400,180);
+        if(!wait([&]{return app.browser.State()!=ServerBrowser::Status::Loading;}) ||
+           app.browser.State()!=ServerBrowser::Status::Ready) return 62;
+    }
+    const auto &rooms=app.browser.Rows();
+    for(size_t i=0;i<rooms.size();++i) {
+        const auto &room=rooms[i];
+        if(room.address.Text()!=endpoint->Text()) continue;
+        std::printf("Listing: %s %s %s %d/%d ping %d ms\n",room.name.c_str(),room.mode.c_str(),
+                    room.map.c_str(),room.players,room.capacity,room.ping);
+        if(room.players || room.ping<0) return 63;
+        for(size_t page=0;page<i/7;++page) click(1090,585);
+        click(1420,262+46*int(i%7));
+        if(!wait([&]{return app.network.Connected() && app.network.Ack()!=0;})) return 64;
+        if(app.network.Address()!=endpoint->Text() || app.network.RoomTitle()!=room.name ||
+           ArenaName(app.arena.id)!=room.map) return 65;
+        std::printf("Joined by menu. Authoritative snapshot acknowledged via %s.\n",app.network.Udp()?"UDP":"TCP");
+        app.DisconnectRoom();
+        return 0;
+    }
+    return 66;
+}
+
 int main(int argc,char**argv)
 {
+    if(argc==3 && std::string_view(argv[1])=="--browser-check") return BrowserCheck(argv[2]);
     if(argc==2 && std::string_view(argv[1])=="--timing") return MeasureStream(true);
     if(argc==2 && std::string_view(argv[1])=="--timing-udp") return MeasureStream(true,true);
     if(argc==2 && std::string_view(argv[1])=="--fallback") return MeasureStream(true,true,true);

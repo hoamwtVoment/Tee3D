@@ -9,6 +9,7 @@
 #include "Menu.h"
 #include "Vote.h"
 #include "Network.h"
+#include "ServerBrowser.h"
 #include "Chat.h"
 #include "Profile.h"
 
@@ -24,6 +25,7 @@ struct App : Simulation {
     Menu menu;
     Vote vote;
     NetworkClient network;
+    ServerBrowser browser;
     Chat chat;
     Profile profile;
     std::array<std::string,9> peerNames;

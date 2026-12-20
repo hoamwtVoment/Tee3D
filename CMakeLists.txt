@@ -105,6 +105,7 @@ add_library(tee_client STATIC
     client/Emotes.cpp
     client/Vote.cpp
     client/Network.cpp
+    client/ServerBrowser.cpp
     client/ServerAddress.cpp
     client/Prediction.cpp
     client/Profile.cpp

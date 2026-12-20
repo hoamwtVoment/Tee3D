@@ -310,6 +310,22 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     return S_OK;
 }
 
+HRESULT BrowserPreview(App &app,const std::filesystem::path &folder)
+{
+    app.InitWorld(ArenaId::DM1);
+    app.UpdateCamera();
+    app.SetPaused(true);
+    app.menu.page=Menu::Browser;
+    app.browser.Refresh(ServerAddress::Master());
+    const auto deadline=GetTickCount64()+8000;
+    while(app.browser.State()==ServerBrowser::Status::Loading && GetTickCount64()<deadline) {
+        app.browser.Poll();
+        Sleep(10);
+    }
+    app.DrawScene();
+    return app.r.SaveFrame(folder/"browser.png");
+}
+
 } // namespace
 
 // The same executable, simulation, draw calls, and WIC image path as the
@@ -322,7 +338,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const std::wstring_view mode=argc>1 ? args[1] : L"";
     const bool full=mode==L"--gallery";
     const bool motion=mode==L"--motion";
-    if(!full && !motion && mode!=L"--capture") {
+    const bool browser=mode==L"--capture-browser";
+    if(!full && !motion && !browser && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -339,8 +356,10 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     if(!app.hwnd) return 11;
     HRESULT result = app.r.Init(app.hwnd,1440,900,warp);
     log << "Init: " << std::hex << result << " " << app.r.error << std::endl;
-    if(SUCCEEDED(result))
-        result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
+    if(SUCCEEDED(result)) {
+        if(browser) result=BrowserPreview(app,folder);
+        else result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
+    }
     app.r.Shutdown();
     DestroyWindow(app.hwnd);
     return FAILED(result) ? 12 : 0;
