@@ -404,7 +404,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const bool browser=mode==L"--capture-browser";
     const bool hammer=mode==L"--capture-hammer";
     const bool credits=mode==L"--capture-credits";
-    if(!full && !motion && !benchmark && !browser && !hammer && !credits && mode!=L"--capture") {
+    const bool start=mode==L"--capture-start";
+    if(!full && !motion && !benchmark && !browser && !hammer && !credits && !start && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -424,6 +425,14 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     if(SUCCEEDED(result)) {
         if(hammer) result=HammerPreview(app,folder);
         else if(credits) result=CreditsPreview(app,folder);
+        else if(start) {
+            app.InitWorld(ArenaId::DM1);
+            app.UpdateCamera();
+            app.profile.name="Tee";
+            app.start.Open(app);
+            app.DrawScene();
+            result=app.r.SaveFrame(folder/"start.png");
+        }
         else if(benchmark) result=RunBenchmark(app,folder,log);
         else if(browser) result=BrowserPreview(app,folder);
         else result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);

@@ -105,6 +105,12 @@ void PointerMenu()
     CHECK(!app.paused && !app.input.IsActive() && !app.hook.Visible());
     message(WM_KEYDOWN,'A',LPARAM(1)<<30);
     CHECK(!app.input.ConsumeFrame().keysDown['A']);
+    app.start.Open(app);
+    app.inputFrame.cursorX=309;
+    app.inputFrame.cursorY=687;
+    app.inputFrame.mousePressed[0]=true;
+    app.UpdateInput(.01f);
+    CHECK(PeekMessageW(&close,app.hwnd,WM_CLOSE,WM_CLOSE,PM_REMOVE));
     app.input.Shutdown();
     DestroyWindow(app.hwnd);
 }
@@ -339,6 +345,91 @@ void RosterChanges()
     CHECK(!app.vote.active && !app.bots[0].kicked);
 }
 
+void LaunchMenu()
+{
+    // Last fixture in this process: first-run profile without touching the
+    // user's settings. Keep the browser test off all configured networks.
+    SetEnvironmentVariableW(L"LOCALAPPDATA",nullptr);
+    tee::App app;
+    app.InitWorld();
+    app.LoadSettings();
+    app.r.width=1160;
+    app.r.height=720;
+    app.start.Open(app);
+    auto key=[&](int code,std::string text={}) {
+        app.inputFrame={};
+        app.inputFrame.keysPressed[code]=true;
+        app.inputFrame.text=std::move(text);
+        app.UpdateInput(.01f);
+    };
+    auto click=[&](int x,int y) {
+        app.inputFrame={};
+        app.inputFrame.cursorX=x;
+        app.inputFrame.cursorY=y;
+        app.inputFrame.mousePressed[0]=true;
+        app.UpdateInput(.01f);
+    };
+    CHECK(app.profile.open && app.paused);
+    key(VK_RETURN,"Launch");
+    CHECK(!app.profile.open && app.profile.name=="Launch" && app.start.AtHome() && app.paused);
+    key(VK_ESCAPE);
+    CHECK(app.start.AtHome() && app.paused);
+    key(VK_F1);
+    CHECK(app.console.open);
+    key(VK_ESCAPE);
+    CHECK(!app.console.open && app.start.AtHome());
+
+    click(149,480);
+    CHECK(app.menu.page==tee::Menu::Settings && !app.start.AtHome());
+    click(675,337);
+    CHECK(app.profile.open);
+    key(VK_ESCAPE);
+    CHECK(!app.profile.open && app.menu.page==tee::Menu::Settings);
+    key(VK_ESCAPE);
+    click(336,480);
+    CHECK(app.menu.page==tee::Menu::About && app.paused);
+    click(811,358);
+    CHECK(app.credits && !app.paused);
+    key(VK_ESCAPE);
+    CHECK(!app.credits && app.menu.page==tee::Menu::About && app.paused);
+    key(VK_ESCAPE);
+    CHECK(app.start.AtHome());
+
+    // While a refresh is pending, opening the list must not spawn a second
+    // request. Delay Poll() until after dispatch so the fixture never races.
+    app.browser.Refresh("");
+    app.inputFrame={};
+    app.inputFrame.cursorX=243;
+    app.inputFrame.cursorY=332;
+    app.inputFrame.mousePressed[0]=true;
+    app.start.Panel(app,false);
+    CHECK(app.menu.page==tee::Menu::Browser && !app.start.AtHome());
+    click(775,135);
+    CHECK(app.menu.page==tee::Menu::Game && !app.start.AtHome());
+    click(212,54);
+    CHECK(app.start.AtHome());
+    click(243,406);
+    CHECK(app.menu.page==tee::Menu::Game && !app.start.AtHome());
+    click(420,203);
+    CHECK(app.menu.address.focused);
+    key(VK_RETURN,"127.0.0.1:65536");
+    CHECK(!app.network.Status().empty() && !app.network.Connecting() && app.menu.address.focused);
+    key(VK_ESCAPE);
+    CHECK(!app.menu.address.focused && !app.start.AtHome());
+    key(VK_ESCAPE);
+    CHECK(app.start.AtHome() && app.paused && app.time==0);
+    click(243,258);
+    CHECK(!app.start.Active() && !app.paused && !app.inputFrame.mousePressed[0]);
+    app.UpdateInput(.01f);
+    CHECK(app.time>0 && app.attackAge>1);
+    key(VK_ESCAPE);
+    CHECK(app.paused && !app.start.Active());
+    click(600,128);
+    CHECK(app.paused && app.start.AtHome());
+    key(VK_RETURN);
+    CHECK(!app.paused && !app.start.Active());
+}
+
 } // namespace
 
 int main()
@@ -349,5 +440,6 @@ int main()
     MenuActions();
     CreditsWalk();
     RosterChanges();
+    LaunchMenu();
     std::puts("Pause checks passed");
 }

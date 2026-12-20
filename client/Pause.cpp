@@ -131,10 +131,19 @@ class PauseMenu {
             app.SetSpectator(!app.spectator);
             app.SetPaused(false);
         }
-        if(Button({404,102,179,30},"关于")) menu.page=Menu::About;
+        if(Button({370,102,133,30},"关于")) menu.page=Menu::About;
+        if(Button({507,102,148,30},"主菜单",false,!app.network.Connected() && !app.network.Connecting())) {
+            app.start.Open(app);
+            return;
+        }
         if(Button({659,102,179,30},"继续游戏")) app.SetPaused(false);
         if(Button({913,102,179,30},"退出游戏") && app.hwnd) PostMessageW(app.hwnd,WM_CLOSE,0,0);
 
+        ConnectionPage();
+    }
+
+    void ConnectionPage()
+    {
         const bool online=app.network.Connected(), pending=app.network.Connecting();
         Panel(151,128,online ? "联机对战" : "联机对战  /  首位玩家连接时自动创建房间");
         constexpr float green[]={.55f,.92f,.43f,1};
@@ -167,7 +176,10 @@ class PauseMenu {
         Fill({52,324,992,2},stripe);
         Text({52,346,450,38},"作者 QQ     3592165443",24,gold,0);
         Text({555,346,480,38},"QQ 交流群     698247601",24,gold,0);
-        if(Button({51,400,190,46},"返回")) menu.page=Menu::Game;
+        if(Button({51,400,190,46},"返回")) {
+            if(app.start.Active()) app.start.Open(app);
+            else menu.page=Menu::Game;
+        }
         if(Button({742,400,302,46},"进入贡献地图",false,true,23,hover)) app.EnterCredits();
     }
 
@@ -478,11 +490,26 @@ public:
     void Run()
     {
         if(scale<=0) return;
+        if(app.start.AtHome()) {
+            app.start.Panel(app,paint);
+            return;
+        }
         if(!paint && app.inputFrame.mousePressed[0] && !Over(addressBox) && !Over(connectBox))
             menu.address={};
         if(paint) r.Rect(0,0,float(r.width),float(r.height),.10f,.06f,.025f,.12f);
         if(menu.page==Menu::ConfirmCredits) {
             ConfirmCredits();
+            return;
+        }
+        if(app.start.Active()) {
+            if(Button({0,0,258,42},app.network.Connecting() ? "取消连接并返回" : "返回主菜单   Esc",false,true,22,tab)) {
+                app.start.Open(app);
+                return;
+            }
+            if(menu.page==Menu::Browser) BrowserPage();
+            else if(menu.page==Menu::Settings) Settings();
+            else if(menu.page==Menu::About) AboutPage();
+            else ConnectionPage();
             return;
         }
         if(Button({(r.width-left)/scale-40,-53,40,39},"X",false,true,25,tab)) {
@@ -540,7 +567,7 @@ void App::UpdatePause()
         else if(inputFrame.mousePressed[0]) PauseMenu(*this,false).Run();
         return;
     }
-    if(paused && menu.page==Menu::About && inputFrame.keysPressed[VK_ESCAPE]) {
+    if(paused && !start.Active() && menu.page==Menu::About && inputFrame.keysPressed[VK_ESCAPE]) {
         menu.page=Menu::Game;
         return;
     }
@@ -551,6 +578,10 @@ void App::UpdatePause()
             console.Notice("服务器列表响应：收到 "+std::to_string(browser.Rows().size())+" 个房间");
         else if(browser.State()==ServerBrowser::Status::Unavailable)
             console.Notice("服务器列表响应失败：仍可手动直连",true);
+    }
+    if(start.AtHome()) {
+        start.Panel(*this,false);
+        return;
     }
     auto &field=menu.address;
     if(menu.page!=Menu::Game || network.Connected() || network.Connecting()) field={};
@@ -567,12 +598,15 @@ void App::UpdatePause()
         if(keys[VK_RETURN]) { SubmitAddress(*this); return; }
     }
     if(inputFrame.keysPressed[VK_ESCAPE]) {
+        if(start.Active()) { start.Open(*this); return; }
         if(!paused) menu={};
         SetPaused(!paused);
         return;
     }
     if(!inputFrame.mouseDown[0] || inputFrame.mousePressed[0]) menu.dragging=Menu::None;
-    if(inputFrame.keysPressed[VK_RETURN]) SetPaused(false);
+    if(inputFrame.keysPressed[VK_RETURN] && !start.Active()) SetPaused(false);
+    else if(inputFrame.keysPressed[VK_RETURN] && menu.page==Menu::Game && !network.Connecting())
+        SubmitAddress(*this);
     else if(vote.active && !vote.choice && menu.page==Menu::Vote &&
             (inputFrame.keysPressed[VK_F3] || inputFrame.keysPressed[VK_F4]))
         CastVote(inputFrame.keysPressed[VK_F3]);

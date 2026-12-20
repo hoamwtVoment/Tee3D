@@ -46,6 +46,7 @@ void App::UpdateInput(float dt)
     }
     if(network.Connected() || (!paused && !console.open)) killFeed.Advance(dt);
     network.Poll(*this);
+    if(start.SyncRoom(*this)) return;
     if(paused && menu.page==Menu::ConfirmCredits) {
         if(network.Connected()) network.Controls(*this,true);
         UpdatePause();
@@ -85,7 +86,7 @@ void App::UpdateInput(float dt)
         UpdateCamera();
         return;
     }
-    if(vote.active && (inputFrame.keysPressed[VK_F3] || inputFrame.keysPressed[VK_F4])) {
+    if(!start.Active() && vote.active && (inputFrame.keysPressed[VK_F3] || inputFrame.keysPressed[VK_F4])) {
         CastVote(!inputFrame.keysPressed[VK_F4]);
         return;
     }

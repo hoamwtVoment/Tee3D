@@ -145,7 +145,9 @@ int main(int argc,char**argv)
     const bool full=argc==2 && std::string_view(argv[1])=="--private-check";
     const bool consoleCheck=argc==2 && std::string_view(argv[1])=="--console-check";
     const bool creditsCheck=argc==2 && std::string_view(argv[1])=="--credits-check";
-    const bool addressCheck=consoleCheck || creditsCheck || argc>1 && std::string_view(argv[1])=="--address-check";
+    const bool launchCheck=argc==2 && std::string_view(argv[1])=="--launch-check";
+    const bool addressCheck=consoleCheck || creditsCheck || launchCheck ||
+        (argc>1 && std::string_view(argv[1])=="--address-check");
     if(addressCheck) {
         // Use the local fixture's settings, never the player's server.txt.
         const auto root=std::filesystem::temp_directory_path()/L"Tee3D-loopback-test";
@@ -164,6 +166,15 @@ int main(int argc,char**argv)
         // through the same menu the player uses, without touching a public room.
         a.r.width=1920;
         a.r.height=1080;
+        if(launchCheck) {
+            a.start.Open(a);
+            a.inputFrame.mousePressed[0]=true;
+            a.inputFrame.cursorX=455;
+            a.inputFrame.cursorY=609;
+            a.UpdateInput(.01f);
+            if(a.start.AtHome() || !a.start.Active() || a.menu.page!=Menu::Game) return 90;
+            a.inputFrame={};
+        }
         a.SetPaused(true);
         a.inputFrame.mousePressed[0]=true;
         a.inputFrame.cursorX=850;
@@ -195,6 +206,14 @@ int main(int argc,char**argv)
         return false;
     };
     if(!spin([&]{return a.network.Connected();},1200)) return 1;
+    if(launchCheck) {
+        if(a.start.Active() || a.paused) return 91;
+        a.DisconnectRoom();
+        a.UpdateInput(.01f);
+        if(!a.start.AtHome() || !a.paused) return 92;
+        std::puts("Launch, direct connection and disconnect to home passed.");
+        return 0;
+    }
     if(creditsCheck) {
         auto click=[&](int x,int y) {
             a.inputFrame={};

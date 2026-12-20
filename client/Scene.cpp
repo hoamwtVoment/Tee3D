@@ -4,10 +4,51 @@
 
 namespace tee {
 
+// Keep the title shot independent of gameplay FOV, spectating and position.
+// Use the real player model and map without advancing the suspended match.
+void StartMenu::DrawBackground(App &app) const
+{
+    using namespace art;
+    auto &r=app.r;
+    const float scale=std::min(r.width/1160.f,r.height/720.f);
+    const float clock=float(GetTickCount64()%60000)/1000.f;
+    const float fov=r.fovDegrees;
+    const V3 eye=r.eye,look=r.cameraForward,up=r.cameraUp;
+    const V3 feet=app.arena.spawn;
+    const V3 focus=feet+V3{-1.28f,1.02f,0};
+    const float distance=3.95f*r.height/std::max(1.f,720*scale);
+    r.View(focus+Normalize(V3{0,.19f,1})*distance,focus);
+    r.SetFov(48);
+    r.Begin(clock);
+    const bool plate=app.arena.id==ArenaId::Baseplate;
+    r.DrawBackdrop(plate);
+    if(!plate) DrawLandscape(r,app);
+    if(AtHome() && !app.profile.open && !app.console.open) {
+        Actor actor{};
+        actor.at=feet;
+        actor.heading=PI+.56f+.08f*std::sin(clock*PI*.2f);
+        actor.look=Normalize(V3{std::sin(actor.heading),.065f,-std::cos(actor.heading)});
+        actor.held=Gun;
+        actor.clock=clock;
+        r.Shadow(feet,1.17f,.83f,.52f);
+        DrawActor(r,actor);
+    }
+    r.SetFov(fov);
+    r.View(eye,eye+look,up);
+}
+
 void App::DrawScene(bool hud)
 {
     if(credits) {
         credits->Draw(r);
+        return;
+    }
+    if(start.Active()) {
+        start.DrawBackground(*this);
+        if(profile.open) profile.Draw(*this);
+        else if(console.open) console.Draw(*this);
+        else DrawPause();
+        r.FlushUI();
         return;
     }
     using namespace art;

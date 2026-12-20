@@ -14,6 +14,7 @@
 #include "KillFeed.h"
 #include "Profile.h"
 #include "Credits.h"
+#include "StartMenu.h"
 
 namespace tee {
 
@@ -31,6 +32,7 @@ struct App : Simulation {
     Chat chat;
     KillFeed killFeed;
     Profile profile;
+    StartMenu start;
     std::array<std::string,9> peerNames;
     void SendName();
     void ReceiveNames(std::string_view names);

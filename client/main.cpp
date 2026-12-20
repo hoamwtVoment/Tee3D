@@ -123,6 +123,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 	if(!app.audio.Init(app.r.resourceRoot/"audio"))
 		OutputDebugStringW(L"Audio output unavailable. Continuing without sound.\n");
 	app.audio.SetMuted(app.muted);
+	app.start.Open(app);
 	ShowWindow(app.hwnd, show);
 	UpdateWindow(app.hwnd);
 	app.input.SetGameplayCapture(!app.paused);
