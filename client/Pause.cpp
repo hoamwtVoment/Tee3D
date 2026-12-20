@@ -131,6 +131,7 @@ class PauseMenu {
             app.SetSpectator(!app.spectator);
             app.SetPaused(false);
         }
+        if(Button({404,102,179,30},"关于")) menu.page=Menu::About;
         if(Button({659,102,179,30},"继续游戏")) app.SetPaused(false);
         if(Button({913,102,179,30},"退出游戏") && app.hwnd) PostMessageW(app.hwnd,WM_CLOSE,0,0);
 
@@ -152,6 +153,21 @@ class PauseMenu {
             if(online || pending) app.DisconnectRoom();
             else SubmitAddress(app);
         }
+    }
+
+    void AboutPage()
+    {
+        Fill({0,67,width,414},panel,12);
+        Fill({18,85,1060,378},dark,10);
+        Text({50,104,650,66},"Tee 3D",51,gold,0);
+        Text({782,104,240,66},Version,24,cream,1);
+        Text({52,172,950,42},"创始与开发    hoamwtvoment",25,white,0);
+        Text({52,219,950,40},"测试与贡献    100123   /   101024   /   kghlkjo   /   假分身   /   bau   /   ffs",23,white,0);
+        Text({52,264,950,40},"AI 辅助开发    GPT-6.3 Astra",22,cream,0);
+        Fill({52,324,992,2},stripe);
+        Text({52,346,450,38},"作者 QQ     3592165443",24,gold,0);
+        Text({555,346,480,38},"QQ 交流群     698247601",24,gold,0);
+        if(Button({51,400,190,46},"返回")) menu.page=Menu::Game;
     }
 
     void BrowserPage()
@@ -478,6 +494,7 @@ public:
         case Menu::Vote:     VotePage(); break;
         case Menu::Browser:  BrowserPage(); break;
         case Menu::Settings: Settings(); break;
+        case Menu::About:    AboutPage(); break;
         }
     }
 };
@@ -502,6 +519,10 @@ void App::SetPaused(bool value)
 
 void App::UpdatePause()
 {
+    if(paused && menu.page==Menu::About && inputFrame.keysPressed[VK_ESCAPE]) {
+        menu.page=Menu::Game;
+        return;
+    }
     const auto browserBefore=browser.State();
     browser.Poll();
     if(browserBefore==ServerBrowser::Status::Loading && browser.State()!=browserBefore) {

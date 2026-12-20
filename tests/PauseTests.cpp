@@ -196,6 +196,12 @@ void MenuActions()
     click(1335,439);
     CHECK(app.r.fovDegrees==56.f && app.cameraDistance==6.75f && app.showFps);
     click(502,71);
+    click(903,170);
+    CHECK(app.paused && app.menu.page==tee::Menu::About);
+    app.inputFrame={};
+    app.inputFrame.keysPressed[VK_ESCAPE]=true;
+    app.UpdateInput(.01f);
+    CHECK(app.paused && app.menu.page==tee::Menu::Game);
     click(501,169);
     CHECK(!app.paused && app.spectator);
     CHECK(app.chat.LastSystem()=="你加入了旁观队伍");
