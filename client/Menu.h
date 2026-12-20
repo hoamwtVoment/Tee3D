@@ -4,7 +4,7 @@
 namespace tee {
 
 struct Menu {
-    enum Page { Game, Players, Server, Vote, Browser, Settings, About };
+    enum Page { Game, Players, Server, Vote, Browser, Settings, About, ConfirmCredits };
     enum Slider { None, Volume, Sensitivity, Zoom, Fov };
     Page page{Game};
     Slider dragging{None};

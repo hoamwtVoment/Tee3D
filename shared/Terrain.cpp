@@ -50,7 +50,7 @@ void ClampEdge(float &position,float &velocity,float extent)
 
 bool Arena::Cast(V3 origin,V3 direction,float &distance,V3 &normal,float margin) const
 {
-    if(id==ArenaId::Baseplate) {
+    if(solids.empty()) {
         if(direction.y>=-.0001f) return false;
         const float t=(margin-origin.y)/direction.y;
         const V3 hit=origin+direction*t;

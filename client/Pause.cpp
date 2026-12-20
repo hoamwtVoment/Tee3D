@@ -168,6 +168,17 @@ class PauseMenu {
         Text({52,346,450,38},"作者 QQ     3592165443",24,gold,0);
         Text({555,346,480,38},"QQ 交流群     698247601",24,gold,0);
         if(Button({51,400,190,46},"返回")) menu.page=Menu::Game;
+        if(Button({742,400,302,46},"进入贡献地图",false,true,23,hover)) app.EnterCredits();
+    }
+
+    void ConfirmCredits()
+    {
+        Fill({165,133,766,236},panel,15);
+        Fill({175,143,746,216},dark,12);
+        Text({183,161,730,50},"进入贡献地图需要断开服务器连接",30,gold);
+        Text({183,217,730,34},"展厅仅供本地参观。取消或按 Esc 保留当前连接。",21);
+        if(Button({228,282,280,50},"取消")) menu.page=Menu::About;
+        else if(Button({588,282,280,50},"断开并进入",false,true,23,hover)) app.EnterCredits();
     }
 
     void BrowserPage()
@@ -470,6 +481,10 @@ public:
         if(!paint && app.inputFrame.mousePressed[0] && !Over(addressBox) && !Over(connectBox))
             menu.address={};
         if(paint) r.Rect(0,0,float(r.width),float(r.height),.10f,.06f,.025f,.12f);
+        if(menu.page==Menu::ConfirmCredits) {
+            ConfirmCredits();
+            return;
+        }
         if(Button({(r.width-left)/scale-40,-53,40,39},"X",false,true,25,tab)) {
             app.SetPaused(false);
             return;
@@ -495,6 +510,7 @@ public:
         case Menu::Browser:  BrowserPage(); break;
         case Menu::Settings: Settings(); break;
         case Menu::About:    AboutPage(); break;
+        case Menu::ConfirmCredits: break;
         }
     }
 };
@@ -519,6 +535,11 @@ void App::SetPaused(bool value)
 
 void App::UpdatePause()
 {
+    if(paused && menu.page==Menu::ConfirmCredits) {
+        if(inputFrame.keysPressed[VK_ESCAPE]) menu.page=Menu::About;
+        else if(inputFrame.mousePressed[0]) PauseMenu(*this,false).Run();
+        return;
+    }
     if(paused && menu.page==Menu::About && inputFrame.keysPressed[VK_ESCAPE]) {
         menu.page=Menu::Game;
         return;

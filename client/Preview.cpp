@@ -339,6 +339,39 @@ HRESULT HammerPreview(App &app,const std::filesystem::path &folder)
     return S_OK;
 }
 
+HRESULT CreditsPreview(App &app,const std::filesystem::path &folder)
+{
+    HRESULT hr=app.r.Resize(960,600);
+    if(FAILED(hr)) return hr;
+    app.InitWorld(ArenaId::DM1);
+    app.UpdateCamera();
+    app.SetPaused(true);
+    for(auto page:{Menu::About,Menu::ConfirmCredits}) {
+        app.menu.page=page;
+        app.DrawScene();
+        hr=app.r.SaveFrame(folder/(page==Menu::About ? "about.png" : "confirm.png"));
+        if(FAILED(hr)) return hr;
+    }
+    app.EnterCredits();
+    app.DrawScene();
+    hr=app.r.SaveFrame(folder/"island.png");
+    if(FAILED(hr)) return hr;
+    auto &scene=app.credits->scene;
+    int index=0;
+    for(const auto &ex:Credits::exhibits) {
+        const V3 dir=Normalize(ex.position-scene.arena.spawn);
+        scene.yaw=std::atan2(dir.x,-dir.z);
+        scene.player=ex.position-dir*3.6f;
+        scene.firstPerson=true;
+        scene.pitch=.03f;
+        app.UpdateInput(.01f);
+        app.DrawScene();
+        hr=app.r.SaveFrame(folder/(std::to_string(index++)+".png"));
+        if(FAILED(hr)) return hr;
+    }
+    return S_OK;
+}
+
 HRESULT BrowserPreview(App &app,const std::filesystem::path &folder)
 {
     app.InitWorld(ArenaId::DM1);
@@ -370,7 +403,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const bool benchmark=mode==L"--benchmark";
     const bool browser=mode==L"--capture-browser";
     const bool hammer=mode==L"--capture-hammer";
-    if(!full && !motion && !benchmark && !browser && !hammer && mode!=L"--capture") {
+    const bool credits=mode==L"--capture-credits";
+    if(!full && !motion && !benchmark && !browser && !hammer && !credits && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -389,6 +423,7 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     log << "Init: " << std::hex << result << " " << app.r.error << std::endl;
     if(SUCCEEDED(result)) {
         if(hammer) result=HammerPreview(app,folder);
+        else if(credits) result=CreditsPreview(app,folder);
         else if(benchmark) result=RunBenchmark(app,folder,log);
         else if(browser) result=BrowserPreview(app,folder);
         else result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);

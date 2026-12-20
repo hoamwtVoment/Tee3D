@@ -144,7 +144,8 @@ int main(int argc,char**argv)
     if(argc==2 && std::string_view(argv[1])=="--timing-full") return MeasureStream(false);
     const bool full=argc==2 && std::string_view(argv[1])=="--private-check";
     const bool consoleCheck=argc==2 && std::string_view(argv[1])=="--console-check";
-    const bool addressCheck=consoleCheck || argc>1 && std::string_view(argv[1])=="--address-check";
+    const bool creditsCheck=argc==2 && std::string_view(argv[1])=="--credits-check";
+    const bool addressCheck=consoleCheck || creditsCheck || argc>1 && std::string_view(argv[1])=="--address-check";
     if(addressCheck) {
         // Use the local fixture's settings, never the player's server.txt.
         const auto root=std::filesystem::temp_directory_path()/L"Tee3D-loopback-test";
@@ -175,6 +176,12 @@ int main(int argc,char**argv)
         a.UpdateInput(.01f);
         a.inputFrame={};
         if(!a.network.Connecting()) return 51;
+        if(creditsCheck) {
+            a.SetPaused(true);
+            a.menu.page=Menu::About;
+            a.EnterCredits();
+            if(!a.network.Connecting() || a.menu.page!=Menu::ConfirmCredits || a.credits) return 70;
+        }
     } else a.ConnectRoom();
     auto spin=[&](auto condition,int n=550){
         for(int i=0;i<n;++i) {
@@ -188,6 +195,28 @@ int main(int argc,char**argv)
         return false;
     };
     if(!spin([&]{return a.network.Connected();},1200)) return 1;
+    if(creditsCheck) {
+        auto click=[&](int x,int y) {
+            a.inputFrame={};
+            a.inputFrame.cursorX=x;
+            a.inputFrame.cursorY=y;
+            a.inputFrame.mousePressed[0]=true;
+            a.UpdateInput(.01f);
+        };
+        if(a.menu.page!=Menu::ConfirmCredits || a.credits) return 71;
+        a.inputFrame.keysPressed[VK_ESCAPE]=true;
+        a.UpdateInput(.01f);
+        if(a.menu.page!=Menu::About || !a.network.Connected()) return 72;
+        click(1300,476);
+        click(760,360);
+        if(a.menu.page!=Menu::About || a.credits || !a.network.Connected()) return 73;
+        click(1300,476);
+        if(a.menu.page!=Menu::ConfirmCredits || a.credits || !a.network.Connected()) return 74;
+        click(1130,360);
+        if(!a.credits || a.network.Connecting() || a.network.Connected() || a.offline) return 75;
+        std::puts("Credits: pending join, Esc, cancel, confirmed disconnect passed.");
+        return 0;
+    }
     if(addressCheck) {
         if(a.network.Address()!="127.0.0.1:21452" || ServerAddress::Load().Text()!=a.network.Address() ||
            a.network.Status().find("127.0.0.1")!=std::string_view::npos) return 52;

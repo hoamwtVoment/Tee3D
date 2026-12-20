@@ -384,6 +384,29 @@ struct Landscape {
 
 } // namespace
 
+void DrawGalleryIsland(Renderer &r, const Arena &arena, Mesh &mesh)
+{
+    if(!mesh.vertices) {
+        Landscape garden(arena);
+        for(size_t i=0;i<arena.solids.size();++i) garden.Island(i);
+        for(float s:{-1.f,1.f}) {
+            for(float t:{-1.f,1.f}) {
+                garden.Tree({s*12.7f,8,t*8.6f},1.16f,X*s);
+                garden.Tree({s*8.2f,8,t*12.6f},.89f,Z*t);
+                garden.Crown({s*8.9f,8,t*12.5f},1.16f,Color::Hex(0x78b838));
+                garden.Fence({s*3.6f,8,t*13.5f},X,Z*t);
+                garden.Fence({s*13.5f,8,t*3.6f},Z,X*s);
+            }
+        }
+        garden.Mountains(40,16);
+        if(FAILED(r.CreateMesh(mesh,garden.vertices))) {
+            r.error="Could not upload the credits island";
+            return;
+        }
+    }
+    r.Draw(mesh,M4::Identity(),{},0,Paint::Flat);
+}
+
 void DrawLandscape(Renderer &r, const Simulation &game)
 {
     if(game.arena.id!=ArenaId::DM1) return;

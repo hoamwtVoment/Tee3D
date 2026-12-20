@@ -244,6 +244,52 @@ void MenuActions()
     CHECK(app.bots[1].spectator);
 }
 
+void CreditsWalk()
+{
+    tee::App app;
+    app.InitWorld(tee::ArenaId::DM1);
+    app.GrantAll();
+    app.Select(tee::Grenade);
+    app.Fire();
+    const auto savedPlayer=app.player;
+    const auto savedShot=app.shots.front();
+    app.r.width=1920;
+    app.r.height=1080;
+    for(const auto &ex:tee::Credits::exhibits) {
+        app.SetPaused(true);
+        auto click=[&](int x,int y) {
+            app.inputFrame={};
+            app.inputFrame.cursorX=x;
+            app.inputFrame.cursorY=y;
+            app.inputFrame.mousePressed[0]=true;
+            app.UpdateInput(.01f);
+        };
+        app.menu.page=tee::Menu::Game;
+        click(903,170);
+        click(1300,476);
+        CHECK(app.credits && !app.paused && !app.credits->Nearby());
+        auto &scene=app.credits->scene;
+        scene.yaw=std::atan2(ex.position.x,-ex.position.z);
+        app.inputFrame.keysDown['W']=true;
+        app.inputFrame.mouseDown[0]=true;
+        for(int i=0;i<180 && !app.credits->Nearby();++i) app.UpdateInput(.01f);
+        CHECK(app.credits->Nearby()==&ex && scene.grounded && scene.shots.empty());
+        app.inputFrame={};
+        app.inputFrame.keysDown['S']=true;
+        for(int i=0;i<120 && app.credits->Nearby();++i) app.UpdateInput(.01f);
+        CHECK(!app.credits->Nearby());
+        scene.player={0,1,18};
+        app.inputFrame={};
+        app.UpdateInput(.01f);
+        CHECK(tee::LenSq(scene.player-scene.arena.spawn)<.001f);
+        app.inputFrame.keysPressed[VK_ESCAPE]=true;
+        app.UpdateInput(.01f);
+        CHECK(!app.credits && app.paused && app.menu.page==tee::Menu::About);
+        CHECK(app.arena.id==tee::ArenaId::DM1 && tee::LenSq(app.player-savedPlayer)==0);
+        CHECK(app.shots.size()==1 && app.shots.front().life==savedShot.life);
+    }
+}
+
 void RosterChanges()
 {
     // Exercise the real menu layout with synthetic peers, no connection.
@@ -301,6 +347,7 @@ int main()
     PointerMenu();
     AddressInput();
     MenuActions();
+    CreditsWalk();
     RosterChanges();
     std::puts("Pause checks passed");
 }

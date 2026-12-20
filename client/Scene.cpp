@@ -6,6 +6,10 @@ namespace tee {
 
 void App::DrawScene(bool hud)
 {
+    if(credits) {
+        credits->Draw(r);
+        return;
+    }
     using namespace art;
     r.Begin(time);
     const bool plate=arena.id==ArenaId::Baseplate;

@@ -40,8 +40,17 @@ void App::SetConsole(bool visible,bool remote)
 
 void App::UpdateInput(float dt)
 {
+    if(credits) {
+        UpdateCredits(dt);
+        return;
+    }
     if(network.Connected() || (!paused && !console.open)) killFeed.Advance(dt);
     network.Poll(*this);
+    if(paused && menu.page==Menu::ConfirmCredits) {
+        if(network.Connected()) network.Controls(*this,true);
+        UpdatePause();
+        return;
+    }
     if(profile.open) {
         if(network.Connected()) network.Controls(*this,true);
         profile.Update(*this);

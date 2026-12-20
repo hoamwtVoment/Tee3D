@@ -79,7 +79,7 @@ endif()
 # Collect non-ASCII UI text without a script runtime or a bundled font.
 # Reconfigure on changes, but only rebuild the atlas code when text changes.
 set(UI_TEXT "")
-foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h ../server/Controller.cpp)
+foreach(source Pause.cpp Credits.cpp CreditsRenderer.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h ../server/Controller.cpp)
     set(path "${CMAKE_CURRENT_SOURCE_DIR}/client/${source}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     file(READ "${path}" content)
@@ -106,6 +106,7 @@ target_include_directories(tee_audio PUBLIC client shared)
 target_link_libraries(tee_audio PUBLIC xaudio2 ole32)
 add_library(tee_client STATIC
     client/Game.cpp
+    client/Credits.cpp
     client/KillFeed.cpp
     client/Input.cpp
     client/Pause.cpp
@@ -150,6 +151,8 @@ add_executable(tee3d WIN32
     client/main.cpp
     client/Landscape.cpp
     client/Scene.cpp
+    client/CreditsRenderer.cpp
+    client/CreditModels.cpp
     client/TeeRenderer.cpp
     client/Props.cpp
     client/Mallet.cpp

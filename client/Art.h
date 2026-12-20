@@ -55,5 +55,6 @@ void DrawHook(Renderer &r, const Actor &actor);
 V3 HookHand(const Actor &actor);
 void DrawShadows(Renderer &r, const Simulation &game);
 void DrawLandscape(Renderer &r, const Simulation &game);
+void DrawGalleryIsland(Renderer &r, const Arena &arena, Mesh &mesh);
 
 } // namespace tee::art

@@ -13,6 +13,7 @@
 #include "Chat.h"
 #include "KillFeed.h"
 #include "Profile.h"
+#include "Credits.h"
 
 namespace tee {
 
@@ -47,6 +48,9 @@ struct App : Simulation {
     SoundMix MixSound(const SoundEvent &event) const;
     void PlaySounds();
     std::unique_ptr<Simulation> offline;
+    std::unique_ptr<Credits> credits;
+    void EnterCredits();
+    void UpdateCredits(float dt);
     bool ConnectRoom() { return ConnectRoom(network.Address()); }
     bool ConnectRoom(std::string_view address);
     void DisconnectRoom(std::string_view reason="你已退出房间");

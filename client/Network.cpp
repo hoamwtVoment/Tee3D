@@ -361,6 +361,7 @@ void NetworkClient::Poll(App &app)
 
 bool App::ConnectRoom(std::string_view address)
 {
+    if(credits) return false;
     if(!network.Connect(address)) return false;
     localAdmin=false;
     console.ResetRemote();
