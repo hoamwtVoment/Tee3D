@@ -64,30 +64,25 @@ float Ease(float time)
 HammerPose Path(float age, float aim, bool firstPerson)
 {
     HammerPose pose = firstPerson ? Sample(viewSwing,age,.235f) : Sample(swing,age,1.f);
-    if(!firstPerson) {
-        // A smooth peak keeps the velocity continuous at contact.
-        const float weight=Ease(1-std::abs(age-StrikeTime)/.065f);
-        pose.axis.y+=std::clamp(aim,-.17f,.64f)*weight*.62f;
-    }
     pose.axis=Normalize(pose.axis);
-    if(!firstPerson) {
-        // Reach out during the sweep so the rotating grip clears the body.
+    if(firstPerson) {
+        // The view model is already in camera space. Give it a small
+        // wrist lift at rest without rotating by camera pitch twice.
+        const float rest=1-Ease(age/.086f)*Ease((SwingTime-age)/.120f);
+        pose.palm.y+=.072f*aim*rest;
+    } else {
+        // The parked head sits behind the shoulder, so lifting the wrist
+        // there takes the opposite rotation from a strike in front.
         const float reach=Ease((age-.087f)/.038f)*Ease((.232f-age)/.041f);
         pose.palm+=Normalize(pose.Head())*(.20f*reach);
-        // For overhead swings lift the entire swing plane, not just the
-        // handle. Do this before sampling its tangent so the face and
-        // trails follow the arc even when aiming straight up.
-        if(aim>.2f) {
-            // Raise during wind-up, settling briefly as the wrist turns.
-            const float lift=(.72f*Ease(age/.061f)+.28f*Ease((age-.064f)/.060f))
-                            *Ease((.236f-age)/.106f);
-            const float angle=(std::asin(std::min(aim,1.f))-.20f)*lift;
-            const float c=std::cos(angle),s=std::sin(angle);
-            auto tilt=[&](V3 p){ return V3{p.x,c*p.y+s*p.z,c*p.z-s*p.y}; };
-            pose.palm=tilt(pose.palm);
-            pose.axis=tilt(pose.axis);
-            pose.across=tilt(pose.across);
-        }
+        const float sweep=Ease(age/.050f)*Ease((SwingTime-age)/.161f);
+        const float pitch=std::asin(std::clamp(aim,-1.f,1.f));
+        const float angle=std::lerp(-.42f*aim,pitch,sweep);
+        const float c=std::cos(angle),s=std::sin(angle);
+        auto tilt=[&](V3 p){ return V3{p.x,c*p.y+s*p.z,c*p.z-s*p.y}; };
+        pose.palm=tilt(pose.palm);
+        pose.axis=tilt(pose.axis);
+        pose.across=tilt(pose.across);
     }
     return pose;
 }

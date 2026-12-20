@@ -49,6 +49,21 @@ void Track(bool fp, float aim)
 
 int main()
 {
-    for(float aim:{-1.f,0.f,.32f,1.f}) Track(false,aim);
-    Track(true,0);
+    for(int i=-20;i<=20;++i) {
+        const float aim=i/20.f;
+        Track(false,aim);
+        Track(true,aim);
+        const auto rest=motion::SampleHammer(100,aim,false);
+        const auto strike=motion::SampleHammer(motion::StrikeTime,aim,false);
+        const V3 direction={0,aim,std::sqrt(std::max(0.f,1-aim*aim))};
+        Check(Dot(Normalize(strike.Head()),direction)>.995f,
+              "strike missed pitch",false,aim,125);
+        if(i!=0) {
+            const auto fp=motion::SampleHammer(100,aim,true);
+            Check((fp.palm.y-motion::SampleHammer(100,0,true).palm.y)*aim>0,
+                  "viewmodel ignored pitch",true,aim,320);
+            const auto flat=motion::SampleHammer(100,0,false);
+            Check((rest.Head().y-flat.Head().y)*aim>0,"parked hammer ignored pitch",false,aim,320);
+        }
+    }
 }

@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "Preview.h"
 #include "Benchmark.h"
+#include "Motion.h"
 #include "Showcase.h"
 #include "PlayerText.h"
 #include <shellapi.h>
@@ -311,6 +312,33 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     return S_OK;
 }
 
+HRESULT HammerPreview(App &app,const std::filesystem::path &folder)
+{
+    HRESULT hr=app.r.Resize(640,480);
+    if(FAILED(hr)) return hr;
+    app.InitWorld();
+    app.bots.clear();
+    app.pickups.clear();
+    app.player={0,3,0};
+    app.grounded=false;
+    for(int i=-1;i<=1;++i) {
+        app.pitch=i*PI/2;
+        app.UpdateCamera();
+        // The fixed side camera is outside the player even when the
+        // gameplay camera would fade the body for a vertical aim.
+        app.bodyOpacity=1.f;
+        for(bool strike:{false,true}) {
+            app.attackAge=strike ? motion::StrikeTime : 100.f;
+            app.r.View({-7,4.15f,-2.6f},{0,4,0});
+            app.DrawScene(false);
+            const std::string name=i<0 ? "down" : i>0 ? "up" : "flat";
+            hr=app.r.SaveFrame(folder/(name+(strike ? "-strike.png" : "-rest.png")));
+            if(FAILED(hr)) return hr;
+        }
+    }
+    return S_OK;
+}
+
 HRESULT BrowserPreview(App &app,const std::filesystem::path &folder)
 {
     app.InitWorld(ArenaId::DM1);
@@ -341,7 +369,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const bool motion=mode==L"--motion";
     const bool benchmark=mode==L"--benchmark";
     const bool browser=mode==L"--capture-browser";
-    if(!full && !motion && !benchmark && !browser && mode!=L"--capture") {
+    const bool hammer=mode==L"--capture-hammer";
+    if(!full && !motion && !benchmark && !browser && !hammer && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -359,7 +388,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     HRESULT result = app.r.Init(app.hwnd,1440,900,warp);
     log << "Init: " << std::hex << result << " " << app.r.error << std::endl;
     if(SUCCEEDED(result)) {
-        if(benchmark) result=RunBenchmark(app,folder,log);
+        if(hammer) result=HammerPreview(app,folder);
+        else if(benchmark) result=RunBenchmark(app,folder,log);
         else if(browser) result=BrowserPreview(app,folder);
         else result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
     }
