@@ -28,17 +28,17 @@ void DotAt(Renderer &r,float x,float y,float radius,const float *rgba)
 
 void EmoteWheel::Cancel()
 {
-    dx=dy=0;
+    // The pointer belongs to the wheel, not the current Shift press.
     open=false;
     selection=-1;
 }
 
-void EmoteWheel::Update(InputFrame &in, float dt)
+int EmoteWheel::Update(InputFrame &in, float dt)
 {
     remaining=std::max(0.f,remaining-dt);
     if(!remaining) active=-1;
     const bool hold=in.keysDown[VK_SHIFT] || in.keysDown[VK_LSHIFT] || in.keysDown[VK_RSHIFT];
-    if(!hold && !open) return;
+    if(!hold && !open) return -1;
     // Keep relative input captured. No OS cursor warps, and no camera
     // movement on the release frame, even with several WM_INPUT packets.
     dx+=float(in.mouseDx);
@@ -54,13 +54,17 @@ void EmoteWheel::Update(InputFrame &in, float dt)
     in.mouseDown[0]=in.mousePressed[0]=false;
     in.mouseDown[1]=in.mousePressed[1]=false;
     in.mousePressed[2]=false;
-    if(!hold) {
-        if(selection>=0) {
-            active=selection;
-            remaining=Duration;
-        }
-        Cancel();
-    } else open=true;
+    if(hold) {
+        open=true;
+        return -1;
+    }
+    const int sent=selection;
+    if(sent>=0) {
+        active=sent;
+        remaining=Duration;
+    }
+    Cancel();
+    return sent;
 }
 
 void EmoteWheel::Draw(Renderer &r,const Simulation &game) const

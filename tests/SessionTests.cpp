@@ -282,12 +282,18 @@ int main()
     CHECK(!a.network.Connected() && !a.network.Connecting() && !a.localAdmin);
     const float yaw=a.yaw,pitch=a.pitch;
     auto &f=a.inputFrame;
-    for(int i=0;i<16;++i) {
-        const float angle=2*PI*i/16;
+    int lastX=0,lastY=0;
+    for(int i=0;i<EmoteWheel::Count;++i) {
+        const float angle=2*PI*i/EmoteWheel::Count;
         f={};
         f.keysDown[VK_SHIFT]=true;
-        f.mouseDx=int(135*std::sin(angle));
-        f.mouseDy=-int(135*std::cos(angle));
+        a.UpdateInput(.01f);
+        CHECK(a.emotes.selection==i-1 && a.emotes.dx==lastX && a.emotes.dy==lastY);
+        const int x=int(135*std::sin(angle)),y=-int(135*std::cos(angle));
+        f.mouseDx=x-lastX;
+        f.mouseDy=y-lastY;
+        lastX=x;
+        lastY=y;
         f.mouseDown[0]=f.mouseDown[1]=true;
         a.UpdateInput(.01f);
         CHECK(a.emotes.open && a.emotes.selection==i);
@@ -297,8 +303,24 @@ int main()
         CHECK(!a.emotes.open && a.emotes.active==i);
     }
     f.keysDown[VK_SHIFT]=true;
+    f.mouseDx=-lastX;
+    f.mouseDy=-lastY;
     a.UpdateInput(.01f);
     CHECK(a.emotes.selection==-1);
+    f={};
+    CHECK(a.emotes.Update(f,0)==-1 && !a.emotes.open);
+    // Focus loss cancels a pending selection without sending it or warping.
+    f.keysDown[VK_SHIFT]=true;
+    f.mouseDx=90;
+    a.UpdateInput(.01f);
+    CHECK(a.emotes.selection==4);
+    a.emotes.Cancel();
+    f={};
+    CHECK(a.emotes.Update(f,.01f)==-1 && a.emotes.active==EmoteWheel::Count-1);
+    f.keysDown[VK_SHIFT]=true;
+    a.UpdateInput(.01f);
+    CHECK(a.emotes.selection==4 && a.emotes.dx==90 && a.emotes.dy==0);
+    CHECK(a.yaw==yaw && a.pitch==pitch);
     a.SetPaused(true);
     CHECK(!a.emotes.open);
     a.SetPaused(false);

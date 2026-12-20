@@ -89,16 +89,16 @@ void App::UpdateInput(float dt)
     }
     if(!network.Connected() && vote.active && (vote.remaining-=dt)<=.0001f)
         ResolveLocalVote(VoteOutcome::Timeout);
-    const bool selecting=emotes.open;
+    int sentEmote=-1;
     if(spectator) WatchInput();
     if(spectator || respawn>0) emotes={};
-    else emotes.Update(inputFrame,dt);
+    else sentEmote=emotes.Update(inputFrame,dt);
     if(network.Connected()) {
         messageTime=std::max(0.f,messageTime-dt);
         const int before=weapon;
         ReadControls();
         if(before!=weapon) pendingSlot=weapon+1;
-        network.Controls(*this,false,selecting && !emotes.open && emotes.remaining>2.149f ? emotes.active : -1);
+        network.Controls(*this,false,sentEmote);
         if(spectator) MoveSpectator(dt);
         else network.Predict(*this,dt);
         UpdateCamera();

@@ -11,7 +11,8 @@ struct EmoteWheel {
     int selection{-1}, active{-1};
     float dx{},dy{},remaining{};
 
-    void Update(InputFrame &in, float dt);
+    // Returns an emote only on the frame the player commits a selection.
+    int Update(InputFrame &in, float dt);
     void Draw(Renderer &r, const Simulation &game) const;
     void Cancel();
 };
