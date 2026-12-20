@@ -11,6 +11,7 @@ public:
     static constexpr unsigned DefaultPort=21451;
     static std::optional<ServerAddress> Parse(std::string_view text);
     static ServerAddress Load();
+    static std::string Master();
     void Save() const;
     std::string TrustedPin() const;
     std::string Text() const { return host+":"+std::to_string(port); }

@@ -1,4 +1,5 @@
 #include "ServerAddress.h"
+#include "Config.h"
 #include "RoomPin.h"
 #include <charconv>
 #include <filesystem>
@@ -72,6 +73,18 @@ ServerAddress ServerAddress::Load()
     const auto dir=UserDir();
     if(dir.empty()) return {};
     return Parse(ReadValue(dir/L"server.txt")).value_or(ServerAddress{});
+}
+
+std::string ServerAddress::Master()
+{
+    const auto dir=UserDir();
+    std::string target="127.0.0.1:21453";
+    size_t error;
+    if(!dir.empty()) cfg::Read(dir/L"client.cfg",[&](auto &key,auto &value){
+        if(key=="master_server" && cfg::Address(value)) target=value;
+        return true;
+    },error);
+    return target;
 }
 
 void ServerAddress::Save() const

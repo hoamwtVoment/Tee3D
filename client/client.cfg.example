@@ -1,0 +1,9 @@
+# Save as %LOCALAPPDATA%\Tee3D\client.cfg (UTF-8).
+player_name "Tee"
+zoom 6.75
+fov 56
+sensitivity 1
+volume 1
+mute 0
+fps 1
+master_server "127.0.0.1:21453"

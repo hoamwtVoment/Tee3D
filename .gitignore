@@ -30,6 +30,8 @@ __pycache__/
 rcon.sha256
 RCON.txt
 settings.txt
+server.cfg
+client.cfg
 server.txt
 /trusted/
 *.bundle

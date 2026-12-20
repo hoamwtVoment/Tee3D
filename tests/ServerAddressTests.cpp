@@ -34,6 +34,11 @@ int main()
     room->Save();
     CHECK(ServerAddress::Load().Text()==room->Text());
     const auto dir=root/"Tee3D";
+    CHECK(ServerAddress::Master()=="127.0.0.1:21453");
+    std::ofstream(dir/"client.cfg")<<"master_server test.example:12345\n";
+    CHECK(ServerAddress::Master()=="test.example:12345");
+    CHECK(ServerAddress::Load().Text()==room->Text());
+    fs::remove(dir/"client.cfg");
     std::ofstream(dir/"server.txt")<<"invalid";
     CHECK(ServerAddress::Load().Text()==local->Text());
     CHECK(room->TrustedPin()==tee::CertificatePin);

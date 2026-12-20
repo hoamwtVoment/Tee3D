@@ -58,7 +58,21 @@ int main()
     CHECK(b.PeerName(1)=="远方" && b.PeerName(2)=="Player B");
     b.ReceiveNames("2:"+Encode("新玩家"));
     CHECK(b.PeerName(1)=="玩家 #1" && b.PeerName(2)=="新玩家");
+    const auto clientCfg=root/"Tee3D/client.cfg";
+    CHECK(fs::exists(clientCfg));
+    std::ofstream(root/"Tee3D/settings.txt")<<"7 62 0.0032 0.7 0 1\nLegacy\n";
+    std::ofstream(clientCfg)<<"# Client settings\nplayer_name \"测试 名字\"\nzoom 20\nfov 82\n"
+        <<"volume 0.45\nmute 1\nfps 0\nsensitivity 2\nmaster_server localhost:23123\n";
+    b.LoadSettings();
+    CHECK(b.cameraDistance==7 && b.r.fovDegrees==82 && b.profile.name=="测试 名字");
+    CHECK(b.muted && !b.showFps && b.sensitivity==.0064f && b.volume==.45f);
+    b.SaveSettings();
     fs::remove(root/"Tee3D/settings.txt");
+    a.LoadSettings();
+    CHECK(a.profile.name=="测试 名字" && a.cameraDistance==7 && a.muted && !a.showFps);
+    CHECK(a.sensitivity==.0064f && a.r.fovDegrees==82 && a.volume==.45f);
+    CHECK(ServerAddress::Master()=="localhost:23123");
+    fs::remove(clientCfg);
     fs::remove(root/"Tee3D");
     fs::remove(root/"settings.cfg");
     fs::remove(cfg);
