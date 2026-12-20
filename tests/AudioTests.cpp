@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <limits>
 #include <set>
+#include <fstream>
 
 namespace {
 using namespace tee;
@@ -164,6 +165,17 @@ void CheckEvents()
 
 void CheckBank(const std::filesystem::path &dir, int expected)
 {
+    std::ifstream track(dir.parent_path()/"shrine"/"shrine.wav",std::ios::binary);
+    std::vector<uint8_t> wav{std::istreambuf_iterator<char>(track),{}};
+    const auto score=audio::Decode(wav);
+    CHECK(score.rate==48000 && score.mono.size()==size_t(std::round(Shrine::End*score.rate)));
+    auto energy=[&](float t) {
+        double sum=0;
+        for(size_t n=size_t(t*score.rate);n<size_t((t+.1f)*score.rate);++n)
+            sum+=double(score.mono[n])*score.mono[n];
+        return sum;
+    };
+    CHECK(energy(Shrine::Open+.12f)>energy(Shrine::Open-.20f)*12);
     audio::Bank bank;
     CHECK(!bank.Next(Cue::Jump) && !bank.Next(Cue::Count));
     const size_t loaded=bank.Load(dir);
@@ -210,8 +222,11 @@ int wmain(int argc, wchar_t **argv)
         Audio output;
         output.SetMuted(true);
         CHECK(output.Init(argv[1]));
+        output.SyncShrine(0,.5f);
+        output.SyncShrine(Shrine::Open,.5f);
         output.SetPaused(true);
         output.SetPaused(false);
+        output.SyncShrine(-1,0);
         output.Shutdown();
         if(SUCCEEDED(hr)) CoUninitialize();
         std::puts("XAudio2 output initialized, paused and stopped (muted)");

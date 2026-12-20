@@ -85,6 +85,9 @@ void App::AdminCommand(std::string_view command,std::string_view arg)
         else SpawnPlayer();
         UpdateCamera();
         console.Notice("Respawned.");
+    } else if(command=="give" && arg=="shrine") {
+        if(GrantShrine()) console.Notice("伏魔御厨子  ·  R 展开");
+        else console.Notice("Join alive without a pending or active shrine.",true);
     } else if(command=="give" && arg=="all") {
         if(respawn>0 || spectator) { console.Notice("Join or respawn first.",true); return; }
         health=armor=10;

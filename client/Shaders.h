@@ -13,6 +13,7 @@ cbuffer Scene : register(b0) {
     float4 uParams;
     float4 uUv;
     float4 uScreen;
+    float4 uDomain;
 }
 struct In {
     float3 p:POSITION;
@@ -32,10 +33,46 @@ struct Out {
 Texture2D Atlas:register(t0);
 SamplerState LinearClamp:register(s0);
 
+// Bound only for the original map, never for actors or lifted chunks.
+// Restrict the plane tests to the tiny patch around each cut.
+cbuffer Sockets : register(b1) {
+    uint4 sliceCount;
+    float4 slices[20*9];
+}
+void cutSurface(float3 world) {
+    [loop] for(uint j=0;j<sliceCount.x;++j) {
+        uint k=j*9;
+        float4 base=slices[k];
+        float3 p=world-base.xyz;
+        if(abs(p.x)>3.15 || abs(p.z)>3.15 || p.y>.39 || p.y<-base.w-.001) continue;
+        float outside=-100;
+        [unroll] for(int i=1;i<=8;++i) {
+            float3 plane=slices[k+i].xyz;
+            outside=max(outside,dot(plane.xy,p.xz)-plane.z);
+        }
+        clip(outside);
+    }
+}
+
 Out VS(In i) {
     Out o;
     float3 n = mul(float4(i.n,0),uNormal).xyz;
     o.n = n * rsqrt(max(dot(n,n),1.e-10));
+    // Temple skulls store their rest pivots in otherwise unused UVs. Give
+    // each a rigid roll without rebuilding the ossuary or bending its horns.
+    if(uParams.y==9 && i.uv.y>0 && uDomain.x<1) {
+        float delay=.029*abs(i.uv.x);
+        float lift=sin(3.14159*saturate((uDomain.x-delay)/(1-delay)));
+        float a=lift*clamp(i.uv.x*.18,-.78,.78);
+        float2 q=i.p.xy-i.uv;
+        float2 c=float2(cos(a),sin(a));
+        i.p.xy=i.uv+c*q.x+float2(-c.y,c.x)*q.y;
+        i.p.y+=lift*(.63-.21*abs(i.uv.x));
+        i.p.z-=1.15*lift;
+        float2 normal=i.n.xy;
+        i.n.xy=c*normal.x+float2(-c.y,c.x)*normal.y;
+        o.n=normalize(mul(float4(i.n,0),uNormal).xyz);
+    }
     o.world = mul(float4(i.p,1),uWorld).xyz;
     // Keep thin ink strokes visible as the target recedes. Surface and ink
     // use the same depth test, so other solids still occlude the silhouette.
@@ -64,6 +101,31 @@ Out VSUI(In i) {
     return o;
 }
 
+float hashInk(float2 p) {
+    float3 h=frac(p.xyx * float3(.1031,.1030,.0973));
+    h += dot(h,h.yzx+33.33);
+    return frac((h.x+h.y)*h.z);
+}
+float inkNoise(float2 p) {
+    float2 i=floor(p), f=frac(p);
+    f=f*f*(3-2*f);
+    return lerp(lerp(hashInk(i),hashInk(i+float2(1,0)),f.x),
+                lerp(hashInk(i+float2(0,1)),hashInk(i+1),f.x),f.y);
+}
+float3 shrineGround(float3 color,float3 at) {
+    float power=uDomain.w;
+    float luma=dot(color,float3(.30,.58,.12));
+    float2 p=at.xz-uDomain.xz;
+    float radius=length(p);
+    float wave=sin(3.1*radius-uEyeTime.w*5+inkNoise(p*1.5)*4);
+    // Preserve the natural ledge colours in shadow; only actual strokes
+    // leave luminous seams. No repeating grid projected up the walls.
+    float soot=inkNoise(p*.41+at.y*.37);
+    float3 red=float3(.026,.003,.014)+float3(.69,.064,.037)*luma*luma;
+    red+=float3(.079,.008,.003)*(wave*.5+.5+soot);
+    red+=color*float3(.083,.048,.052);
+    return lerp(color,red,power);
+}
 float woodWave(float phase, float width) {
     float edge = max(fwidth(phase),.005);
     return (1 - smoothstep(width-edge, width+edge, abs(frac(phase+.5)-.5)))
@@ -91,8 +153,11 @@ float3 woodColor(Out i, float3 body, bool logEnd) {
 float4 PSSolid(Out i):SV_TARGET {
     float kind = uParams.y;
     float3 base = i.c.rgb;
-    if(kind>.5 && kind<1.5)
-        return i.c;
+    if(kind>.5 && kind<1.5) {
+        cutSurface(i.world);
+        if(uDomain.w>0) base=shrineGround(base,i.world);
+        return float4(base,i.c.a);
+    }
 
     float3 n = normalize(i.n);
     float3 v = normalize(uEyeTime.xyz-i.world);
@@ -120,6 +185,34 @@ float4 PSSolid(Out i):SV_TARGET {
         float3 col = base * (.67+.16*saturate(d)+.30*smoothstep(.0,.11,d));
         col += float3(.14,.12,.09)*smoothstep(.78,.94,d);
         return float4(col*lerp(.77,1,smoothstep(.10,.24,nv)),1);
+    }
+    if(kind>8.5) {
+        // The ground cuts the moving mesh at the same height as its hull.
+        // A negative domain denotes the monochrome close-up, not the map.
+        if(uDomain.w>=0) clip(i.world.y-uDomain.y);
+        if(uDomain.w<-1.5) return float4(.032,.030,.033,1);
+        if(uDomain.z>0) {
+            // Erode along world-space veins rather than fading hundreds
+            // of overlapping opaque surfaces with alpha blending.
+            float ash=inkNoise(i.world.xy*2.4+i.world.z);
+            float solid=ash+.19*inkNoise(i.world.xz*8)-1.21*uDomain.z;
+            clip(solid);
+            if(solid<.041) return float4(1,.17,.024,1);
+        }
+        float edge=saturate(1-abs(dot(n,v)));
+        float grain=hashInk(floor(i.p.xy));
+        float hatch=inkNoise(i.local.xy*float2(43,4)+i.local.z*9);
+        float shade=.46+.22*step(-.25,d)+.32*step(.34,d);
+        float3 col=base*shade+float3(.48,.027,.01)*pow(edge,3)*saturate(base.r*3);
+        float gray=dot(base,float3(.30,.59,.11))*(.94+.085*step(.16,d));
+        gray*=1-.38*smoothstep(3.4,7.3,i.world.y);
+        // Fine, broken seams anchored to bone, not to the screen.
+        float split=abs(inkNoise(i.local.xy*float2(6,4)+.34*hatch+i.local.z*2)-.48);
+        gray*=1-.64*(1-smoothstep(.0,.016,split))*step(.56,hatch);
+        col=lerp(col,gray.xxx,saturate(-uDomain.w));
+        col*=.89+.075*grain+.11*hatch;
+        col*=1-.88*smoothstep(.81,.94,edge+.05*hatch);
+        return float4(col,i.c.a);
     }
     if(kind>7.5) {
         // The wave is a transparent shell; render just its facing surface.
@@ -158,6 +251,22 @@ float4 PSSprite(Out i):SV_TARGET {
 }
 float4 PSDecal(Out i):SV_TARGET {
     float2 p = i.uv*2-1;
+    if(uParams.z>7.5) {
+        // True world-space ribbons: x runs from the heel to the live tip,
+        // y crosses the cut. Narrow, anti-aliased core with a red afterglow.
+        float taper=saturate(1-p.x*p.x);
+        float pen=max(.055,fwidth(p.y)*.55);
+        if(i.c.b>.5) cutSurface(i.world);
+        float slit=abs(p.y+.048*taper);
+        float white=(1-smoothstep(.0,pen,slit-.086*taper))*i.c.r;
+        float ink=1-smoothstep(0,pen,abs(p.y)-.31*taper);
+        float heat=exp2(-5.1*abs(p.y))*taper;
+        float tip=exp2(-9*abs(p.x-.74)-3.1*abs(p.y))*i.c.r;
+        float3 col=float3(.048,.001,.012)+float3(.98,.039,.012)*(heat*i.c.g+tip);
+        col+=float3(1,.91,.73)*(white+tip);
+        float alpha=max(max(ink*.91,heat*.77),white+tip);
+        return float4(col,i.c.a*saturate(alpha)*saturate(taper*6));
+    }
     float d = length(p);
     float a = 0;
     float3 rgb = i.c.rgb;
@@ -196,9 +305,19 @@ float4 PSDecal(Out i):SV_TARGET {
         a *= a*a;
     } else if(kind<5.5) {
         a = 1-smoothstep(param-aa,param+aa,abs(d-(.96-param)));
-    } else {
+    } else if(kind<6.5) {
         float band = saturate(1-abs(p.y));
         a = band*band*(1-smoothstep(.96,1,abs(p.x)));
+    } else {
+        // A black brush cut, a narrow white cutting edge and a hot leading tip.
+        float taper=max(0,1-abs(p.x));
+        float y=p.y+.08*taper*(hashInk(floor(p*float2(86,1)))-.5);
+        float coverage=1-smoothstep(.0,max(fwidth(y),.014),abs(y)-.67*taper);
+        float shine=1-smoothstep(.0,.16,abs(y+.23*taper)-.09*taper);
+        float glow=exp2(-abs(y)*6)*taper;
+        rgb=lerp(float3(.034,.005,.016),float3(1,.055,.016),glow*param);
+        rgb=lerp(rgb,float3(1,.95,.85),shine*param);
+        a=coverage*(1-smoothstep(.90,1,abs(p.x)));
     }
     return float4(rgb,i.c.a*a);
 }

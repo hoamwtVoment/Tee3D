@@ -48,6 +48,7 @@ void Simulation::UpdateHook(float dt)
             Sound(hit.bot>=0 ? Cue::HookPlayer : Cue::HookPlate,hook.point,.88f);
             hook.attachedTime = 0;
             hook.anchor = hit.bot;
+            if(hit.floor && arena.OnShrine(hook.point)) hook.anchor=HookLine::ShrineAnchor;
             hook.cable = Len(hook.point-center);
         } else if(hook.travel>=reach-.0001f) {
             // Reaching maximum length in empty space is not a collision

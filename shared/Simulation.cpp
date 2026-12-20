@@ -80,6 +80,9 @@ void Simulation::SpawnPlayer()
     hammerFromLeft = false;
     weapon = Hammer;
     ammo=SpawnAmmo;
+    hasShrine=false;
+    shrine={};
+    SyncShrineBodies();
     grounded = doubleJump = true;
     effects.push_back({EffectKind::Spawn, player + BodyOffset});
     Sound(Cue::Spawn,player+BodyOffset,.72f);
@@ -150,6 +153,9 @@ void Simulation::UpdatePickups(float dt)
             if(!advanceWorld) continue;
             Countdown(item.timer, dt);
             if(!item.timer) {
+                // Do not respawn a pickup suspended in the socket or
+                // halfway through a piece of terrain on its way home.
+                if(arena.Socket(item.pos)) continue;
                 item.visible = true;
                 if(item.type==PickupType::WeaponItem)
                     Sound(Cue::WeaponSpawn,item.pos,.55f);
@@ -200,7 +206,7 @@ void Simulation::MoveSpectator(float dt)
     spectatorEye.z=std::clamp(spectatorEye.z,-z,z);
 }
 
-void Simulation::Step(float dt)
+void Simulation::Step(float dt,bool roomStep)
 {
     sounds.clear();
     ReadControls();
@@ -210,6 +216,12 @@ void Simulation::Step(float dt)
         fireCooldown>0 ? std::max(0.f,dt-fireCooldown) : 0.f;
     UpdateTimers(dt);
     if(advanceWorld) UpdateBots(dt);
+    UpdateShrine(dt);
+    SyncShrineBodies();
+    if(!roomStep && (shrine.Active() || !arena.shards.empty())) {
+        arena.AdvanceShards({&shrine,1},dt);
+        CarryShards();
+    }
     UpdateProjectiles(dt);
     if(!respawn && !spectator)
     {
@@ -232,6 +244,7 @@ void Simulation::Step(float dt)
     SyncCamera();
     if(!spectator && !respawn && !fireCooldown && (inputFrame.mouseDown[0] || inputFrame.mousePressed[0])) {
         Fire();
+        DismantleShots(shrine);
         if(weapon==Gun) fireCooldown=std::max(0.f,fireCooldown-carry);
     }
 }

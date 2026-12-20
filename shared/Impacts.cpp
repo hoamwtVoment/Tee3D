@@ -7,7 +7,7 @@ void Simulation::CastBeam(V3 origin, V3 direction, float remaining, bool allowBo
 {
     const Contact hit = Trace(origin,direction,remaining);
     V3 end = origin+direction*hit.distance;
-    if(hit.floor && arena.id==ArenaId::Baseplate) end.y=0;
+    if(hit.floor && arena.id==ArenaId::Baseplate && std::abs(end.y)<.0001f) end.y=0;
     const bool reflects = allowBounce && hit.floor && remaining-hit.distance>.001f;
     beams.push_back({origin,end,age,reflects,hit.normal});
     if(hit.bot>=0 && rules.laserDamage>0) HitBot(hit.bot,rules.laserDamage,end);

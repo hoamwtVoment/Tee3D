@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "Shaders.h"
 #include "Backdrop.h"
+#include "ShrineShader.h"
 
 #include <cstddef>
 
@@ -68,7 +69,7 @@ HRESULT Renderer::Init(HWND hwnd, int w, int h, bool software)
 
 HRESULT Renderer::CreatePrograms()
 {
-    const std::string source = std::string(kShader) + kBackdropShader;
+    const std::string source = std::string(kShader) + kBackdropShader + kShrineShader;
     auto compile = [&](const char *name, const char *model, ID3DBlob **out) {
         ComPtr<ID3DBlob> messages;
         HRESULT hr = D3DCompile(source.data(),source.size(),"Arena.hlsl",nullptr,nullptr,
@@ -100,7 +101,7 @@ HRESULT Renderer::CreatePrograms()
     CHECK_HR(vertex("VS",&vs));
     CHECK_HR(vertex("VSUI",&vsUI));
     CHECK_HR(vertex("VSSky",&vsSky));
-    constexpr const char *names[] = {"PSSolid","PSSky","PSPlate","PSSprite","PSDecal","PSFont","PSRound"};
+    constexpr const char *names[] = {"PSSolid","PSSky","PSPlate","PSSprite","PSDecal","PSFont","PSRound","PSVeil"};
     static_assert(std::size(names)==size_t(Shader::Count));
     for(size_t i = 0; i < shaders.size(); ++i) {
         ComPtr<ID3DBlob> code;
@@ -226,6 +227,7 @@ void Renderer::View(V3 from, V3 to, V3 up)
 void Renderer::Begin(float time)
 {
     time_ = time;
+    Domain();
     const float sky[4] = {.8f,.9f,.98f,1};
     ctx->ClearRenderTargetView(rtv.Get(),sky);
     ClearDepth();
@@ -281,11 +283,26 @@ void Renderer::SetConstants(const M4 &world, Color color, float x, float y, floa
     sc.screen[0] = float(width);
     sc.screen[1] = float(height);
     sc.screen[2] = 2.f / (proj.m[1][1]*height);
+    sc.domain=domain;
     D3D11_MAPPED_SUBRESOURCE map{};
     if(SUCCEEDED(ctx->Map(cb.Get(),0,D3D11_MAP_WRITE_DISCARD,0,&map))) {
         std::memcpy(map.pData,&sc,sizeof(sc));
         ctx->Unmap(cb.Get(),0);
     }
+}
+
+void Renderer::InkVeil(float age,bool foreground)
+{
+    Bind(quad);
+    ctx->OMSetDepthStencilState(depthOff.Get(),0);
+    ctx->VSSetShader(vsSky.Get(),nullptr,0);
+    Use(Shader::Veil);
+    if(foreground) ctx->OMSetBlendState(blend.Get(),nullptr,0xffffffff);
+    SetConstants(M4::Identity(),{},0,age,foreground ? 1.f : 0.f);
+    ctx->Draw(quad.count,0);
+    if(foreground) ctx->OMSetBlendState(nullptr,nullptr,0xffffffff);
+    ctx->OMSetDepthStencilState(depthOn.Get(),0);
+    ctx->VSSetShader(vs.Get(),nullptr,0);
 }
 
 void Renderer::DrawBackdrop(bool plate)
@@ -384,6 +401,9 @@ void Renderer::Shutdown()
     quad = {}; sphere = {}; drum = {}; stick = {}; block = {};
     puff = {}; spike = {};
     chainLink = {}; hookTip = {}; landscape = {};
+    shardBatch={}; cutPlanes.Reset(); shardVertices.clear();
+    cutBatch={}; cutVertices.clear();
+    sanctuary={}; bones={}; maw={}; jaw={}; ribs={};
     font = {}; teeSkin = {}; gameAtlas = {}; emoteAtlas = {};
     uiVertices.clear();
     uiRuns.clear();

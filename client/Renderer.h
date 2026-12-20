@@ -33,8 +33,8 @@ struct Texture {
     int width{}, height{};
 };
 
-enum class Paint { Toon, Flat, Bark, Handle, Satin, Laser, Fireball, Smoke, Wave };
-enum class Decal { Shadow, Spawn, Glint, Spark, Halo, Ring, Ray };
+enum class Paint { Toon, Flat, Bark, Handle, Satin, Laser, Fireball, Smoke, Wave, Temple };
+enum class Decal { Shadow, Spawn, Glint, Spark, Halo, Ring, Ray, Slash };
 
 // D3D objects are owned by the renderer, not the simulation. World meshes use
 // positive scales and outward-facing triangles so the ink pass can expand just
@@ -54,6 +54,7 @@ public:
     V3 cameraRight{1,0,0}, cameraUp{0,1,0}, cameraForward{0,0,-1}, eye{};
     Mesh sphere, drum, stick, block, puff, spike;
     Mesh chainLink, hookTip, landscape;
+    Mesh sanctuary, bones, maw, jaw, ribs;
     HRESULT CreateMesh(Mesh &mesh, std::span<const Vertex> vertices);
     Texture teeSkin, gameAtlas, emoteAtlas;
     std::filesystem::path resourceRoot;
@@ -66,6 +67,12 @@ public:
     void ActorOpacity(float amount) { actorAlpha=amount; }
     void Begin(float time);
     void DrawBackdrop(bool plate=true);
+    void CutTerrain(std::span<const struct MapShard> shards);
+    void DrawShards(std::span<const struct MapShard> shards,bool plate);
+    void DrawCuts(std::span<const Vertex> cuts);
+    std::vector<Vertex> cutVertices;
+    void InkVeil(float age,bool foreground=false);
+    void Domain(V3 center={},float strength=0) { domain={center.x,center.y,center.z,strength}; }
     void ClearDepth();
     void Present(bool vsync = true);
     HRESULT SaveFrame(const std::filesystem::path &path);
@@ -86,7 +93,7 @@ public:
     void FlushUI();
 
 private:
-    enum class Shader { Solid, Sky, Plate, Sprite, Decal, Font, Round, Count };
+    enum class Shader { Solid, Sky, Plate, Sprite, Decal, Font, Round, Veil, Count };
     struct UiRun {
         Shader shader;
         ID3D11ShaderResourceView *texture;
@@ -102,6 +109,7 @@ private:
         float params[4]{};
         float uv[4]{0,0,1,1};
         float screen[4]{};
+        std::array<float,4> domain{};
     };
 
     HRESULT CreateStates();
@@ -135,6 +143,9 @@ private:
     ComPtr<ID3D11BlendState> blend, coverage;
     ComPtr<ID3D11RasterizerState> raster, inkRaster;
     ComPtr<ID3D11Buffer> cb, uiVB;
+    ComPtr<ID3D11Buffer> cutPlanes;
+    Mesh shardBatch,cutBatch;
+    std::vector<Vertex> shardVertices;
     ComPtr<ID3D11VertexShader> vs, vsUI, vsSky;
     std::array<ComPtr<ID3D11PixelShader>, size_t(Shader::Count)> shaders;
     ComPtr<ID3D11InputLayout> layout;
@@ -146,6 +157,7 @@ private:
     float glyphHeight{}, glyphPad{}, glyphWidth{};
     UINT uiCapacity{}, samples{1};
     float time_{};
+    std::array<float,4> domain{};
     float actorAlpha{1.f};
     bool comInitialized{};
     std::vector<Vertex> uiVertices;

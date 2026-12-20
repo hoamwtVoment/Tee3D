@@ -64,6 +64,9 @@ void Simulation::TakeDamage(float amount)
     if(health <= 0)
     {
         respawn = 2.2f;
+        shrine={};
+        hasShrine=false;
+        SyncShrineBodies();
         hook = {};
         effects.push_back({EffectKind::Frag, player + BodyOffset});
         SetMessage("RESPAWNING");

@@ -293,6 +293,25 @@ void Controller::Command(int id,std::string_view line)
     const auto cmd=words.token[0],arg=words.token[1];
     const size_t n=words.count-1;
     if(cmd=="i") {
+        if(n==1 && arg=="shards1") {
+            p.shardView=true;
+            return;
+        }
+        if(n==1 && arg=="shrine1") {
+            p.shrineView=true;
+            return;
+        }
+        if(n==1 && arg=="shrine") {
+            auto &game=room.seats[id].game;
+            if(game.hasShrine || game.shrine.Active()) {
+                // This reliable edge may arrive without a movement packet.
+                // Don't let the idle-control reset swallow a cancellation.
+                if(now-p.lastInput>Second/2) game.inputFrame={};
+                p.lastInput=now;
+                game.inputFrame.keysPressed['R']=true;
+            }
+            return;
+        }
         if(n==1 && arg=="social1") {
             p.social=true;
             return;
@@ -368,6 +387,10 @@ void Controller::Command(int id,std::string_view line)
             SetMute(who,mute ? seconds : 0);
             if(!p.social) p.Notify(mute ? "Player muted." : "Player unmuted.");
         }
+    } else if(cmd=="give" && n==1 && arg=="shrine") {
+        if(!p.shrineView) p.Notify("Update the client to use this item.");
+        else if(room.seats[id].game.GrantShrine()) p.Notify("伏魔御厨子  ·  R 展开");
+        else p.Notify("Join alive without a pending or active shrine.");
     } else if(cmd=="give" && n==1 && arg=="all") {
         room.Give(id);
         p.Notify("Inventory refilled.");
@@ -450,6 +473,10 @@ std::string Controller::Frame(int id,bool *notice)
         wire::Transfer(frame,snapshot);
         if(viewer.simulated) wire::PredictionState(frame,snapshot,viewer.simulated);
         if(viewer.simulated && viewer.social) wire::SocialState(frame,snapshot);
+        if(viewer.simulated && viewer.social && viewer.shrineView &&
+           (snapshot.hasShrine || snapshot.shrine.Active() || !snapshot.otherShrines.empty() ||
+            (viewer.shardView && !snapshot.arena.shards.empty())))
+            wire::ShrineState(frame,snapshot,viewer.shardView);
     } catch(const wire::Reader::Invalid &) {
         // Never put a truncated snapshot on the wire.
         return {};

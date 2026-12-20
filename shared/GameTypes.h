@@ -8,8 +8,32 @@ enum Weapon { Hammer = 0, Gun, Shotgun, Grenade, Rifle, WeaponCount };
 enum class PickupType { WeaponItem, HealthItem, ArmorItem };
 enum class EffectKind { Hit, Frag, Spawn, Burst, Pickup };
 
+// World-space frame shared by the mesh and its temporary collision hull.
+// Local +Z points out of the mouth.
+struct ShrinePose {
+    V3 base,x,z;
+    float open, bones;
+    V3 Local(V3 v) const { return {Dot(v,x),v.y,Dot(v,z)}; }
+    V3 World(V3 v) const { return x*v.x+V3{0,v.y,0}+z*v.z; }
+};
+
+// A cast is anchored in the world, not to the player's current weapon or aim.
+struct Shrine {
+    static constexpr float Open=1.6f, Duration=60.f, End=Open+Duration;
+    static constexpr float Emerge=Open-.25f, Jaw=Open+2.40f, Skulls=Open+3.39f;
+    static constexpr float Radius=140.f; // The reduced range in episode 41.
+    V3 origin{};
+    float yaw{},age{-1};
+    int peerId{};
+    float groundY{},platformY{};
+    bool Active() const { return age>=0 && age<End; }
+    bool Contains(V3 position) const { return LenSq(position-origin)<=Radius*Radius; }
+    ShrinePose Pose() const;
+};
+
 struct HookLine {
     enum class Stage { Idle, Flying, Attached, Returning, Spent };
+    static constexpr int ShrineAnchor=-2; // -1 is permanent map geometry.
 
     Stage stage{Stage::Idle};
     V3 point{}, direction{};

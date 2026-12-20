@@ -237,6 +237,75 @@ void Administration()
     CHECK(ConsoleTest::Logged(app.console,"Bot #103"));
 }
 
+void IndependentShrine()
+{
+    App app;
+    app.InitWorld();
+    Send(app,{},VK_F1);
+    Run(app,"give shrine");
+    CHECK(!app.hasShrine && ConsoleTest::Logged(app.console,"Admin only."));
+    app.localAdmin=true;
+    Run(app,"give all");
+    CHECK(!app.hasShrine);
+    Run(app,"weapon 5");
+    const auto ammo=app.ammo;
+    Run(app,"give shrine");
+    CHECK(app.hasShrine && app.weapon==Rifle && app.ammo==ammo);
+    Send(app,{},VK_F1);
+    Send(app,{},'6');
+    CHECK(app.hasShrine && app.weapon==Rifle);
+    app.inputFrame={};
+    app.inputFrame.wheel=WHEEL_DELTA;
+    app.UpdateInput(.02f);
+    CHECK(app.weapon==Hammer && app.hasShrine);
+    Send(app,{},'R');
+    CHECK(!app.hasShrine && app.shrine.Active() && !app.skipShrineCamera);
+    CHECK(app.weapon==Hammer && app.ammo==ammo);
+    app.inputFrame={};
+    app.inputFrame.keysDown['W']=true;
+    app.UpdateInput(.02f);
+    CHECK(app.shrine.age>0 && app.skipShrineCamera);
+    Send(app,{},'R');
+    CHECK(!app.shrine.Active() && !app.hasShrine);
+    CHECK(app.shrineOutros[0].cast.Active() && !app.shrineOutros[0].cutIn);
+    CHECK(app.GrantShrine());
+    Send(app,{},'R');
+    CHECK(app.shrine.Active() && !app.skipShrineCamera && !app.shrineOutros[0].cast.Active());
+    app.ChangeMap(ArenaId::DM1);
+    CHECK(!app.hasShrine && !app.shrine.Active() && !app.shrineOutros[0].cast.Active());
+}
+
+void ShrineCancellation()
+{
+    for(int ticks:{25,75,265,510}) {
+        App app;
+        app.InitWorld();
+        CHECK(app.GrantShrine());
+        Send(app,{},'R');
+        for(int i=0;i<ticks;++i) Send(app);
+        const float age=app.shrine.age;
+        const auto &out=app.shrineOutros[0];
+        CHECK(app.arena.shrines.empty()==(age<Shrine::Emerge));
+        const int kills=app.kills;
+        Send(app,{},'R');
+        CHECK(!app.shrine.Active() && !app.hasShrine && app.arena.shrines.empty());
+        CHECK(out.cast.age==age && out.cutIn==(ticks<510) && out.Progress()==0);
+        CHECK(app.ShrineMusic().age==age);
+        float gain=app.ShrineMusic().gain;
+        CHECK(gain>0);
+        for(int i=0;i<48;++i) {
+            Send(app);
+            const auto mix=app.ShrineMusic();
+            CHECK(mix.gain<=gain && (age>=Shrine::Open || mix.age<Shrine::Open));
+            if(i==1) CHECK(mix.gain>0 && mix.gain<gain && mix.age>age);
+            if(i==21) CHECK(out.Strength()>.48f && out.Strength()<.54f);
+            CHECK(app.arena.shrines.empty() && app.kills==kills);
+            gain=mix.gain;
+        }
+        CHECK(!out.cast.Active() && gain==0 && app.ShrineMusic().age<0);
+    }
+}
+
 } // namespace
 
 int main()
@@ -245,5 +314,7 @@ int main()
     Commands();
     ConnectionInput();
     Administration();
+    IndependentShrine();
+    ShrineCancellation();
     std::puts("Console checks passed");
 }

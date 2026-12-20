@@ -19,6 +19,9 @@ void App::SetSpectator(bool value,bool announce)
         return;
     }
     spectator=value;
+    shrine={};
+    hasShrine=false;
+    SyncShrineBodies();
     hook={};
     emotes={};
     attackAge=100;
@@ -45,6 +48,8 @@ void App::ChangeMap(ArenaId id)
     const float sens=sensitivity,zoom=cameraDistance;
     const auto roster=std::move(bots);
     InitWorld(id);
+    shrineOutros={};
+    skipShrineCamera=false;
     rules=previousRules;
     for(size_t i=0;i<std::min(bots.size(),roster.size());++i) {
         bots[i].kicked=roster[i].kicked;

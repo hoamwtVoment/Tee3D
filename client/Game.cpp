@@ -38,7 +38,44 @@ void App::SetConsole(bool visible)
     audio.SetPaused(visible || paused);
 }
 
+bool App::ShowingShrine() const
+{
+    return !skipShrineCamera && !paused && !console.open && !profile.open &&
+           !scoreboard && !chat.open && !emotes.open;
+}
+
 void App::UpdateInput(float dt)
+{
+    // The room can remove a cast on any snapshot, including while a menu
+    // is open. Remember the last visible pose, not just the local R key.
+    const bool connected=network.Connected(),cutIn=ShowingShrine();
+    const auto map=arena.id;
+    const float previousTime=time;
+    std::array<Shrine,9> previous{};
+    previous[0]=shrine;
+    for(const auto &other:otherShrines) previous[other.peerId]=other;
+    ApplyInput(dt);
+    if(map!=arena.id || connected!=network.Connected() || time<previousTime) {
+        shrineOutros={};
+        return;
+    }
+    std::array<bool,9> live{};
+    live[0]=shrine.Active();
+    for(const auto &other:otherShrines) live[other.peerId]=true;
+    for(size_t i=0;i<shrineOutros.size();++i) {
+        auto &out=shrineOutros[i];
+        if(live[i] || (!i && (respawn>0 || spectator))) {
+            out={};
+        } else if(previous[i].Active() && previous[i].age<Shrine::End-.15f) {
+            out={previous[i],0,!i && cutIn && previous[i].age<9.1f};
+        } else if(out.cast.Active() && (connected || (!paused && !console.open))) {
+            out.elapsed+=dt;
+            if(out.Progress()>=1) out={};
+        }
+    }
+}
+
+void App::ApplyInput(float dt)
 {
     network.Poll(*this);
     if(profile.open) {
@@ -93,6 +130,14 @@ void App::UpdateInput(float dt)
     if(spectator) WatchInput();
     if(spectator || respawn>0) emotes={};
     else emotes.Update(inputFrame,dt);
+    if(!shrine.Active()) skipShrineCamera=false;
+    if(inputFrame.keysPressed['R'] && network.Connected() && (hasShrine || shrine.Active()))
+        network.Command("i shrine");
+    if(shrine.Active() && (inputFrame.mouseDown[0] || inputFrame.mouseDown[1] ||
+       inputFrame.mousePressed[0] || inputFrame.mousePressed[1] ||
+       inputFrame.keysDown['W'] || inputFrame.keysDown['A'] ||
+       inputFrame.keysDown['S'] || inputFrame.keysDown['D'] ||
+       inputFrame.keysDown[VK_SPACE])) skipShrineCamera=true;
     if(network.Connected()) {
         messageTime=std::max(0.f,messageTime-dt);
         const int before=weapon;
@@ -113,8 +158,25 @@ void App::PlaySounds()
 {
     for(const auto &event:sounds) {
         const auto mix=Spatialize(event,spectator ? camEye : player+BodyOffset,spectator ? r.cameraRight : Right());
-        audio.Play(event.cue,mix.volume*volume,mix.pan);
+        audio.Play(event.cue,mix.volume*volume*(shrine.Active() ? .29f : 1.f),mix.pan);
     }
+}
+
+ShrineMix App::ShrineMusic() const
+{
+    if(shrine.Active()) return {shrine.age,.9f};
+    const V3 listener=spectator ? camEye : player;
+    for(const auto &other:otherShrines)
+        if(other.Contains(listener)) return {other.age,.55f};
+    for(const auto &out:shrineOutros) {
+        if(!out.cast.Active() || (out.cast.peerId && !out.cast.Contains(listener))) continue;
+        // A cancelled wind-up must not trigger the chorus while fading.
+        const float end=out.cast.age<Shrine::Open ? Shrine::Open : Shrine::End;
+        const float duration=std::min(ShrineOutro::Duration,end-out.cast.age);
+        if(out.elapsed<duration)
+            return {out.cast.age+out.elapsed,(out.cast.peerId ? .55f : .9f)*out.Strength(duration)};
+    }
+    return {};
 }
 
 void App::Frame(float dt)
@@ -122,6 +184,8 @@ void App::Frame(float dt)
     if(dt>0) fps=fps>0 ? std::lerp(fps,1.f/dt,1-std::exp(-dt*4)) : 1.f/dt;
     inputFrame = input.ConsumeFrame();
     UpdateInput(std::clamp(dt, 0.0f, .1f));
+    const auto mix=ShrineMusic();
+    audio.SyncShrine(mix.age,volume*mix.gain);
     if(network.Connected()) {
         auto &visible=network.motion.SampleFrame(std::clamp(dt,0.f,.1f));
         // Only the render pass sees interpolated positions. Do not feed

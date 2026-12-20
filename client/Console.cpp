@@ -24,7 +24,7 @@ constexpr Command Commands[]={
     {"echo","echo <text>","Print text as-is."},
     {"force_vote","force_vote yes|no","RCON: decide the current vote."},
     {"fps","fps 0|1","Hide or show the frame rate."},
-    {"give","give all","RCON: fill health, armor and ammo."},
+    {"give","give all|shrine","RCON: refill inventory or grant 伏魔御厨子 (R)."},
     {"help","help [command]","List commands or explain one command."},
     {"kick","kick <id>","RCON: remove a player (1-8) or bot (101-104). See status."},
     {"map","map dm1|baseplate","RCON: load the selected map."},
@@ -251,7 +251,7 @@ void Console::Execute(App &app,std::string_view text)
         if(arg.empty()) {
             Write("Room       connect [IPv4[:port]]    disconnect    status    weapon 1..5");
             Write("Admin      rcon_auth <password>    rcon_logout");
-            Write("RCON       give all    kick <id>    force_vote yes|no    respawn    reset    map dm1|baseplate");
+            Write("RCON       give all|shrine    kick <id>    force_vote yes|no    respawn    reset    map dm1|baseplate");
             Write("Chat        mute_chat <id> [seconds]    unmute_chat <id>");
             Write("Physics   tune <name> [value]    tune_dump    tune_reset");
             Write("View         zoom 4.65..11    sensitivity 0.1..5    fps 0|1");
@@ -328,7 +328,7 @@ void Console::Execute(App &app,std::string_view text)
     } else if(name=="map" || name=="give" || name=="force_vote") {
         const auto value=Lower(arg);
         if((name=="map" && value!="dm1" && value!="baseplate") ||
-           (name=="give" && value!="all") ||
+           (name=="give" && value!="all" && value!="shrine") ||
            (name=="force_vote" && value!="yes" && value!="no")) { usage(); return; }
         app.AdminCommand(name,value);
     } else if(name=="reset" || name=="respawn" || name=="rcon_logout") {

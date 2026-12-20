@@ -307,6 +307,7 @@ void NetworkClient::Poll(App &app)
                 wire::SocialState(data,app);
                 social=true;
             }
+            if(!data.data.empty()) wire::ShrineState(data,app);
             if(!data.data.empty()) throw wire::Reader::Invalid{};
         } catch(const wire::Reader::Invalid &) {
             failure("服务器数据错误");
@@ -367,6 +368,8 @@ bool App::ConnectRoom(std::string_view address)
 void App::DisconnectRoom(std::string_view reason)
 {
     network.Disconnect();
+    shrineOutros={};
+    skipShrineCamera=false;
     peerNames={};
     localAdmin=false;
     pendingSlot=0;

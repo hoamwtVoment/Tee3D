@@ -38,6 +38,7 @@ State Read(Controller &c,int id)
     wire::Transfer(reader,state.game);
     if(!reader.data.empty()) wire::PredictionState(reader,state.game,state.ack);
     if(!reader.data.empty()) wire::SocialState(reader,state.game);
+    if(!reader.data.empty()) wire::ShrineState(reader,state.game);
     CHECK(reader.data.empty());
     return state;
 }
@@ -50,6 +51,59 @@ void Advance(Controller &c,int ticks)
                 if(!c.Kicked(id)) c.Command(id,Idle);
         c.Tick();
     }
+}
+
+void ShrineCommand()
+{
+    Controller c(Verify);
+    CHECK(c.Join()==1 && c.Join()==2 && c.Join()==3);
+    for(int id:{1,2}) {
+        c.Command(id,"i social1");
+        c.Command(id,"i shrine1");
+        if(id==2) c.Command(id,"i shards1");
+        c.Command(id,"i 0 0 0 -1 0 0 6.75 1");
+    }
+    c.Tick();
+    c.Command(1,"give shrine");
+    CHECK(Read(c,1).notice.starts_with("Admin only."));
+    c.Command(1,"i shrine");
+    c.Tick();
+    CHECK(!Read(c,1).game.shrine.Active());
+    c.Command(1,"rcon_auth unit-test");
+    c.Command(1,"give all");
+    CHECK(!Read(c,1).game.hasShrine);
+    c.Command(1,"give shrine");
+    CHECK(Read(c,1).game.hasShrine && !Read(c,2).game.hasShrine);
+    c.Command(1,"i shrine");
+    c.Tick();
+    CHECK(Read(c,1).game.shrine.Active() && !Read(c,1).game.hasShrine);
+    auto peer=Read(c,2).game;
+    CHECK(peer.otherShrines.size()==1 && peer.otherShrines[0].peerId==1);
+    CHECK(Read(c,3).game.otherShrines.empty()); // Legacy frame layout.
+    Advance(c,79);
+    CHECK(Read(c,2).game.health==10);
+    Advance(c,1);
+    CHECK(Read(c,2).game.health==8 && Read(c,1).game.health==10);
+    Advance(c,40);
+    CHECK(Read(c,2).game.respawn>0 && Read(c,1).game.kills==6);
+    CHECK(Read(c,2).game.arena.shrines.size()==1);
+    CHECK(Read(c,2).game.arena.shards.size()==1 && Read(c,1).game.arena.shards.empty());
+    c.Command(1,"i shrine");
+    c.Tick();
+    CHECK(!Read(c,1).game.shrine.Active() && Read(c,2).game.arena.shrines.empty());
+    CHECK(Read(c,2).game.arena.shards.size()==1);
+    c.Command(1,"give shrine");
+    c.Command(1,"i shrine");
+    c.Tick();
+    CHECK(Read(c,1).game.shrine.Active());
+    c.Command(1,"i shrine");
+    c.Tick();
+    CHECK(!Read(c,1).game.shrine.Active());
+    c.Command(1,"give shrine");
+    c.Command(1,"i shrine");
+    c.Tick();
+    c.Leave(1);
+    CHECK(Read(c,2).game.otherShrines.empty());
 }
 
 void Names()
@@ -478,6 +532,7 @@ void ControlsAndLimits()
 int main()
 {
     Privileges();
+    ShrineCommand();
     Names();
     Ballots();
     ChatBroadcast();

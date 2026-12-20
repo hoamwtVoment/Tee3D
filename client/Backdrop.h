@@ -56,6 +56,15 @@ float3 SkyCloudBand(float3 sky, float azimuth, float altitude, float pixel,
 float4 PSSky(Out i) : SV_TARGET
 {
     float3 ray = normalize(i.world);
+    if(uDomain.w>0) {
+        float2 p=ray.xz*4+ray.y*1.3;
+        float t=uEyeTime.w*.11;
+        float soot=inkNoise(p+t)+.46*inkNoise(p*3.4-t)+.17*inkNoise(p*13);
+        float fire=saturate(1.17-abs(ray.y)*1.65+.46*(soot-.93));
+        float3 blood=lerp(float3(.021,.001,.012),float3(.99,.039,.026),fire*fire);
+        blood*=.62+.38*smoothstep(.24,.91,soot);
+        return float4(lerp(SkyHorizon,blood,uDomain.w)+SkyDither(i.p.xy)*3,1);
+    }
     float pixel = max(0.0001, 0.6 * (length(ddx(ray)) + length(ddy(ray))));
     if (ray.y <= 0.0)
         return float4(SkyHorizon, 1.0);
@@ -123,6 +132,7 @@ float PlateGrid(float2 tile, float2 footprint, float lineWidth)
 
 float4 PSPlate(Out i) : SV_TARGET
 {
+    cutSurface(i.world);
     float2 tile = i.world.xz / 2.5;
     float2 footprint = max(fwidth(tile), 0.00001);
     float2 parity = PlateParity(tile, footprint);
@@ -134,6 +144,7 @@ float4 PSPlate(Out i) : SV_TARGET
     float distanceToEye = length(i.world - uEyeTime.xyz);
     float mist = 1.0 - exp2(-distanceToEye * (0.0073 + 0.000045 * distanceToEye));
     colour = lerp(colour, SkyHorizon - float3(0.040, 0.060, 0.044), mist);
+    if(uDomain.w>0) colour=shrineGround(colour,i.world);
     return float4(colour + SkyDither(i.p.xy), 1.0);
 }
 )hlsl";

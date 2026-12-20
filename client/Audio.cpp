@@ -136,12 +136,16 @@ struct Audio::State {
     IXAudio2 *engine{};
     IXAudio2MasteringVoice *master{};
     std::array<IXAudio2SourceVoice *,24> voices{};
+    audio::Sample score;
+    IXAudio2SourceVoice *shrine{};
+    float scoreStart{};
     bool ownsCom{};
 
     ~State()
     {
         // XAudio2 borrows the PCM pointers, so destroy voices before the bank.
         if(engine) engine->StopEngine();
+        if(shrine) shrine->DestroyVoice();
         for(auto *v:voices) if(v) v->DestroyVoice();
         if(master) master->DestroyVoice();
         if(engine) engine->Release();
@@ -174,6 +178,7 @@ bool Audio::Init(const std::filesystem::path &folder)
     Shutdown();
     auto next=std::make_unique<State>();
     if(!next->bank.Load(folder) || !next->Open()) return false;
+    next->score=audio::ReadSample(folder.parent_path()/"shrine"/"shrine.wav");
     state=std::move(next);
     if(paused) state->engine->StopEngine();
     if(muted) state->master->SetVolume(0);
@@ -200,6 +205,40 @@ void Audio::Play(Cue cue, float volume, float pan)
         voice->SubmitSourceBuffer(&buffer);
         return;
     }
+}
+
+// A dedicated voice cannot be stolen by a barrage of simultaneous hits.
+// Drive it from the simulation clock, including late joins and pause/resume.
+void Audio::SyncShrine(float age,float volume)
+{
+    if(!state) return;
+    auto &voice=state->shrine;
+    const auto &clip=state->score;
+    const bool play=age>=0 && age*Rate<clip.mono.size() && clip.rate==Rate;
+    if(voice) {
+        XAUDIO2_VOICE_STATE status{};
+        voice->GetState(&status);
+        if(!play || std::abs(age-state->scoreStart-float(status.SamplesPlayed)/Rate)>.14f) {
+            voice->DestroyVoice();
+            voice=nullptr;
+        }
+    }
+    if(!play || paused) return;
+    if(!voice) {
+        const WAVEFORMATEX mono{WAVE_FORMAT_PCM,1,Rate,Rate*2,2,16,0};
+        if(FAILED(state->engine->CreateSourceVoice(&voice,&mono))) return;
+        XAUDIO2_BUFFER buffer{};
+        buffer.Flags=XAUDIO2_END_OF_STREAM;
+        buffer.AudioBytes=UINT32(clip.mono.size()*sizeof(int16_t));
+        buffer.pAudioData=reinterpret_cast<const BYTE *>(clip.mono.data());
+        buffer.PlayBegin=UINT32(age*Rate);
+        state->scoreStart=age;
+        voice->SetVolume(volume);
+        if(FAILED(voice->SubmitSourceBuffer(&buffer)) || FAILED(voice->Start())) {
+            voice->DestroyVoice();
+            voice=nullptr;
+        }
+    } else voice->SetVolume(volume);
 }
 
 void Audio::SetPaused(bool value)

@@ -40,6 +40,12 @@ struct Simulation {
     bool Owns(int w) const { return w>=0 && w<WeaponCount && ammo[w]!=Missing; }
     void GrantAll() { ammo={-1,10,10,10,10}; }
     HookLine hook;
+    bool hasShrine{};
+    Shrine shrine;
+    std::vector<Shrine> otherShrines; // Shared geometry only. Never tick a peer's cast here.
+    bool GrantShrine();
+    void SyncShrineBodies();
+    void CarryShards();
 
     std::vector<Bot> bots;
     std::vector<Pickup> pickups;
@@ -59,7 +65,7 @@ struct Simulation {
     void SetViewMode(int mode);
     V3 CameraUp() const;
     void ReadControls();
-    void Step(float dt);
+    void Step(float dt,bool roomStep=false);
     void PredictMovement(float dt);
     void MoveSpectator(float dt);
     void SyncCamera();
@@ -100,6 +106,8 @@ private:
     void ResolveBodies();
     void UpdateHook(float dt);
     void UpdatePickups(float dt);
+    void UpdateShrine(float dt);
+    void DismantleShots(const Shrine &domain);
     void UpdateTimers(float dt);
     void HitBot(int index, float damage, V3 point);
     void TakeDamage(float amount);

@@ -14,6 +14,23 @@
 
 namespace tee {
 
+// Visual remnants never participate in hit tests, collision or snapshots.
+struct ShrineOutro {
+    static constexpr float Duration=.90f;
+    Shrine cast;
+    float elapsed{};
+    bool cutIn{};
+    float Progress() const { return std::clamp(elapsed/Duration,0.f,1.f); }
+    float Strength(float duration=Duration) const {
+        const float u=std::clamp(elapsed/duration,0.f,1.f);
+        return 1-u*u*(3-2*u);
+    }
+};
+
+struct ShrineMix {
+    float age{-1},gain{};
+};
+
 struct App : Simulation {
     HWND hwnd{};
     Renderer r;
@@ -39,6 +56,11 @@ struct App : Simulation {
     void WatchInput();
     bool FollowCamera();
     bool localAdmin{};
+    bool skipShrineCamera{};
+    std::array<ShrineOutro,9> shrineOutros{}; // local, then peers 1..8
+    bool ShowingShrine() const;
+    ShrineMix ShrineMusic() const;
+    void ApplyInput(float dt);
     int pendingSlot{};
     void PlaySounds();
     std::unique_ptr<Simulation> offline;

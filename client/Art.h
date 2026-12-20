@@ -19,6 +19,7 @@ struct Actor {
     V3 at{}, look{}, velocity{}, hookPoint{};
     float heading{}, phase{}, attackAge{100}, hurt{}, spawn{}, clock{};
     Weapon held{Hammer};
+    float seal{-1};
     int team{-1};
     bool airborne{}, hooking{}, firstPerson{}, hammerFromLeft{}, jumpSpent{};
 };
@@ -55,5 +56,10 @@ void DrawHook(Renderer &r, const Actor &actor);
 V3 HookHand(const Actor &actor);
 void DrawShadows(Renderer &r, const Simulation &game);
 void DrawLandscape(Renderer &r, const Simulation &game);
+void BuildShrine(Renderer &r);
+void DrawShrine(Renderer &r,const Shrine &d,bool closeUp=false,float retreat=0);
+bool DrawExpansion(Renderer &r,const Shrine &d);
+void DrawSlashes(Renderer &r,const Simulation &game,const Shrine &d);
+void DrawSeal(Renderer &r,const Actor &actor,V3 body,Color hands);
 
 } // namespace tee::art

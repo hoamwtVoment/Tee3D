@@ -21,6 +21,8 @@ add_library(tee_simulation STATIC
     shared/Motion.cpp
     shared/PlayerText.cpp
     shared/Simulation.cpp
+    shared/Shrine.cpp
+    shared/MapShard.cpp
     shared/SimulationCombat.cpp
 )
 target_include_directories(tee_simulation PUBLIC shared)
@@ -36,7 +38,7 @@ if(UNIX)
     target_link_libraries(tee3d-server PRIVATE tee_room OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
 if(BUILD_TESTING)
-    foreach(suite Simulation Impact Motion Arena Room Controller)
+    foreach(suite Simulation Impact Motion Arena Room Controller Shrine)
         string(TOLOWER "${suite}" name)
         add_executable(${name}_tests tests/${suite}Tests.cpp)
         target_link_libraries(${name}_tests PRIVATE tee_room)
@@ -50,7 +52,7 @@ endif()
 # Collect non-ASCII UI text without a script runtime or a bundled font.
 # Reconfigure on changes, but only rebuild the atlas code when text changes.
 set(UI_TEXT "")
-foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h)
+foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp Admin.cpp Shrine.cpp ../shared/Vote.h)
     set(path "${CMAKE_CURRENT_SOURCE_DIR}/client/${source}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     file(READ "${path}" content)
@@ -117,6 +119,9 @@ add_executable(tee3d WIN32
     client/main.cpp
     client/Landscape.cpp
     client/Scene.cpp
+    client/Shrine.cpp
+    client/ShrineModel.cpp
+    client/ShardRenderer.cpp
     client/TeeRenderer.cpp
     client/Props.cpp
     client/Mallet.cpp

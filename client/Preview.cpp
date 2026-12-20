@@ -8,6 +8,197 @@
 namespace tee {
 namespace {
 
+// Film the same live fight from above and at the struck Tee. Save a
+// simultaneous reverse angle without advancing simulation in between.
+HRESULT FieldPreview(App &app,const std::filesystem::path &folder,std::ofstream &log)
+{
+    auto hr=app.r.Resize(768,432);
+    if(FAILED(hr)) return hr;
+    app.InitWorld(ArenaId::DM1);
+    app.GrantShrine();
+    app.inputFrame.keysPressed['R']=true;
+    app.UpdateInput(1.f/120);
+    app.inputFrame={};
+    app.skipShrineCamera=true;
+    log<<std::dec;
+    for(int i=0;i<252;++i) {
+        const float t=i/24.f;
+        const auto &bot=app.bots[2];
+        const V3 target=bot.spawn+Simulation::BodyOffset;
+        const auto mix=app.ShrineMusic();
+        const float a=.31f-.081f*t;
+        if((i>=31 && i<61) || (i>=125 && i<153)) {
+            const float angle=(i<61 ? i-45 : i-140)*.034f+(i<61 ? .25f : -.37f);
+            app.r.View(target+V3{5.7f*std::sin(angle),1.38f,5.7f*std::cos(angle)},target);
+        } else if(i>=100 && i<125) {
+            app.r.View({9.1f,6,-9.5f+(i-100)*.35f},{17,4,2});
+        } else if(i>=185) {
+            app.r.View({-4.5f+.12f*(i-185),26.4f,-5.7f},app.player+V3{0,1,0});
+        } else {
+            app.r.View({64*std::sin(a),53,64*std::cos(a)},{0,16,0});
+        }
+        app.DrawScene(false);
+        log<<i<<" "<<app.shrine.age<<" "<<app.arena.shards.size()<<" "<<app.kills<<" "
+           <<mix.age<<" "<<mix.gain<<" "<<bot.health<<" "<<bot.alive<<" "
+           <<(app.shrine.Active() ? app.r.cutVertices.size()/6 : 0)<<std::endl;
+        hr=app.r.SaveFrame(folder/(std::to_string(i)+".png"));
+        if(FAILED(hr)) return hr;
+        if(i==46 || i==81) {
+            if(i==46) app.r.View(target+V3{-5,1.2f,2.7f},target);
+            else app.r.View({-42,53,46},{0,16,0});
+            app.DrawScene(false);
+            hr=app.r.SaveFrame(folder/("other-"+std::to_string(i)+".png"));
+            if(FAILED(hr)) return hr;
+        }
+        for(int j=0;j<5;++j) {
+            app.inputFrame={};
+            app.inputFrame.keysPressed['R']=i==224 && j==0;
+            app.UpdateInput(1.f/120);
+        }
+    }
+    return S_OK;
+}
+
+// Start the shot with the Tee standing on an intact section of DM1 bridge.
+// After staging, only simulation and R move the Tee and the map.
+HRESULT ShardPreview(App &app,const std::filesystem::path &folder,std::ofstream &log)
+{
+    auto hr=app.r.Resize(768,432);
+    if(FAILED(hr)) return hr;
+    app.InitWorld(ArenaId::DM1);
+    app.GrantShrine();
+    app.inputFrame.keysPressed['R']=true;
+    app.UpdateInput(1.f/120);
+    app.inputFrame={};
+    auto future=app.arena;
+    auto d=app.shrine;
+    d.age=Shrine::Open+.60f;
+    future.AdvanceShards({&d,1},.02f);
+    if(future.shards.empty()) return E_FAIL;
+    const auto first=future.shards.front();
+    app.skipShrineCamera=true;
+    app.player=first.home;
+    app.yaw=2.6f;
+    app.UpdateCamera();
+    log<<std::dec;
+    for(int i=0;i<222;++i) {
+        const auto mix=app.ShrineMusic();
+        log<<i<<" "<<app.shrine.age<<" "<<app.arena.shards.size()<<" "<<app.grounded<<" "
+           <<mix.age<<" "<<mix.gain<<" "<<app.player.y<<" "<<app.arena.Grounded(first.home)<<std::endl;
+        const float a=.46f+i*.005f;
+        // Don't let tracking hide the bob. Hold the camera height while
+        // the shard hovers, then follow the drop back to the original hole.
+        const float follow=std::clamp((app.player.y-first.home.y)*.60f,0.f,4.1f);
+        const V3 target=first.home+V3{0,1+follow,0};
+        app.r.View(target+V3{std::sin(a)*11,7.6f,std::cos(a)*11},target);
+        app.DrawScene(false);
+        hr=app.r.SaveFrame(folder/(std::to_string(i)+".png"));
+        if(FAILED(hr)) return hr;
+        for(int j=0;j<5;++j) {
+            app.inputFrame={};
+            app.inputFrame.keysPressed['R']=i==182 && j==0;
+            app.UpdateInput(1.f/120);
+        }
+    }
+    return S_OK;
+}
+
+// Exercise both R paths through the normal input loop, including the F7
+// view from the low side of DM1's east bank. Keep the mix clock for muxing.
+HRESULT ShrineCancelPreview(App &app,const std::filesystem::path &folder,std::ofstream &log)
+{
+    auto hr=app.r.Resize(640,360);
+    if(FAILED(hr)) return hr;
+    app.InitWorld(ArenaId::DM1);
+    app.player={14.1f,0,-2.1f};
+    app.yaw=-PI*.5f;
+    app.pitch=-.24f;
+    app.SetViewMode(3);
+    app.UpdateCamera();
+    log<<std::dec;
+    for(int i=0;i<234;++i) {
+        if((i==0 || i==42) && !app.GrantShrine()) return E_FAIL;
+        for(int j=0;j<(i ? 5 : 1);++j) {
+            app.inputFrame={};
+            if(j==(i ? 4 : 0)) {
+                app.inputFrame.keysPressed['R']=i==0 || i==14 || i==42 || i==198;
+                app.inputFrame.keysDown['W']=i==52;
+            }
+            app.UpdateInput(1.f/120);
+        }
+        const auto mix=app.ShrineMusic();
+        const auto pose=app.shrine.Pose();
+        log<<i<<" "<<app.shrine.age<<" "<<app.arena.shrines.size()<<" "
+           <<app.shrineOutros[0].Progress()<<" "<<mix.age<<" "<<mix.gain<<" "
+           <<pose.base.x<<" "<<pose.base.y<<" "<<pose.base.z<<" "<<app.kills<<std::endl;
+        app.DrawScene();
+        hr=app.r.SaveFrame(folder/(std::to_string(i)+".png"));
+        if(FAILED(hr)) return hr;
+        if(i==188) {
+            const V3 target=pose.base+V3{0,4,0};
+            app.r.View(target+pose.z*21-pose.x*4+V3{0,5,0},target);
+            app.DrawScene(false);
+            hr=app.r.SaveFrame(folder/"wall.png");
+            if(FAILED(hr)) return hr;
+        }
+    }
+    return S_OK;
+}
+
+HRESULT ShrinePreview(App &app,const std::filesystem::path &folder,bool movie,bool intro,std::ofstream &log)
+{
+    const int w=intro ? 640 : movie ? 960 : 768;
+    auto hr=app.r.Resize(w,w*9/16);
+    if(FAILED(hr)) return hr;
+    app.InitWorld(ArenaId::DM1);
+    app.UpdateCamera();
+    app.GrantShrine();
+    log<<std::dec;
+    app.inputFrame.keysPressed['R']=true;
+    app.UpdateInput(1.f/120);
+    app.inputFrame={};
+    const int frames=intro ? 238 : movie ? 336 : 301;
+    for(int i=0;i<frames;++i) {
+        // Include a reverse camera pass to see the world anchor behind the caster.
+        if(i==218 || i==288) {
+            app.SetViewMode(i==218 ? 3 : 0);
+            app.pitch=i==218 ? -.39f : -.12f;
+            app.UpdateCamera();
+        }
+        // Stills also exercise a normal cancellation, and show the actual
+        // rising mesh from the play camera while the caster sees the cut-in.
+        if(!movie && (i==39 || i==62 || i==76 || i==87 || i==102 || i==128)) {
+            const auto eye=app.r.eye,dir=app.r.cameraForward,up=app.r.cameraUp;
+            const auto pose=app.shrine.Pose();
+            V3 target=pose.base;
+            target.y=app.shrine.platformY+2;
+            app.r.View(target+pose.z*21-pose.x*2+V3{0,6,0},target);
+            app.skipShrineCamera=true;
+            app.DrawScene(false);
+            hr=app.r.SaveFrame(folder/("rise-"+std::to_string(i)+".png"));
+            if(FAILED(hr)) return hr;
+            app.skipShrineCamera=false;
+            app.r.View(eye,eye+dir,up);
+        }
+        constexpr int stills[]={5,14,18,23,28,31,33,36,38,39,42,46,48,54,62,69,76,80,86,93,
+                                94,95,96,97,98,99,100,102,104,113,121,128,134,137,141,144,
+                                148,150,153,156,160,165,174,177,181,183,186,192,201,211,
+                                217,225,236,300};
+        if(movie || std::binary_search(std::begin(stills),std::end(stills),i)) {
+            app.DrawScene();
+            log<<i<<"  "<<app.shrine.age<<"  "<<app.kills<<std::endl;
+            hr=app.r.SaveFrame(folder/(std::to_string(i)+".png"));
+            if(FAILED(hr)) return hr;
+        }
+        if(!movie && i==298) app.inputFrame.keysPressed['R']=true;
+        for(int j=0;j<5;++j) {
+            app.UpdateInput(1.f/120);
+            app.inputFrame={};
+        }
+    }
+    return S_OK;
+}
+
 HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::ofstream &log)
 {
     auto shot = [&](const char *file, bool hud = true) {
@@ -322,7 +513,13 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const std::wstring_view mode=argc>1 ? args[1] : L"";
     const bool full=mode==L"--gallery";
     const bool motion=mode==L"--motion";
-    if(!full && !motion && mode!=L"--capture") {
+    const bool intro=mode==L"--shrine-intro";
+    const bool movie=intro || mode==L"--shrine-clip";
+    const bool cancel=mode==L"--shrine-cancel";
+    const bool pieces=mode==L"--shrine-shards";
+    const bool field=mode==L"--shrine-field";
+    const bool shrine=movie || cancel || pieces || field || mode==L"--shrine";
+    if(!full && !motion && !shrine && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -340,7 +537,11 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     HRESULT result = app.r.Init(app.hwnd,1440,900,warp);
     log << "Init: " << std::hex << result << " " << app.r.error << std::endl;
     if(SUCCEEDED(result))
-        result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
+        result=field ? FieldPreview(app,folder,log) :
+               pieces ? ShardPreview(app,folder,log) :
+               cancel ? ShrineCancelPreview(app,folder,log) :
+               shrine ? ShrinePreview(app,folder,movie,intro,log) :
+               motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
     app.r.Shutdown();
     DestroyWindow(app.hwnd);
     return FAILED(result) ? 12 : 0;

@@ -179,7 +179,7 @@ void Simulation::SyncCamera()
     V3 normal{};
     V3 pivot=center+offset;
     float pivotReach=Len(offset);
-    if(!firstPerson && !arena.solids.empty() && arena.Cast(center,Normalize(offset),pivotReach,normal,.24f))
+    if(!firstPerson && arena.HasGeometry() && arena.Cast(center,Normalize(offset),pivotReach,normal,.24f))
         pivot=center+Normalize(offset)*pivotReach;
 
     // Anticipate the floor instead of hitting a hard pitch stop. Compress
@@ -198,7 +198,7 @@ void Simulation::SyncCamera()
         // Only terrain shortens the arm. Players obstructing the view are
         // faded in the render pass and cannot push or steer the camera.
         camEye.y=std::max(camEye.y,floor+Clearance);
-        if(!arena.solids.empty()) {
+        if(arena.HasGeometry()) {
             // Trace back from the pivot and then check sight of the actual
             // player. A low ceiling or an inside corner can block either.
             for(const V3 start:{pivot,center}) {
@@ -263,7 +263,7 @@ V3 Simulation::Muzzle() const
     const float vertical=Smooth((std::abs(WorldAim().y)-.76f)/.24f);
     point=Lerp(point,player+BodyOffset+WorldAim()*.64f,vertical);
     point.y = std::max(.12f, point.y);
-    if(!arena.solids.empty()) {
+    if(arena.HasGeometry()) {
         const V3 center=player+BodyOffset,dir=Normalize(point-center);
         float distance=Len(point-center);
         V3 normal{};

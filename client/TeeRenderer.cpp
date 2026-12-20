@@ -51,6 +51,10 @@ void DrawActor(Renderer &r, const Actor &actor)
     const V3 side = Cross(front,Up);
     Palette colors = Team(actor.team);
     if(actor.firstPerson) {
+        if(actor.seal>=0) {
+            DrawSeal(r,actor,r.eye,colors.hands);
+            return;
+        }
         DrawHeldItem(r,actor,r.eye,colors.hands);
         return;
     }
@@ -74,6 +78,10 @@ void DrawActor(Renderer &r, const Actor &actor)
     Face(r,actor,body,side,front);
     for(float s : {-1.f,1.f})
         Foot(r,actor,side,front,s,colors.feet);
+    if(actor.seal>=0) {
+        DrawSeal(r,actor,body,colors.hands);
+        return;
+    }
 
     // The hand that isn't on the prop reaches out to meet the hook.
     V3 freeHand = body-side*.779f+front*.17f-Up*.185f;

@@ -44,6 +44,7 @@ public:
 
     bool Init(const std::filesystem::path &folder);
     void Play(Cue cue, float volume=1.f, float pan=0.f);
+    void SyncShrine(float age,float volume);
     void SetPaused(bool paused);
     void SetMuted(bool muted);
     void Shutdown();

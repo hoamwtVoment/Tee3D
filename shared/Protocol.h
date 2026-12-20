@@ -30,6 +30,13 @@ struct Reader {
 
 template<class IO> void Transfer(IO &io,Simulation &s)
 {
+    if constexpr(std::is_same_v<IO,Reader>) {
+        s.hasShrine=false;
+        s.shrine={};
+        s.otherShrines.clear();
+        s.arena.shrines.clear();
+        s.arena.shards.clear();
+    }
     auto fields=[&](auto &...v) { (io.Value(v),...); };
     auto vec=[&](V3 &p){ fields(p.x,p.y,p.z); };
     auto list=[&](auto &values,int limit,auto encode) {
@@ -126,6 +133,49 @@ template<class IO> void SocialState(IO &io,Simulation &s)
         io.Value(line.start.x); io.Value(line.start.y); io.Value(line.start.z);
         io.Value(line.end.x); io.Value(line.end.y); io.Value(line.end.z);
         io.Value(line.age);
+    }
+}
+
+// Optional after social1, only for clients advertising shrine1. The owner
+// alone sees an unused item. Peers receive only active, fixed world anchors.
+template<class IO> void ShrineState(IO &io,Simulation &s,bool terrain=true)
+{
+    auto cast=[&](Shrine &d) {
+        io.Value(d.origin.x); io.Value(d.origin.y); io.Value(d.origin.z);
+        io.Value(d.yaw); io.Value(d.age);
+        io.Value(d.groundY); io.Value(d.platformY);
+        if(!d.Active()) throw Reader::Invalid{};
+    };
+    io.Value(s.hasShrine);
+    bool active=s.shrine.Active();
+    io.Value(active);
+    if(active) cast(s.shrine);
+    uint8_t count=uint8_t(s.otherShrines.size());
+    io.Value(count);
+    if(count>7) throw Reader::Invalid{};
+    s.otherShrines.resize(count);
+    for(auto &d:s.otherShrines) {
+        cast(d);
+        io.Value(d.peerId);
+        if(d.peerId<1 || d.peerId>8) throw Reader::Invalid{};
+    }
+    if constexpr(std::is_same_v<IO,Reader>) s.SyncShrineBodies();
+    // Optional tail for shards1 peers. Send the actual cuts, including
+    // returning slabs after the last cast has already gone away.
+    if constexpr(std::is_same_v<IO,Reader>) {
+        s.arena.shards.clear();
+        if(io.data.empty()) return;
+    } else if(!terrain || s.arena.shards.empty()) return;
+    uint8_t pieces=uint8_t(s.arena.shards.size());
+    io.Value(pieces);
+    if(pieces>MapShard::Limit) throw Reader::Invalid{};
+    s.arena.shards.resize(pieces);
+    for(auto &piece:s.arena.shards) {
+        io.Value(piece.home.x); io.Value(piece.home.y); io.Value(piece.home.z);
+        io.Value(piece.depth); io.Value(piece.lift); io.Value(piece.phase); io.Value(piece.seed);
+        if(piece.depth<=0 || piece.depth>5 || piece.lift<0 || piece.lift>10 ||
+           piece.phase<0 || piece.phase>1) throw Reader::Invalid{};
+        if constexpr(std::is_same_v<IO,Reader>) piece.Shape();
     }
 }
 } // namespace tee::wire

@@ -210,6 +210,20 @@ void App::DrawHUD()
         r.Label((width-r.MeasureText(who,23*s))*.5f,height-79*s,23*s,who,gold);
         r.Label((width-r.MeasureText(info,18*s))*.5f,height-49*s,18*s,info,white);
     }
+    if(!spectator && (hasShrine || shrine.Active())) {
+        const float x=18*s,y=119*s;
+        constexpr float dark[]={.081f,.017f,.04f,.86f},seal[]={.82f,.05f,.065f,1};
+        const float panelWidth=(shrine.Active() ? 264.f : 165.f)*s;
+        r.RoundRect(x,y,panelWidth,37*s,5*s,dark);
+        r.RoundRect(x+5*s,y+5*s,27*s,27*s,4*s,seal);
+        r.Label(x+12*s,y+6*s,21*s,"R",white);
+        r.Label(x+42*s,y+5*s,23*s,"伏魔御厨子",white);
+        if(shrine.Active()) {
+            const int left=int(std::ceil(Shrine::End-std::max(Shrine::Open,shrine.age)));
+            r.Label(x+165*s,y+7*s,18*s,std::to_string(left)+"s  取消",white);
+            r.Rect(x,y+35*s,panelWidth*(1-shrine.age/Shrine::End),2*s,1,.09f,.07f);
+        }
+    }
     if(emotes.open || console.open || paused) return;
     const float hit = std::clamp(hitConfirm / .15f, 0.f, 1.f);
     const float diameter = (38 + 9 * hit) * s;

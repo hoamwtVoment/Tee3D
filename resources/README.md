@@ -27,3 +27,16 @@ Run `python tools/pack_sprite_assets.py` with Python 3 and Pillow installed. The
 - `game/LICENSE.txt` is the source installation's Teeworlds/DDNet license and notices. The data image itself is retained from that installation as `game_06.png`; the packed sprites are unaltered crops, apart from packing onto a transparent atlas.
 
 The manifest records each sprite's packed rectangle and its exact original source rectangle.
+
+## Shrine
+
+`shrine/shrine.wav` is a 61.6 s edit of the separately supplied local
+《伏魔御廚子》 OST (F8BMxX4E440), not a Teeworlds asset. Use
+`python tools/pack_shrine.py "<local score.mkv>"` with FFmpeg to regenerate it.
+The bell is layered over the opening. Choir onset at 02:02.140 in this file's
+source corresponds to 15:09.746 in episode 41 and 1.600 s in the simulation.
+Low impacts, cracks and blade sounds are synthesized in the packer, not
+sampled from the episode. The score is the only external shrine asset.
+Geometry, brush strokes, ash,
+shock waves and camera motion are rendered in real time, without any source
+video, frame atlas, dialogue or narration.

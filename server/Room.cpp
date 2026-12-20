@@ -130,6 +130,9 @@ void Room::Observe(int id,bool value)
     Simulation &s=seats[id].game;
     if(s.spectator==value) return;
     s.spectator=value;
+    s.shrine={};
+    s.hasShrine=false;
+    s.SyncShrineBodies();
     if(!value) {
         Respawn(id);
         return;
@@ -187,8 +190,15 @@ void Room::FillView(int id,Simulation &s) const
     s.time=world.time;
     s.pickups=world.pickups;
     s.bots=world.bots;
-    for(int peer=1;peer<=MaxUsers;++peer)
+    s.otherShrines.clear();
+    for(int peer=1;peer<=MaxUsers;++peer) {
         s.bots.push_back(Avatar(seats[peer],peer,peer==id));
+        const auto &cast=seats[peer].game.shrine;
+        if(peer!=id && Present(peer) && cast.Active()) {
+            s.otherShrines.push_back(cast);
+            s.otherShrines.back().peerId=peer;
+        }
+    }
 }
 
 void Room::CommitView(int id)
@@ -205,13 +215,16 @@ void Room::CommitView(int id)
         const Bot &b=s.bots[world.bots.size()+peer-1];
         target.player=b.pos;
         target.velocity=b.velocity;
-        target.grounded=b.velocity.y<=0 && target.arena.Grounded(b.pos);
+        target.grounded=b.velocity.y<=0 && s.arena.Grounded(b.pos);
         if(b.health>=target.health && b.armor>=target.armor) continue;
         target.hurtFlash=.18f;
         target.armor=b.armor;
         target.health=b.health;
         if(!b.alive) {
             target.respawn=2.2f;
+            target.shrine={};
+            target.hasShrine=false;
+            target.SyncShrineBodies();
             target.hook={};
             target.SetMessage("RESPAWNING");
             ReleaseTarget(int(world.bots.size())+peer-1);
@@ -223,10 +236,29 @@ void Room::Tick()
 {
     bool first=true;
     uint32_t held=0;
-    for(const Seat &seat:seats) {
-        const auto &hook=seat.game.hook;
-        if(seat.joined && hook.Attached() && hook.anchor>=0 && hook.anchor<32)
+    std::array<Shrine,MaxUsers> casts{};
+    size_t count=0;
+    for(Seat &seat:seats) {
+        if(!seat.joined) continue;
+        auto &s=seat.game;
+        // Retire a cancelled cast before *any* seat builds its collision
+        // view or dismantles shots. Otherwise lower IDs see one extra tick.
+        if(s.shrine.Active() && s.inputFrame.keysPressed['R']) s.shrine={};
+        if(s.shrine.Active()) {
+            casts[count]=s.shrine;
+            casts[count++].age+=TickTime;
+        }
+        const auto &hook=s.hook;
+        if(hook.Attached() && hook.anchor>=0 && hook.anchor<32)
             held|=1u<<hook.anchor;
+    }
+    // Move the map once, not once per player. Carry every passenger before
+    // making any proxies, so no seat can step on last tick's platforms.
+    world.arena.AdvanceShards({casts.data(),count},TickTime);
+    world.CarryShards();
+    for(Seat &seat:seats) if(seat.joined) {
+        seat.game.arena.shards=world.arena.shards;
+        seat.game.CarryShards();
     }
     for(int id=1;id<=MaxUsers;++id) {
         if(!Present(id)) continue;
@@ -236,7 +268,9 @@ void Room::Tick()
         s.advanceWorld=first;
         s.heldTargets=held;
         const bool dead=s.respawn>0;
-        s.Step(TickTime);
+        for(const Seat &caster:seats)
+            if(caster.joined && &caster!=&seat) s.DismantleShots(caster.game.shrine);
+        s.Step(TickTime,true);
         first=false;
         s.inputFrame.keysPressed.fill(false);
         s.inputFrame.mousePressed.fill(false);
@@ -244,6 +278,11 @@ void Room::Tick()
         if(seat.emoteLeft==0 || s.respawn>0 || s.spectator) seat.emote=-1;
         seat.spawnFlash=dead && !s.respawn ? .4f : std::max(0.f,seat.spawnFlash-TickTime);
         CommitView(id);
+    }
+    // Include shots fired this tick, irrespective of caster/target seat order.
+    for(const Seat &caster:seats) {
+        if(!caster.joined || caster.game.shrine.age<Shrine::Open) continue;
+        for(Seat &seat:seats) if(seat.joined) seat.game.DismantleShots(caster.game.shrine);
     }
     if(!first) world.time+=TickTime;
 }
@@ -253,6 +292,7 @@ Simulation Room::Snapshot(int id) const
     if(!Present(id)) return {};
     Simulation result=seats[id].game;
     FillView(id,result);
+    result.SyncShrineBodies();
     result.advanceWorld=true;
     result.heldTargets=0;
     // Do not feed aggregated render/sound lists back into any simulation.
