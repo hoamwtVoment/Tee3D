@@ -42,6 +42,7 @@ struct App : Simulation {
     bool FollowCamera();
     bool localAdmin{};
     int pendingSlot{};
+    SoundMix MixSound(const SoundEvent &event) const;
     void PlaySounds();
     std::unique_ptr<Simulation> offline;
     bool ConnectRoom() { return ConnectRoom(network.Address()); }

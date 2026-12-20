@@ -205,9 +205,46 @@ static void PredictionSmoothing()
     CHECK(Len(s.player)==0);
 }
 
+static void ZoomAudio()
+{
+    using namespace tee;
+    App app;
+    app.InitWorld();
+    app.volume=.75f;
+    app.player={0,0,0};
+    app.yaw=0;
+    const SoundEvent local{Cue::Pop,app.BodyOffset,1.f};
+    const SoundEvent distant{Cue::Beam,app.BodyOffset+V3{24,0,0},1.f};
+    const auto reference=app.MixSound(distant);
+    CHECK(reference.volume>0 && reference.volume<app.volume && reference.pan>0);
+    for(bool watching:{false,true}) {
+        if(watching) {
+            app.SetSpectator(true);
+            app.spectatorEye={175,90,-175};
+            app.bots[0].pos={};
+            app.bots[0].yaw=0;
+            app.following=0;
+        }
+        for(float zoom:{4.65f,6.75f,11.f}) for(float fov:{45.f,56.f,105.f}) {
+            app.cameraDistance=zoom;
+            app.r.SetFov(fov);
+            app.SyncCamera(); // A snapshot has arrived; render view not updated yet.
+            CHECK(app.MixSound(local).volume==app.volume);
+            app.UpdateCamera();
+            CHECK(app.MixSound(local).volume==app.volume);
+            CHECK(app.MixSound(distant).volume==reference.volume && app.MixSound(distant).pan==reference.pan);
+        }
+    }
+    app.following=-1;
+    CHECK(app.MixSound(local).volume<.01f);
+    app.spectatorEye=local.point;
+    CHECK(app.MixSound(local).volume==app.volume);
+}
+
 int main()
 {
     using namespace tee;
+    ZoomAudio();
     MovementPrediction();
     {
         App view;

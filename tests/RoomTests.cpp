@@ -153,6 +153,34 @@ void HookAndControls()
     CHECK(Len(a.player-b.player)>=Simulation::BodyRadius*2-.001f);
 }
 
+void AudioSnapshots()
+{
+    for(float distance:{4.65f,6.75f,11.f}) {
+        Room room;
+        room.Join(1);
+        room.Join(2);
+        room.Join(3);
+        room.Observe(3,true);
+        auto &shooter=room.seats[1].game;
+        shooter.Select(Gun);
+        shooter.inputFrame.mouseDown[0]=true;
+        for(int id:{1,2,3}) room.seats[id].game.cameraDistance=distance;
+        room.Tick();
+        for(int id:{1,2,3}) {
+            auto frame=room.Snapshot(id);
+            wire::Writer writer;
+            wire::Transfer(writer,frame);
+            wire::Reader reader{writer.data};
+            Simulation decoded;
+            wire::Transfer(reader,decoded);
+            CHECK(reader.data.empty());
+            CHECK(std::count_if(decoded.sounds.begin(),decoded.sounds.end(),[](const auto &event){
+                return event.cue==Cue::Pop && event.gain>0;
+            })==1);
+        }
+    }
+}
+
 void NetworkFrames()
 {
     Room room;
@@ -197,6 +225,7 @@ int main()
     SharedClock();
     RemoteDamage();
     HookAndControls();
+    AudioSnapshots();
     NetworkFrames();
     std::puts("Room simulation checks passed");
 }

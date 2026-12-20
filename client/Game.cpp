@@ -109,11 +109,33 @@ void App::UpdateInput(float dt)
     if(!FollowCamera()) r.View(camEye,camTarget,CameraUp());
 }
 
+SoundMix App::MixSound(const SoundEvent &event) const
+{
+    V3 listener=player+BodyOffset;
+    V3 right=Right();
+    if(spectator) {
+        // A packet can arrive before FollowCamera has updated the render view.
+        // Never attenuate a followed player's sounds from the parked free eye.
+        listener=spectatorEye;
+        if(following>=0 && following<int(bots.size())) {
+            const auto &target=bots[following];
+            if(!target.kicked && !target.spectator && (target.alive || target.respawn>0)) {
+                listener=target.pos+BodyOffset;
+                right={std::cos(target.yaw),0,std::sin(target.yaw)};
+                if(followOrbit==3 && !followFirst) right=-right;
+            }
+        }
+    }
+    auto mix=Spatialize(event,listener,right);
+    mix.volume*=volume;
+    return mix;
+}
+
 void App::PlaySounds()
 {
     for(const auto &event:sounds) {
-        const auto mix=Spatialize(event,spectator ? camEye : player+BodyOffset,spectator ? r.cameraRight : Right());
-        audio.Play(event.cue,mix.volume*volume,mix.pan);
+        const auto mix=MixSound(event);
+        audio.Play(event.cue,mix.volume,mix.pan);
     }
 }
 
