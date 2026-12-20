@@ -48,10 +48,22 @@ public:
     void SetMuted(bool muted);
     void Shutdown();
 
+    // Opt-in, single-cue trace for the loopback test. Poll on the game thread.
+    struct Trace {
+        Cue cue{Cue::Count};
+        unsigned calls{};
+        SoundMix mix{};
+        bool submitted{}, consumed{};
+        std::array<float,2> output{};
+    };
+    void TraceCue(Cue cue);
+    Trace ReadTrace() const;
+
 private:
     struct State;
     std::unique_ptr<State> state;
     bool paused{}, muted{};
+    Trace trace;
 };
 
 } // namespace tee

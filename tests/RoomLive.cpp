@@ -135,6 +135,103 @@ static int BrowserCheck(std::string_view target)
     return 66;
 }
 
+// Use the same local-console dispatcher, engine stop/start, camera settings,
+// room snapshots and Audio::Play as a player. No RCON or map changes.
+static bool SetSoundView(App &app,float zoom,float fov)
+{
+    app.SetConsole(true);
+    for(auto command:{"zoom "+std::to_string(zoom),"fov "+std::to_string(fov)}) {
+        app.inputFrame.text=command;
+        app.inputFrame.keysPressed[VK_RETURN]=true;
+        app.UpdateInput(.01f);
+    }
+    app.SetConsole(false);
+    return app.cameraDistance==zoom && app.r.fovDegrees==fov;
+}
+
+static bool CheckMix(const App &app,V3 offset,float gain,bool device)
+{
+    const auto trace=app.audio.ReadTrace();
+    const auto expected=Spatialize({trace.cue,offset,gain},{},app.Right());
+    const auto output=audio::Gains(expected.volume*app.volume,expected.pan);
+    const auto close=[](float x,float y){ return std::abs(x-y)<.00001f; };
+    const bool ok=trace.calls==1 && close(trace.mix.volume,expected.volume*app.volume) &&
+        close(trace.mix.pan,expected.pan) && (!device || (trace.submitted && trace.consumed &&
+        close(trace.output[0],output[0]) && close(trace.output[1],output[1])));
+    if(!ok) std::fprintf(stderr,
+        "%s zoom %.2f fov %.0f: calls=%u mix=(%.6f,%.6f) submitted=%d consumed=%d "
+        "output=(%.6f,%.6f) expected=(%.6f,%.6f)\n",
+        audio::Name(trace.cue),app.cameraDistance,app.r.fovDegrees,trace.calls,
+        trace.mix.volume,trace.mix.pan,trace.submitted,trace.consumed,
+        trace.output[0],trace.output[1],output[0],output[1]);
+    return ok;
+}
+
+static int SoundCheck(App &a,App &b,const auto &spin)
+{
+    a.SetPaused(false);
+    b.SetConsole(false);
+    a.volume=b.volume=.02f; // Quiet test output; never change the Windows mixer.
+    const auto folder=std::filesystem::path("resources")/"audio";
+    if(!std::filesystem::exists(folder/"swing.wav") || !std::filesystem::exists(folder/"spawn.wav")) {
+        std::fputs("Run --sound-check from a directory containing resources/audio.\n",stderr);
+        return 80;
+    }
+    const bool outputA=a.audio.Init(folder),outputB=b.audio.Init(folder);
+    std::printf("XAudio2 48 kHz stereo A=%d B=%d\n",outputA,outputB);
+    auto ready=[](const App &app,bool device) {
+        const auto trace=app.audio.ReadTrace();
+        return trace.calls && (!device || trace.consumed);
+    };
+    const V3 farOffset{36,0,0};
+    enum Mode { Peer, Free, Follow, Offline };
+    for(auto mode:{Peer,Free,Follow,Offline}) {
+        if(mode==Free) {
+            b.SetSpectator(true);
+            if(!spin([&]{return b.spectator;})) return 81;
+            b.spectatorEye=a.player+App::BodyOffset-farOffset;
+        } else if(mode==Follow) {
+            const auto it=std::find_if(b.bots.begin(),b.bots.end(),[&](const Bot &bot){
+                return bot.peerId==a.network.Id() && bot.alive;
+            });
+            if(it==b.bots.end()) return 82;
+            b.following=int(it-b.bots.begin()); // Keep the free eye far away.
+        } else if(mode==Offline) {
+            a.DisconnectRoom();
+            b.DisconnectRoom();
+            a.InitWorld();
+            b.InitWorld();
+            b.bots.resize(1);
+            b.bots.front().spawn=b.player+farOffset;
+        }
+        for(float zoom:{4.65f,6.75f,11.f}) for(float fov:{45.f,56.f,105.f}) {
+            if(!SetSoundView(a,zoom,fov) || !SetSoundView(b,zoom,fov)) return 83;
+            if(!spin([&]{return a.fireCooldown==0;})) return 84;
+            if(mode==Offline) b.bots.front().alive=false;
+            a.audio.TraceCue(Cue::Swing);
+            b.audio.TraceCue(mode==Offline ? Cue::Spawn : Cue::Swing);
+            a.inputFrame.mousePressed[0]=true;
+            a.UpdateInput(.01f);
+            a.inputFrame={};
+            const bool received=spin([&]{return ready(a,outputA) && ready(b,outputB);},180);
+            if(mode!=Offline && (!a.network.Connected() || !b.network.Connected())) return 85;
+            const V3 offset=mode==Peer ? a.player-b.player : mode==Follow ? V3{} : farOffset;
+            std::printf("%s zoom %.2f fov %.0f: A %.6f B %.6f distance %.2f\n",
+                mode==Peer ? "peer" : mode==Free ? "free" : mode==Follow ? "follow" : "local",
+                zoom,fov,a.audio.ReadTrace().mix.volume,b.audio.ReadTrace().mix.volume,Len(offset));
+            if(!CheckMix(a,{},.79f,outputA) ||
+               !CheckMix(b,offset,mode==Offline ? .75f : .79f,outputB) || !received) return 86;
+        }
+    }
+    std::puts("Local and network sound mix passed: 4 views x 9 settings x 2 clients.");
+    if(!outputA || !outputB) {
+        std::fputs("Incomplete: XAudio2 device not available for both clients.\n",stderr);
+        return 87;
+    }
+    std::puts("XAudio2 consumed source buffers with expected stereo gains (not a speaker recording).");
+    return 0;
+}
+
 int main(int argc,char**argv)
 {
     if(argc==3 && std::string_view(argv[1])=="--browser-check") return BrowserCheck(argv[2]);
@@ -146,7 +243,9 @@ int main(int argc,char**argv)
     const bool consoleCheck=argc==2 && std::string_view(argv[1])=="--console-check";
     const bool creditsCheck=argc==2 && std::string_view(argv[1])=="--credits-check";
     const bool launchCheck=argc==2 && std::string_view(argv[1])=="--launch-check";
-    const bool addressCheck=consoleCheck || creditsCheck || launchCheck ||
+    const bool soundCheck=argc>1 && std::string_view(argv[1])=="--sound-check";
+    if(soundCheck && argc!=2) return 80;
+    const bool addressCheck=consoleCheck || creditsCheck || soundCheck || launchCheck ||
         (argc>1 && std::string_view(argv[1])=="--address-check");
     if(addressCheck) {
         // Use the local fixture's settings, never the player's server.txt.
@@ -248,6 +347,7 @@ int main(int argc,char**argv)
         if(b.network.RoomTitle()!=a.network.RoomTitle() || b.network.RoomTitle().empty()) return 54;
         std::printf("Menu + F1, custom port, snapshots and saved address passed (%s / %s).\n",
                     a.network.Udp()?"UDP":"TCP",b.network.Udp()?"UDP":"TCP");
+        if(soundCheck) return SoundCheck(a,b,spin);
         if(consoleCheck) {
             auto submit=[&](std::string text) {
                 b.inputFrame={};

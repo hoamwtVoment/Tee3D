@@ -136,6 +136,7 @@ struct Audio::State {
     IXAudio2 *engine{};
     IXAudio2MasteringVoice *master{};
     std::array<IXAudio2SourceVoice *,24> voices{};
+    IXAudio2SourceVoice *tracedVoice{};
     bool ownsCom{};
 
     ~State()
@@ -182,6 +183,10 @@ bool Audio::Init(const std::filesystem::path &folder)
 
 void Audio::Play(Cue cue, float volume, float pan)
 {
+    if(cue==trace.cue) {
+        ++trace.calls;
+        trace.mix={volume,pan};
+    }
     if(!state || paused || muted || !(volume>0)) return;
     for(auto *voice:state->voices) {
         XAUDIO2_VOICE_STATE current{};
@@ -191,15 +196,41 @@ void Audio::Play(Cue cue, float volume, float pan)
         const auto *sample=state->bank.Next(cue);
         if(!sample) return;
         const auto gains=audio::Gains(volume,pan);
-        voice->SetOutputMatrix(state->master,1,2,gains.data());
-        voice->SetFrequencyRatio(float(sample->rate)/Rate);
+        if(FAILED(voice->SetOutputMatrix(state->master,1,2,gains.data())) ||
+           FAILED(voice->SetFrequencyRatio(float(sample->rate)/Rate))) return;
         XAUDIO2_BUFFER buffer{};
         buffer.Flags=XAUDIO2_END_OF_STREAM;
         buffer.AudioBytes=UINT32(sample->mono.size()*sizeof(int16_t));
         buffer.pAudioData=reinterpret_cast<const BYTE *>(sample->mono.data());
-        voice->SubmitSourceBuffer(&buffer);
+        if(SUCCEEDED(voice->SubmitSourceBuffer(&buffer)) && cue==trace.cue) {
+            trace.submitted=true;
+            state->tracedVoice=voice;
+        }
         return;
     }
+}
+
+void Audio::TraceCue(Cue cue)
+{
+    trace={};
+    trace.cue=cue;
+    if(state) state->tracedVoice=nullptr;
+}
+
+Audio::Trace Audio::ReadTrace() const
+{
+    Trace result=trace;
+    if(state && state->tracedVoice) {
+        XAUDIO2_VOICE_STATE playback{};
+        state->tracedVoice->GetState(&playback);
+        // END_OF_STREAM resets SamplesPlayed when the buffer has drained.
+        result.consumed=playback.SamplesPlayed>0 || !playback.BuffersQueued;
+        state->tracedVoice->GetOutputMatrix(state->master,1,2,result.output.data());
+        float master=0;
+        state->master->GetVolume(&master);
+        for(auto &gain:result.output) gain*=master;
+    }
+    return result;
 }
 
 void Audio::SetPaused(bool value)
@@ -219,6 +250,7 @@ void Audio::SetMuted(bool value)
 
 void Audio::Shutdown()
 {
+    trace={};
     state.reset();
 }
 
