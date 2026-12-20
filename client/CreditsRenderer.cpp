@@ -82,7 +82,7 @@ void Credits::Draw(Renderer &r)
         Rod(r,p+Up*.29f,p+Up*.39f,2.91f,accent,0,Paint::Flat);
         Rod(r,p+Up*.48f,p+Up*.58f,2.78f,Color::Hex(0xffedbc),.012f);
         r.Shadow(p+Up*.59f,1.08f,.81f,.47f);
-        DrawCreditModel(r,ex.skin,p+Up*.59f,Normalize(offset),scene.time+p.x*.16f+2);
+        DrawCreditModel(r,ex.skin,p+Up*.59f,Normalize(offset),scene.time+p.x*.16f+2,markings);
         Sign(r,ex,active,scale);
     }
     Actor visitor{};

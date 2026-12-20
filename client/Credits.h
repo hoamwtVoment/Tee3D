@@ -1,10 +1,9 @@
 #pragma once
 
-#include "Renderer.h"
+#include "CreditModels.h"
 #include "Simulation.h"
 
 namespace tee {
-namespace art { enum class CreditSkin; }
 
 struct Exhibit {
     const char *name, *role, *work, *detail;
@@ -17,6 +16,7 @@ struct Credits {
     static const std::array<Exhibit,8> exhibits;
     Simulation scene;
     Mesh landscape;
+    art::CreditMarkings markings;
 
     explicit Credits(float sensitivity);
     const Exhibit *Nearby() const;
