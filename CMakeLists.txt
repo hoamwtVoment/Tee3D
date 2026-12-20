@@ -42,6 +42,10 @@ if(UNIX)
     target_link_libraries(tee3d-server PRIVATE tee_room OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
 if(BUILD_TESTING)
+    add_executable(killfeed_tests tests/KillFeedTests.cpp client/KillFeed.cpp)
+    target_include_directories(killfeed_tests PRIVATE client)
+    target_link_libraries(killfeed_tests PRIVATE tee_room)
+    add_test(NAME killfeed COMMAND killfeed_tests)
     add_executable(visibility_tests tests/VisibilityTests.cpp)
     target_include_directories(visibility_tests PRIVATE client shared)
     add_test(NAME visibility COMMAND visibility_tests)
@@ -75,7 +79,7 @@ endif()
 # Collect non-ASCII UI text without a script runtime or a bundled font.
 # Reconfigure on changes, but only rebuild the atlas code when text changes.
 set(UI_TEXT "")
-foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h ../server/Controller.cpp)
+foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h ../server/Controller.cpp)
     set(path "${CMAKE_CURRENT_SOURCE_DIR}/client/${source}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     file(READ "${path}" content)
@@ -102,6 +106,7 @@ target_include_directories(tee_audio PUBLIC client shared)
 target_link_libraries(tee_audio PUBLIC xaudio2 ole32)
 add_library(tee_client STATIC
     client/Game.cpp
+    client/KillFeed.cpp
     client/Input.cpp
     client/Pause.cpp
     client/Console.cpp
@@ -156,6 +161,7 @@ add_executable(tee3d WIN32
     client/Benchmark.cpp
     client/Showcase.cpp
     client/HUD.cpp
+    client/KillFeedRenderer.cpp
 )
 target_link_libraries(tee3d PRIVATE tee_client shell32)
 

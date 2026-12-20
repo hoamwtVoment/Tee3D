@@ -11,6 +11,7 @@
 #include "Network.h"
 #include "ServerBrowser.h"
 #include "Chat.h"
+#include "KillFeed.h"
 #include "Profile.h"
 
 namespace tee {
@@ -27,6 +28,7 @@ struct App : Simulation {
     NetworkClient network;
     ServerBrowser browser;
     Chat chat;
+    KillFeed killFeed;
     Profile profile;
     std::array<std::string,9> peerNames;
     void SendName();

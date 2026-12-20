@@ -40,6 +40,7 @@ void App::SetConsole(bool visible,bool remote)
 
 void App::UpdateInput(float dt)
 {
+    if(network.Connected() || (!paused && !console.open)) killFeed.Advance(dt);
     network.Poll(*this);
     if(profile.open) {
         if(network.Connected()) network.Controls(*this,true);
@@ -107,6 +108,7 @@ void App::UpdateInput(float dt)
         return;
     }
     Step(dt);
+    for(const auto &event:deaths) killFeed.Local(event,profile.name);
     PlaySounds();
     if(!FollowCamera()) r.View(camEye,camTarget,CameraUp());
 }

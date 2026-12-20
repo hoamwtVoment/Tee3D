@@ -10,7 +10,7 @@ void Simulation::CastBeam(V3 origin, V3 direction, float remaining, bool allowBo
     if(hit.floor && arena.id==ArenaId::Baseplate) end.y=0;
     const bool reflects = allowBounce && hit.floor && remaining-hit.distance>.001f;
     beams.push_back({origin,end,age,reflects,hit.normal});
-    if(hit.bot>=0 && rules.laserDamage>0) HitBot(hit.bot,rules.laserDamage,end);
+    if(hit.bot>=0 && rules.laserDamage>0) HitBot(hit.bot,rules.laserDamage,end,Rifle);
 }
 
 void Simulation::UpdateBeams(float dt)
@@ -63,13 +63,13 @@ void Simulation::Explode(V3 at)
         const int damage=apply(target.pos,target.velocity);
         if(damage>0) {
             const V3 center=target.pos+BodyOffset;
-            HitBot(i,float(damage),center+Normalize(at-center)*BodyRadius);
+            HitBot(i,float(damage),center+Normalize(at-center)*BodyRadius,Grenade);
         }
     }
     if(spectator || respawn>0) return;
     const int damage=apply(player,velocity);
     if(velocity.y>0) grounded=false;
-    if(damage>0) TakeDamage(float(std::max(1,damage/2)));
+    if(damage>0) TakeDamage(float(std::max(1,damage/2)),Grenade);
 }
 
 } // namespace tee

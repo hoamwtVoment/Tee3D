@@ -202,6 +202,7 @@ void Simulation::MoveSpectator(float dt)
 
 void Simulation::Step(float dt)
 {
+    deaths.clear();
     sounds.clear();
     ReadControls();
     // Carry only the part of a held trigger's tick after the cooldown.

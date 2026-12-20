@@ -28,7 +28,7 @@ void Simulation::Select(int w)
     attackAge = 100;
 }
 
-void Simulation::HitBot(int index, float damage, V3 point)
+void Simulation::HitBot(int index, float damage, V3 point,Weapon cause)
 {
     Bot& bot = bots[index];
     if(!bot.alive)
@@ -44,6 +44,7 @@ void Simulation::HitBot(int index, float damage, V3 point)
         return;
     }
 
+    deaths.push_back({bot.peerId ? bot.peerId : Death::FirstBot+index,cause});
     bot.alive = false;
     Sound(Cue::Frag,bot.pos+BodyOffset,.85f);
     bot.respawn = 3;
@@ -54,7 +55,7 @@ void Simulation::HitBot(int index, float damage, V3 point)
     SetMessage("FRAG");
 }
 
-void Simulation::TakeDamage(float amount)
+void Simulation::TakeDamage(float amount,int cause)
 {
     if(respawn > 0)
         return;
@@ -63,6 +64,7 @@ void Simulation::TakeDamage(float amount)
     Sound(health<=0 ? Cue::Frag : amount>=3 ? Cue::LongHurt : Cue::Hurt,player+BodyOffset,.72f);
     if(health <= 0)
     {
+        deaths.push_back({Death::Self,cause});
         respawn = 2.2f;
         hook = {};
         effects.push_back({EffectKind::Frag, player + BodyOffset});
@@ -87,7 +89,7 @@ void Simulation::HammerImpact()
         V3 normal{};
         if(arena.Cast(player+BodyOffset,push,distance,normal)) continue;
         Sound(Cue::HammerHit,bot.pos+BodyOffset,.85f);
-        HitBot(i,3,bot.pos+BodyOffset-push*BodyRadius);
+        HitBot(i,3,bot.pos+BodyOffset-push*BodyRadius,Hammer);
         if(bot.alive) {
             bot.velocity+=push*(5.4f*tuning::SpeedUnit);
             bot.velocity.y=std::max(8.f*tuning::SpeedUnit,bot.velocity.y);
@@ -143,7 +145,7 @@ void Simulation::Fire()
                 const auto hit=Trace(origin,path,28.f);
                 const V3 end=origin+path*hit.distance;
                 tracers.push_back({origin,end});
-                if(hit.bot>=0) HitBot(hit.bot,1.2f,end);
+                if(hit.bot>=0) HitBot(hit.bot,1.2f,end,Shotgun);
             } else {
                 shots.push_back({origin,path*(rules.shotgunSpeed*tuning::UnitsPerPixel),0,1.f,0,Shotgun});
             }
@@ -194,7 +196,7 @@ void Simulation::UpdateProjectiles(float dt)
                 {
                     p.life = p.fuse;
                     if(hit.bot >= 0 && !p.explosive)
-                        HitBot(hit.bot, p.weapon == Shotgun ? 1.2f : 1.f, p.pos);
+                        HitBot(hit.bot, p.weapon == Shotgun ? 1.2f : 1.f, p.pos,p.weapon);
                 }
             }
         }

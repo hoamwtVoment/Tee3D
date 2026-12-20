@@ -262,6 +262,7 @@ void NetworkClient::Poll(App &app)
             id=number;
             app.SendName();
             app.chat={};
+            app.killFeed={};
             app.input.SetGameplayCapture(!app.paused && !app.console.open);
             app.localAdmin=false;
             app.offline=std::make_unique<Simulation>(static_cast<Simulation &>(app));
@@ -277,6 +278,7 @@ void NetworkClient::Poll(App &app)
             const float sensitivity=app.sensitivity,zoom=app.cameraDistance;
             const int mode=app.ViewMode();
             app.InitWorld(ArenaId(map));
+            app.killFeed.Clear();
             app.sensitivity=sensitivity;
             app.cameraDistance=zoom;
             app.SetViewMode(mode);
@@ -319,7 +321,9 @@ void NetworkClient::Poll(App &app)
         }
         if(app.vote.active && !v.active) app.menu.ClearSelection();
         app.vote=v;
-        if(notice.starts_with("system ")) {
+        if(notice.starts_with("frag ")) {
+            app.killFeed.Receive(notice);
+        } else if(notice.starts_with("system ")) {
             const auto text=notice.substr(7);
             app.chat.System(text);
             app.console.Notice("系统："+text);
@@ -369,6 +373,7 @@ void App::DisconnectRoom(std::string_view reason)
     if(network.Connected() || network.Connecting())
         console.Notice("离开游戏："+std::string(reason));
     network.Disconnect();
+    killFeed={};
     peerNames={};
     localAdmin=false;
     console.ResetRemote();

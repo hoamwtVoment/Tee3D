@@ -45,6 +45,7 @@ void App::ChangeMap(ArenaId id)
     const float sens=sensitivity,zoom=cameraDistance;
     const auto roster=std::move(bots);
     InitWorld(id);
+    killFeed.Clear();
     rules=previousRules;
     for(size_t i=0;i<std::min(bots.size(),roster.size());++i) {
         bots[i].kicked=roster[i].kicked;

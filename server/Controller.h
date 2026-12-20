@@ -27,7 +27,7 @@ private:
     using TickNumber=uint64_t;
     struct Player {
         bool occupied{},kicked{},admin{};
-        bool social{},announced{},expelled{};
+        bool killFeed{},social{},announced{},expelled{};
         TickNumber joinedAt{},mutedUntil{};
         TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{},nextChatHint{};
         unsigned commands{};
@@ -54,6 +54,8 @@ private:
     AuditSink audit;
     void Log(std::string_view event,int player=0,int target=0) const;
     TickNumber now{};
+    uint64_t killSerial{};
+    void PublishDeaths();
     std::optional<Ballot> ballot;
 
     void Load(ArenaId map,bool reset);

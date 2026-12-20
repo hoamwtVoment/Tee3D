@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameTypes.h"
+#include "Death.h"
 #include "Arena.h"
 #include "InputFrame.h"
 #include "SoundEvents.h"
@@ -48,6 +49,7 @@ struct Simulation {
     std::vector<Tracer> tracers;
     std::vector<Effect> effects;
     std::vector<SoundEvent> sounds;
+    std::vector<Death> deaths; // Local to one authoritative tick; never snapshotted.
     float time{}, messageTime{};
     bool scoreboard{};
     std::string message;
@@ -101,8 +103,8 @@ private:
     void UpdateHook(float dt);
     void UpdatePickups(float dt);
     void UpdateTimers(float dt);
-    void HitBot(int index, float damage, V3 point);
-    void TakeDamage(float amount);
+    void HitBot(int index, float damage, V3 point,Weapon cause);
+    void TakeDamage(float amount,int cause);
     void CastBeam(V3 origin, V3 direction, float remaining, bool allowBounce, float age = 0);
     void UpdateBeams(float dt);
     void Explode(V3 at);

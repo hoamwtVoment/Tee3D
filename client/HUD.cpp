@@ -193,6 +193,7 @@ void App::DrawHUD()
         return;
     }
 
+    if(!console.open) killFeed.Draw(r,s,showFps);
     const Bot *watch=spectator && following>=0 && following<int(bots.size()) ? &bots[following] : nullptr;
     if(!spectator) ScoreBadge(r, kills, s, !doubleJump);
     else if(!chat.open && !console.open) {

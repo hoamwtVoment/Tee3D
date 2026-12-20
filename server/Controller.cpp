@@ -10,7 +10,7 @@ namespace tee {
 namespace {
 constexpr uint64_t Second=uint64_t(tuning::TickRate);
 constexpr int BotCount=4;
-constexpr int BotId=101;
+constexpr int BotId=Death::FirstBot;
 
 // Parse borrowed spans. No transcript of console commands or passwords
 // is kept on the server. Chat is explicitly encoded as UTF-8 hex.
@@ -314,6 +314,7 @@ void Controller::Command(int id,std::string_view line)
     const auto cmd=words.token[0],arg=words.token[1];
     const size_t n=words.count-1;
     if(cmd=="i") {
+        if(n==1 && arg=="kill1") { p.killFeed=true; return; }
         if(n==1 && arg=="social1") {
             p.social=true;
             return;
@@ -434,6 +435,27 @@ void Controller::Command(int id,std::string_view line)
     }
 }
 
+void Controller::PublishDeaths()
+{
+    // Reliable notices, not a field on interpolated snapshots. Include the
+    // names at the time of death in case a slot is reused before delivery.
+    const auto name=[&](int id) -> std::string {
+        if(id<=0 || id>Room::MaxUsers || players[id].name.empty()) return "-";
+        return playertext::Encode(players[id].name);
+    };
+    for(int id=1;id<=Room::MaxUsers;++id) {
+        if(Kicked(id)) continue;
+        for(const auto &death:room.seats[id].game.deaths) {
+            const int killer=death.cause==Death::World ? 0 : id;
+            const int victim=death.victim==Death::Self ? id : death.victim;
+            const auto line="frag "+std::to_string(++killSerial)+" "+std::to_string(killer)+" "+
+                std::to_string(victim)+" "+std::to_string(death.cause)+" "+name(killer)+" "+name(victim);
+            for(auto &viewer:players)
+                if(viewer.occupied && !viewer.kicked && viewer.killFeed) viewer.Notify(line);
+        }
+    }
+}
+
 void Controller::Tick()
 {
     ++now;
@@ -453,6 +475,7 @@ void Controller::Tick()
         if(p.mutedUntil && now>=p.mutedUntil) SetMute(id,0);
     }
     room.Tick();
+    PublishDeaths();
     // The transport can collect inputs between ticks. Acknowledge only
     // commands already represented in the authoritative positions.
     for(auto &p:players) p.simulated=p.received;
