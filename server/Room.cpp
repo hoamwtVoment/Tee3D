@@ -17,6 +17,7 @@ void Place(Simulation &game,int id)
                            {9,0,-9},{-6,0,6},{6,0,6}};
     static_assert(std::size(bridge)==Room::MaxUsers-1 && std::size(plate)==std::size(bridge));
     V3 p=game.arena.id==ArenaId::DM1 ? bridge[id-2] : plate[id-2];
+    if(Generated(game.arena.id)) p=game.arena.landings[id-1];
     p.y=game.arena.SurfaceBelow(p+V3{0,100,0});
     const V3 forward=game.arena.spawn-p;
     game.arena.startYaw=game.yaw=std::atan2(forward.x,-forward.z);
@@ -39,6 +40,7 @@ Bot Avatar(const Room::Seat &seat,int peer,bool local)
     b.pos=s.player;
     b.spawn=s.arena.spawn;
     b.velocity=s.velocity;
+    b.chill=s.chill;
     b.yaw=s.yaw;
     b.pitch=s.pitch;
     b.weapon=Weapon(s.weapon);
@@ -93,8 +95,10 @@ void Room::Load(ArenaId id,bool reset)
     for(int peer=1;peer<=MaxUsers;++peer) {
         if(!Present(peer)) continue;
         const bool observing=seats[peer].game.spectator;
+        const auto pack=seats[peer].game.pack;
         seats[peer]={};
         Join(peer);
+        seats[peer].game.Install(pack);
         if(observing) Observe(peer,true);
     }
 }
@@ -205,6 +209,7 @@ void Room::CommitView(int id)
         const Bot &b=s.bots[world.bots.size()+peer-1];
         target.player=b.pos;
         target.velocity=b.velocity;
+        target.chill=b.chill;
         target.grounded=b.velocity.y<=0 && target.arena.Grounded(b.pos);
         if(b.health>=target.health && b.armor>=target.armor) continue;
         target.hurtFlash=.18f;

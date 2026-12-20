@@ -27,6 +27,58 @@ void CheckPlacement(const Arena &arena,V3 feet,float radius,float height)
     }
 }
 
+void GeneratedLayouts()
+{
+    CHECK(!ValidMap(99999) && !ValidMap(1000000));
+    for(int i=0;i<1000;i++) {
+        const auto id=ArenaId(100000+(i*7919)%900000);
+        Simulation s,copy;
+        s.InitWorld(id);
+        copy.InitWorld(id);
+        const auto &a=s.arena;
+        const auto &blocks=a.solids;
+        CHECK(blocks.size()==copy.arena.solids.size() && blocks.size()>=30);
+        CHECK(s.bots.size()==4 && s.pickups.size()<=64 && s.pickups.size()>=30);
+        for(V3 p:a.landings) CheckPlacement(a,p,Simulation::BodyRadius,Height);
+        for(auto &b:s.bots) CheckPlacement(a,b.pos,Simulation::BodyRadius,Height);
+        for(auto &item:s.pickups) {
+            CheckPlacement(a,item.pos,.65f,Height);
+            if(Mirrored(id)) CHECK(std::any_of(s.pickups.begin(),s.pickups.end(),[&](Pickup other){
+                other.pos.x=-other.pos.x;
+                return other.weapon==item.weapon && other.type==item.type && Len(other.pos-item.pos)<Epsilon;
+            }));
+        }
+        // Flood the actual top faces, requiring touching edges and a short hop.
+        std::vector<bool> reached(blocks.size());
+        reached[1]=true;
+        bool changed=true;
+        while(changed) {
+            changed=false;
+            for(size_t j=1;j<blocks.size();j++) if(reached[j]) {
+                const auto &b=blocks[j];
+                for(size_t k=1;k<blocks.size();k++) if(!reached[k]) {
+                    const auto &c=blocks[k];
+                    const float x=std::min(b.high.x,c.high.x)-std::max(b.low.x,c.low.x);
+                    const float z=std::min(b.high.z,c.high.z)-std::max(b.low.z,c.low.z);
+                    if(x>=0 && z>=0 && x+z>=3 && std::abs(b.high.y-c.high.y)<=2)
+                        changed=reached[k]=true;
+                }
+            }
+        }
+        for(size_t j=1;j<blocks.size();j++) {
+            CHECK(reached[j]);
+            const auto &b=blocks[j], &c=copy.arena.solids[j];
+            CHECK(Len(b.high-c.high)==0 && Len(b.low-c.low)==0);
+            if(Mirrored(id)) CHECK(std::any_of(blocks.begin(),blocks.end(),[&](Terrain t){
+                const float x=-t.high.x;
+                t.high.x=-t.low.x;
+                t.low.x=x;
+                return Len(b.high-t.high)==0 && Len(b.low-t.low)==0;
+            }));
+        }
+    }
+}
+
 void LayoutAndRespawn()
 {
     Simulation s;
@@ -182,6 +234,7 @@ void SideReflection()
 
 int main()
 {
+    GeneratedLayouts();
     LayoutAndRespawn();
     for(int hz:{30,120}) BridgeMovement(hz);
     ValleyWall();

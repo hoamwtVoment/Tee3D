@@ -13,6 +13,93 @@ namespace {
     std::fprintf(stderr,"line %d: %s\n",__LINE__,#condition); std::exit(1); \
 } } while(false)
 
+void CharacterCycle()
+{
+    tee::App app;
+    app.InitWorld();
+    CHECK(app.outfit==tee::Outfit{});
+    for(auto model : {tee::Outfit::Robo(),tee::Outfit::Tee(),tee::Outfit{}}) {
+        app.inputFrame.keysPressed[VK_F8]=true;
+        app.UpdateInput(.008f);
+        CHECK(app.outfit==model);
+    }
+}
+
+void HomeFlow()
+{
+    tee::App app;
+    app.InitWorld(tee::ArenaId::DM1);
+    app.r.width=1280;
+    app.r.height=720;
+    auto key=[&](int k) {
+        app.inputFrame={};
+        app.inputFrame.keysPressed[k]=true;
+        app.UpdateInput(.01f);
+    };
+    auto click=[&](int x,int y) {
+        app.inputFrame={};
+        app.inputFrame.cursorX=x;
+        app.inputFrame.cursorY=y;
+        app.inputFrame.mousePressed[0]=true;
+        app.UpdateInput(.01f);
+    };
+    app.EnterHome(false);
+    CHECK(app.home && app.paused && !app.profile.open);
+    key(VK_RETURN);
+    CHECK(app.profile.open && app.menu.page==tee::Menu::Start);
+    key(VK_ESCAPE);
+    CHECK(!app.profile.open && app.menu.page==tee::Menu::Home);
+    app.profile.name="Pilot";
+    click(233,389);
+    CHECK(app.menu.page==tee::Menu::Online);
+    click(473,296);
+    CHECK(app.menu.address.focused);
+    app.inputFrame={};
+    app.inputFrame.text="invalid";
+    app.UpdateInput(.01f);
+    click(945,296);
+    CHECK(app.menu.address.focused && !app.network.Connecting());
+    key(VK_ESCAPE);
+    CHECK(!app.menu.address.focused && app.menu.page==tee::Menu::Online);
+    key(VK_ESCAPE);
+    key('I');
+    CHECK(app.menu.page==tee::Menu::Backpack);
+    key(VK_ESCAPE);
+    click(234,315);
+    CHECK(app.menu.page==tee::Menu::Start);
+    click(412,293);
+    CHECK(tee::Generated(app.startMap));
+    const auto first=app.startMap;
+    key('R');
+    CHECK(tee::Generated(app.startMap) && first!=app.startMap);
+    click(719,67);
+    app.inputFrame={};
+    app.inputFrame.text="314159";
+    app.UpdateInput(.01f);
+    CHECK(!app.menu.editingSeed && int(app.startMap)==314159);
+    click(926,67);
+    CHECK(int(app.startMap)==764159);
+    click(230,336);
+    click(230,421);
+    click(230,481);
+    CHECK(app.startMap==tee::ArenaId::Baseplate && app.arena.id==tee::ArenaId::DM1);
+    CHECK(app.time==0 && !app.trainingBots && app.allWeapons);
+    click(233,594);
+    CHECK(!app.home && !app.paused && app.arena.id==tee::ArenaId::Baseplate);
+    CHECK(app.bots.empty() && app.Owns(tee::Grenade) && app.shots.empty());
+    app.kills=7;
+    key(VK_ESCAPE);
+    click(640,310);
+    CHECK(app.home && app.canResume);
+    key(VK_RETURN);
+    CHECK(!app.home && !app.paused && app.kills==7);
+    app.EnterHome(true);
+    key(VK_ESCAPE);
+    CHECK(app.menu.page==tee::Menu::Quit);
+    key(VK_ESCAPE);
+    CHECK(app.home && app.menu.page==tee::Menu::Home);
+}
+
 void FrozenScene()
 {
     tee::App app;
@@ -172,8 +259,30 @@ void MenuActions()
         app.inputFrame.cursorY=y;
         app.UpdateInput(.01f);
     };
+    click(900,169);
+    CHECK(app.menu.page==tee::Menu::Armory);
+    click(900,250);
+    CHECK(app.menu.weapon==tee::Chainsaw && !app.Owns(tee::Chainsaw));
+    click(1180,570);
+    CHECK(!app.paused && app.weapon==tee::Chainsaw && app.ammo[tee::Chainsaw]==-1);
+    app.inputFrame.keysPressed[VK_F9]=true;
+    app.UpdateInput(.01f);
+    CHECK(app.paused && app.menu.page==tee::Menu::Armory);
+    click(1220,71);
+    CHECK(app.menu.page==tee::Menu::Wardrobe);
+    click(950,192); // topper
+    click(1140,279); // horns
+    CHECK(app.menu.draft.part[tee::Topper]==7 && app.outfit==tee::Outfit{});
+    click(885,438); // red slider
+    CHECK((app.menu.draft.rgb[tee::Topper]>>16)<2);
+    click(885,579);
+    CHECK(app.menu.draft==app.outfit);
     click(685,71);
     CHECK(app.menu.page==tee::Menu::Players);
+    click(900,262);
+    CHECK(app.menu.page==tee::Menu::Wardrobe && app.menu.botSlot==0);
+    CHECK(app.menu.draft==app.BotOutfit(0));
+    click(685,71);
     click(868,71);
     CHECK(app.menu.page==tee::Menu::Server);
     click(1420,71);
@@ -207,11 +316,18 @@ void MenuActions()
     app.SetPaused(true);
     click(1050,71);
     CHECK(app.menu.page==tee::Menu::Vote);
+    click(800,410);
+    CHECK(app.menu.editingSeed);
+    app.inputFrame={};
+    app.inputFrame.text="764159";
+    app.UpdateInput(.01f);
+    CHECK(!app.menu.editingSeed && app.menu.target==764159);
+    click(1050,71);
     click(625,190); // Current map is disabled.
-    click(1380,296);
+    click(1380,344);
     CHECK(app.paused && !app.vote.active);
     click(625,238);
-    click(1380,296);
+    click(1380,344);
     CHECK(!app.paused && app.vote.active && app.vote.type==tee::Proposal::Map);
     CHECK(app.vote.target==int(tee::ArenaId::DM1));
     CHECK(app.chat.LastSystem()=="你发起投票 · 更换地图：DM1");
@@ -291,6 +407,8 @@ void RosterChanges()
 
 int main()
 {
+    CharacterCycle();
+    HomeFlow();
     FrozenScene();
     PointerMenu();
     AddressInput();

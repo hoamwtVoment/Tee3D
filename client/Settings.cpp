@@ -28,11 +28,51 @@ void App::LoadSettings()
         showFps=stats;
         std::string line;
         if(std::getline(file>>std::ws,line)) profile.name=playertext::Name(line);
+        std::string token;
+        if(file>>token) {
+            if(token=="1") outfit=Outfit::Robo();
+            else if(token=="2") outfit=Outfit::Tee();
+            else Outfit::Decode(token,outfit);
+        }
+    }
+    const auto path=Preferences();
+    if(!path.empty()) {
+        std::ifstream builds(path.parent_path()/L"backpack.txt");
+        std::string encoded;
+        if(builds>>encoded && module::Decode(encoded,blueprints)) Install(blueprints);
+        std::ifstream fits(path.parent_path()/L"outfits.txt");
+        std::string token;
+        if(fits>>token) Outfit::Decode(token,outfit);
+        if(fits>>token) Outfit::Decode(token,custom);
+        for(auto &bot:botOutfits)
+            if(fits>>token) Outfit::Decode(token,bot);
     }
     if(profile.name.empty()) {
         paused=true;
         profile.Edit();
     }
+}
+
+// Keep wardrobe data separate so an older client saving settings cannot erase it.
+void App::SaveOutfits() const
+{
+    const auto path=Preferences();
+    if(path.empty()) return;
+    std::error_code error;
+    std::filesystem::create_directories(path.parent_path(),error);
+    if(error) return;
+    std::ofstream fits(path.parent_path()/L"outfits.txt");
+    fits<<outfit.Encode()<<'\n'<<custom.Encode()<<'\n';
+    for(const auto &bot:botOutfits) fits<<bot.Encode()<<'\n';
+}
+
+void App::SavePack() const
+{
+    const auto path=Preferences();
+    if(path.empty()) return;
+    std::error_code error;
+    std::filesystem::create_directories(path.parent_path(),error);
+    if(!error) std::ofstream(path.parent_path()/L"backpack.txt")<<module::Encode(blueprints)<<'\n';
 }
 
 void App::SaveSettings() const
@@ -43,5 +83,6 @@ void App::SaveSettings() const
     std::filesystem::create_directories(path.parent_path(),error);
     if(!error) std::ofstream(path)<<cameraDistance<<' '<<r.fovDegrees<<' '<<sensitivity
                                  <<' '<<volume<<' '<<muted<<' '<<showFps<<'\n'<<profile.name<<'\n';
+    SaveOutfits();
 }
 } // namespace tee

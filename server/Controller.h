@@ -1,5 +1,6 @@
 #pragma once
 #include "Room.h"
+#include "Outfit.h"
 #include "Vote.h"
 #include "SnapshotDelta.h"
 #include <deque>
@@ -24,14 +25,15 @@ private:
     using TickNumber=uint64_t;
     struct Player {
         bool occupied{},kicked{},admin{};
-        bool social{},announced{},expelled{};
+        bool modular{},arsenal{},social{},announced{},expelled{};
         TickNumber joinedAt{},mutedUntil{};
         TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{};
         unsigned commands{};
         uint32_t received{},simulated{};
         std::optional<wire::SnapshotDelta> delta;
         std::string name;
-        TickNumber nextRoster{};
+        TickNumber nextRoster{},nextSkins{};
+        std::optional<Outfit> outfit;
         std::deque<std::string> notices;
         void Notify(std::string_view notice);
     };

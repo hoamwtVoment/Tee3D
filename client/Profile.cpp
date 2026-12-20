@@ -94,7 +94,11 @@ void Profile::Update(App &app)
 {
     const auto &f=app.inputFrame;
     const auto &keys=f.keysPressed;
-    if(keys[VK_ESCAPE] && !name.empty()) { open=false; return; }
+    if(keys[VK_ESCAPE] && (app.home || !name.empty())) {
+        open=false;
+        if(name.empty()) app.SetPaused(false);
+        return;
+    }
     if(f.keysDown[VK_CONTROL] && keys['A']) selected=true;
     if(!f.text.empty() || keys[VK_BACK] || keys[VK_DELETE] || (f.keysDown[VK_CONTROL] && keys['V'])) {
         if(selected) draft.clear();
@@ -168,9 +172,13 @@ void Profile::Panel(App &app,bool draw)
         if(!file.empty()) importName(ReadConfig(file));
     }
     text(37,302,18,hint.empty() ? "只读取玩家名字，不会改动原配置。" : hint,hint.empty() ? light : accent);
-    if(!first && action(36,347,155,"取消")) { open=false; return; }
-    if(first) text(37,362,18,"之后可以在设置里改名",light);
-    if(action(369,347,245,first ? "进入游戏" : "保存名字",true) ||
+    if((app.home || !first) && action(36,347,155,"取消")) {
+        open=false;
+        if(first) app.SetPaused(false);
+        return;
+    }
+    if(first && !app.home) text(37,362,18,"之后可以在设置里改名",light);
+    if(action(369,347,245,first && !app.home ? "进入游戏" : "保存名字",true) ||
        (!draw && app.inputFrame.keysPressed[VK_RETURN])) {
         auto clean=playertext::Name(draft);
         if(clean.empty()) { hint="请先输入有效的名字。"; return; }
@@ -178,7 +186,7 @@ void Profile::Panel(App &app,bool draw)
         open=false;
         app.SaveSettings();
         app.SendName();
-        if(first) app.SetPaused(false);
+        if(first && !app.home) app.SetPaused(false);
     }
 }
 

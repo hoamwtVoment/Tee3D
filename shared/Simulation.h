@@ -35,10 +35,33 @@ struct Simulation {
     int kills{}, weapon{Hammer};
     // -1 is unlimited; an empty owned slot (0) is not a missing slot.
     static constexpr int Missing=-2;
-    static constexpr std::array<int,WeaponCount> SpawnAmmo{-1,10,Missing,Missing,Missing};
-    std::array<int, WeaponCount> ammo=SpawnAmmo;
-    bool Owns(int w) const { return w>=0 && w<WeaponCount && ammo[w]!=Missing; }
-    void GrantAll() { ammo={-1,10,10,10,10}; }
+    bool arsenal{true};
+    float chill{};
+    static constexpr auto SpawnAmmo=[] {
+        std::array<int,AllWeapons> result{};
+        result.fill(Missing);
+        result[Hammer]=-1;
+        result[Gun]=10;
+        return result;
+    }();
+    std::array<int, AllWeapons> ammo=SpawnAmmo;
+    module::Pack pack{};
+    bool modular{true};
+    float charge{},strikePower{1},moduleRegen{};
+    bool Owns(int w) const {
+        return w>=0 && w<AllWeapons && ammo[w]!=Missing &&
+            (w<WeaponCount || (modular && std::find(pack.begin(),pack.end(),w)!=pack.end()));
+    }
+    void Install(const module::Pack &slots) {
+        if(!module::Check(slots)) return;
+        pack=slots;
+        for(int w:pack) if(w && ammo[w]==Missing) ammo[w]=MaxAmmo(w);
+        if(!Owns(weapon)) Select(Hammer);
+    }
+    void GrantAll() {
+        for(int i=0;i<WeaponCount;i++) ammo[i]=MaxAmmo(i);
+        for(int w:pack) if(w) ammo[w]=MaxAmmo(w);
+    }
     HookLine hook;
 
     std::vector<Bot> bots;
@@ -94,7 +117,7 @@ private:
 
     float CameraRise() const;
     void Reframe(int mode,float distance);
-    Contact Trace(V3 origin, V3 dir, float limit) const;
+    Contact Trace(V3 origin, V3 dir, float limit, int ignore=-1) const;
     void MovePlayer(float dt);
     void MoveTargets(float dt);
     void ResolveBodies();
@@ -107,6 +130,7 @@ private:
     void UpdateBeams(float dt);
     void Explode(V3 at);
     void HammerImpact();
+    void FireModule();
 };
 
 } // namespace tee

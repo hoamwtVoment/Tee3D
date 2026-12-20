@@ -1,10 +1,9 @@
 #pragma once
 
-#include "Common.h"
+#include "Modules.h"
 
 namespace tee {
 
-enum Weapon { Hammer = 0, Gun, Shotgun, Grenade, Rifle, WeaponCount };
 enum class PickupType { WeaponItem, HealthItem, ArmorItem };
 enum class EffectKind { Hit, Frag, Spawn, Burst, Pickup };
 
@@ -43,6 +42,7 @@ struct Bot {
     float armor{}; // Authority-only proxy state, not part of the snapshot.
     bool doubleJump{true};
     bool typing{};
+    float chill{};
 };
 
 struct Tracer {
@@ -57,6 +57,10 @@ struct Projectile {
     int owner{};
     Weapon weapon{Gun};
     bool explosive{};
+    int bounces{};
+    float power{1};
+    int pierced{-1};
+    bool returning{};
 };
 
 struct Beam {

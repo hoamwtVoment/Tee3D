@@ -26,7 +26,8 @@ struct Toy {
             Color::Hex(rgb),s*.017f,Paint::Satin);
     }
 
-    void draw(Weapon kind, Color hand) const {
+    void draw(const Actor &actor, Color hand) const {
+        const auto kind=actor.held;
         constexpr uint32_t white = 0xe7e6df, steel = 0xa9b1be, dark = 0x44485b;
         V3 grasp = point(-.24f,-.155f);
         switch(kind) {
@@ -69,7 +70,7 @@ struct Toy {
             break;
         default: return;
         }
-        Oval(r,grasp,V3{.376f,.32f,.377f}*s,hand,s*.037f);
+        DrawHand(r,actor,grasp,hand,s);
     }
 };
 
@@ -77,7 +78,7 @@ struct Toy {
 
 void DrawHeldItem(Renderer &r, const Actor &actor, V3 center, Color hand)
 {
-    if(actor.held==Hammer) {
+    if(SwingWeapon(actor.held)) {
         DrawMallet(r,actor,center,hand);
         return;
     }
@@ -95,11 +96,30 @@ void DrawHeldItem(Renderer &r, const Actor &actor, V3 center, Color hand)
     ahead = Normalize(ahead+vertical*(kick*.17f));
     vertical = Cross(right,ahead);
     const Toy toy{r,mount,ahead,vertical,right,s};
-    toy.draw(actor.held,hand);
+    if(module::Spin(actor.held)) {
+        const float turn=actor.attackAge<.27f ? actor.clock*19.f : .42f;
+        const V3 axis=vertical*std::cos(turn)+right*std::sin(turn);
+        const V3 hub=toy.point(.41f,.13f);
+        const V3 grip=toy.point(-.37f,-.16f);
+        Rod(r,grip,hub,.115f*s,Color::Hex(0x344652),.019f*s);
+        DrawWeaponModel(r,actor.held,hub+axis*(.14f*s),axis,ahead,.83f*s,actor.attackAge);
+        DrawHand(r,actor,grip,hand,s);
+        return;
+    }
+    if(actor.held>=ArcPistol) {
+        const bool thrown=actor.held==Shuriken || actor.held==Boomerang;
+        const float sweep=thrown ? std::min(actor.attackAge/.33f,1.f)*PI : 0;
+        const V3 grip=toy.point(-.39f+.54f*std::sin(sweep),-.20f);
+        if(!thrown || actor.attackAge>.21f)
+            DrawWeaponModel(r,actor.held,thrown ? grip+vertical*(.25f*s) : mount,
+                            ahead,vertical,thrown ? .65f*s : s,actor.attackAge);
+        DrawHand(r,actor,grip,hand,s);
+        if(thrown || actor.held==Chainsaw) return;
+    } else toy.draw(actor,hand);
 
     if(actor.attackAge<.078f) {
         const V3 at = toy.point(nose+.1f,.05f);
-        Color flare = actor.held==Rifle ? Color::Hex(0x3fbfff,.71f) : Color::Hex(0xffbd36,.74f);
+        Color flare = (actor.held==Rifle || actor.held==Cryo || actor.held==ArcPistol) ? Color::Hex(0x3fbfff,.71f) : Color::Hex(0xffbd36,.74f);
         r.Mark(Decal::Halo,at,r.cameraRight*s,r.cameraUp*s,flare);
         if(actor.held==Gun || actor.held==Shotgun) {
             const float t = actor.attackAge/.078f;
@@ -130,6 +150,13 @@ void DrawPickups(Renderer &r, const Simulation &game)
         V3 at = p.pos+Up*(.782f+.072f*std::sin(phase));
         const float distance = Dot(at-r.eye,r.cameraForward);
         if(distance < .75f || (game.firstPerson && distance < 1.48f)) continue;
+        if(prop && p.weapon>=ArcPistol) {
+            const float a=phase*.39f;
+            DrawWeaponModel(r,p.weapon,at,{std::cos(a),0,std::sin(a)},Up,.92f);
+            const float size=1.44f+.12f*std::sin(phase);
+            r.Mark(Decal::Ring,p.pos+Up*.035f,{size,0,0},{0,0,size},Color::Hex(0x5bffe0,.68f),.055f);
+            continue;
+        }
         const char *name = prop ? names[p.weapon] :
             (p.type==PickupType::HealthItem ? "pickup_health" : "pickup_armor");
         const auto &rect = tee3d::assets::FindSprite(name)->packed;

@@ -46,13 +46,21 @@ void DrawMallet(Renderer &r, const Actor &actor, V3 center, Color hand)
         }
     }
 
+    if(actor.held!=Hammer) {
+        const V3 shaft=orient(pose.axis);
+        const float size=actor.held==Claw ? .68f : 1.16f;
+        DrawWeaponModel(r,actor.held,palm+shaft*(s*size*.597f),shaft,orient(pose.across),s*size);
+        DrawHand(r,actor,palm,hand,s);
+        return;
+    }
+
     Rod(r,tail,head,s*.156f,Color::Hex(0x99612c),s*.029f,Paint::Handle);
     // Lock the grain to the handle instead of rolling around world up.
     const V3 face=orient(pose.across), shaft=orient(pose.axis);
     const M4 wood=Basis(shaft*(.685f*s),Cross(face,shaft)*(.685f*s),
                         face*(motion::HammerPose::HeadLength*s),head);
     r.Draw(r.drum,wood,Color::Hex(0xb87b38),s*.04f,Paint::Bark);
-    Oval(r,palm,V3{.387f,.356f,.386f}*s,hand,s*.038f);
+    DrawHand(r,actor,palm,hand,s);
 }
 
 } // namespace tee::art

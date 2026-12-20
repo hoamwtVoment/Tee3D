@@ -90,7 +90,7 @@ void CheckEvents()
         s.InitWorld();
         s.GrantAll();
         if(w==Hammer) s.bots.front().pos={0,0,-2.2f};
-        s.inputFrame.keysPressed['1'+w]=true;
+        s.inputFrame.keysPressed[WeaponKeys[w]]=true;
         s.inputFrame.mousePressed[0]=true;
         tick();
         s.inputFrame={};

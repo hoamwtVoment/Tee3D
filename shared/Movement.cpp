@@ -59,6 +59,11 @@ void Simulation::MovePlayer(float dt)
     const float step = dt/steps;
     for(int i=0;i<steps;++i) {
         Accelerate(velocity,wish,grounded,step,rules);
+        if(chill>0) {
+            const float drag=std::exp(-18.f*step);
+            velocity.x*=drag;
+            velocity.z*=drag;
+        }
         velocity.y -= rules.gravity*tuning::AccelUnit*step;
         UpdateHook(step);
         MoveTargets(step);

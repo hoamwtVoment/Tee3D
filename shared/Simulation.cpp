@@ -24,7 +24,7 @@ void Countdown(float& value, float dt)
 void Simulation::InitWorld(ArenaId id)
 {
     *this = Simulation{};
-    if(id==ArenaId::DM1) {
+    if(id!=ArenaId::Baseplate) {
         arena.Load(id,bots,pickups);
         player=arena.spawn;
         yaw=arena.startYaw;
@@ -47,6 +47,10 @@ void Simulation::InitWorld(ArenaId id)
         {Gun, {-5.1f, 0, -10.1f}, 0, true, PickupType::HealthItem},
         {Gun, {-3.35f, 0, -10.1f}, 0, true, PickupType::ArmorItem}
     };
+    for(int w=ArcPistol;w<WeaponCount;w++) {
+        const int i=w-ArcPistol;
+        pickups.push_back({Weapon(w),{(i%5-2)*3.5f,0,4.f+3.f*(i/5)}});
+    }
     pitch = -std::asin(CameraRise() / TargetDepth);
     SyncCamera();
 }
@@ -75,11 +79,13 @@ void Simulation::SpawnPlayer()
     player=arena.spawn;
     velocity={};
     health = 10;
-    armor = respawn = stride = fireCooldown = recharge = 0;
+    chill = armor = respawn = stride = fireCooldown = recharge = 0;
     attackAge = 100;
     hammerFromLeft = false;
     weapon = Hammer;
     ammo=SpawnAmmo;
+    charge=moduleRegen=0;
+    Install(pack);
     grounded = doubleJump = true;
     effects.push_back({EffectKind::Spawn, player + BodyOffset});
     Sound(Cue::Spawn,player+BodyOffset,.72f);
@@ -88,7 +94,15 @@ void Simulation::SpawnPlayer()
 void Simulation::UpdateTimers(float dt)
 {
     time += dt;
-    if(!spectator && weapon==Hammer && respawn<=0 && attackAge<motion::StrikeTime &&
+    Countdown(chill,dt);
+    moduleRegen+=dt;
+    if(moduleRegen>=1.f) {
+        moduleRegen-=1.f;
+        for(int w:pack)
+            if(w && ammo[w]>=0 && (weapon!=w || (attackAge>.65f && !charge)))
+                ammo[w]=std::min(MaxAmmo(w),ammo[w]+1);
+    }
+    if(!spectator && SwingWeapon(weapon) && respawn<=0 && attackAge<motion::StrikeTime &&
        attackAge+dt>=motion::StrikeTime)
         HammerImpact();
     attackAge = std::min(100.f, attackAge + dt);
@@ -123,6 +137,7 @@ void Simulation::UpdateBots(float dt)
     for(Bot& bot : bots)
     {
         if(bot.peerId) continue; // Live users own their own respawn timers.
+        Countdown(bot.chill,dt);
         Countdown(bot.hitFlash, dt);
         Countdown(bot.spawnFlash, dt);
         if(bot.alive || bot.kicked || bot.spectator)
@@ -160,13 +175,13 @@ void Simulation::UpdatePickups(float dt)
             continue;
         if(item.type == PickupType::WeaponItem)
         {
-            if(ammo[item.weapon] == 10)
+            if((!arsenal && item.weapon>=ArcPistol) || ammo[item.weapon]==MaxAmmo(item.weapon))
                 continue;
-            ammo[item.weapon] = 10;
+            ammo[item.weapon]=MaxAmmo(item.weapon);
             Select(item.weapon);
             Sound(item.weapon==Grenade ? Cue::PickupLob :
                   item.weapon==Shotgun ? Cue::PickupSpread : Cue::Pickup,item.pos,.8f);
-            SetMessage(std::string(WeaponName(item.weapon)) + " + AMMO");
+            SetMessage(std::string(WeaponName(item.weapon)) + (Melee(item.weapon) ? "" : " + AMMO"));
         }
         else
         {
@@ -230,7 +245,11 @@ void Simulation::Step(float dt)
     UpdatePickups(dt);
     // A moving player's rendered pose and input ray must use the same frame.
     SyncCamera();
-    if(!spectator && !respawn && !fireCooldown && (inputFrame.mouseDown[0] || inputFrame.mousePressed[0])) {
+    const bool trigger=inputFrame.mouseDown[0] || inputFrame.mousePressed[0];
+    if(module::Charged(weapon) && !spectator && !respawn && !fireCooldown && ammo[weapon]!=0) {
+        if(trigger) charge=std::min(module::ChargeTime(weapon),charge+dt);
+        else if(charge>0) Fire();
+    } else if(!spectator && !respawn && !fireCooldown && trigger) {
         Fire();
         if(weapon==Gun) fireCooldown=std::max(0.f,fireCooldown-carry);
     }

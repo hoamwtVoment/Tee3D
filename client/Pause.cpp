@@ -26,7 +26,7 @@ constexpr ArenaId maps[] = {ArenaId::Baseplate, ArenaId::DM1};
 
 std::string VoteTitle(Proposal type, int target, const App &app)
 {
-    if(type==Proposal::Map) return VoteSubject(type,ArenaName(ArenaId(target)));
+    if(type==Proposal::Map) return VoteSubject(type,ArenaLabel(ArenaId(target)));
     const std::string name=target<0 && target==-app.network.Id() ? "你" : app.TargetName(target);
     return VoteSubject(type,name);
 }
@@ -123,13 +123,158 @@ class PauseMenu {
             Fill({211+length/scale,205,2,24},gold,1);
     }
 
+    bool Tile(Box b, std::string_view label, bool primary=false, float size=22)
+    {
+        constexpr float amber[]={1,.73f,.19f,1},sun[]={1,.86f,.42f,1};
+        constexpr float navy[]={.053f,.123f,.205f,.94f},blue[]={.08f,.31f,.45f,1};
+        constexpr float edge[]={.69f,.36f,.065f,1},shadow[]={.02f,.05f,.12f,.72f};
+        const bool hot=Over(b);
+        Fill({b.x,b.y+4,b.w,b.h},primary ? edge : shadow,11);
+        Fill(b,primary ? (hot ? sun : amber) : (hot ? blue : navy),11);
+        Text(b,label,size,primary ? ink : white);
+        return !paint && hot && app.inputFrame.mousePressed[0];
+    }
+
+    void Front()
+    {
+        const bool enter=!paint && app.inputFrame.keysPressed[VK_RETURN];
+        constexpr float mint[]={.45f,1,.86f,1},amber[]={1,.77f,.22f,1},shade[]={.02f,.07f,.16f,.9f};
+        if(menu.page==Menu::Home || menu.page==Menu::Start) {
+            scale=std::min(r.width/1280.f,r.height/720.f);
+            left=.075f*r.width;
+            top=(r.height-720*scale)*.5f;
+            if(paint) r.MenuShade();
+            if(menu.page==Menu::Home) {
+                const float right=(r.width-left)/scale-45;
+                const auto &name=app.profile.name;
+                const float w=std::clamp(r.MeasureText(name,19*scale)/scale+132,172.f,490.f);
+                if(Tile({right-w,32,w,44},name.empty() ? "设置昵称" : name+"   /   改名",false,19)) {
+                    app.profile.Edit();
+                    return;
+                }
+                const float y=app.canResume ? 31.f : 70.f;
+                if(paint) {
+                    const float size=164*scale;
+                    const float origin=left+(400*scale-r.MeasureText("TEE3D",size))*.5f;
+                    const float x=origin+r.MeasureText("TEE",size);
+                    for(int offset:{7,0}) {
+                        r.Label(origin,top+(y-19+offset)*scale,size,"TEE",offset ? shade : white,4*scale);
+                        r.Label(x,top+(y-19+offset)*scale,size,"3D",offset ? shade : amber,4*scale);
+                    }
+                }
+                Fill({2,y+158,85,4},mint,2);
+                Text({87,y+141,226,36},"N I N S L A S H",24,mint);
+                Fill({313,y+158,85,4},mint,2);
+                float row=y+222;
+                if(app.canResume) {
+                    if(Tile({0,row,400,62},"继续游戏",true,28) || enter) { app.PlayLocal(true); return; }
+                    row+=76;
+                }
+                if(Tile({0,row,400,62},app.canResume ? "新建本地对局" : "开始游戏",!app.canResume,28) || enter) {
+                    menu.page=Menu::Start;
+                    if(name.empty()) app.profile.Edit();
+                    return;
+                }
+                if(Tile({0,row+76,400,58},"联机对战",false,25)) {
+                    menu.page=Menu::Online;
+                    if(name.empty()) app.profile.Edit();
+                    return;
+                }
+                if(Tile({0,row+151,140,53},"角色换装")) {
+                    menu.page=Menu::Wardrobe;
+                    menu.draft=app.outfit;
+                }
+                if(Tile({151,row+151,119,53},"背包")) app.OpenPack();
+                if(Tile({281,row+151,119,53},"武器库")) { menu.page=Menu::Armory; menu.angle=.24f; }
+                if(Tile({0,row+219,112,49},"设置",false,20)) menu.page=Menu::Settings;
+                if(Tile({123,row+219,154,49},"操作指南",false,20)) menu.page=Menu::Guide;
+                if(Tile({288,row+219,112,49},"退出",false,20)) menu.page=Menu::Quit;
+                Text({0,657,400,30},std::string("TEE 3D   /   ")+Version,17,cream,0);
+            } else {
+                if(Tile({0,45,145,43},"返回主页",false,19)) { app.SetPaused(false); return; }
+                Text({0,114,440,70},"本地练习",49,white,0);
+                Text({0,197,440,32},"选择地图",22,mint,0);
+                const bool dm=app.startMap==ArenaId::DM1, random=Generated(app.startMap);
+                if(random) {
+                    if(Tile({531,45,219,47},menu.editingSeed ? "种子   "+menu.seedDraft+"_" :
+                            "种子   "+std::to_string(int(app.randomMap)),false,21)) {
+                        menu.editingSeed=true;
+                        menu.seedDraft.clear();
+                        return;
+                    }
+                    if(Tile({764,45,174,47},Mirrored(app.randomMap) ? "镜像   开" : "镜像   关",false,21)) {
+                        menu.editingSeed=false;
+                        app.startMap=app.randomMap=ArenaId(int(app.randomMap)+(Mirrored(app.randomMap) ? -450000 : 450000));
+                    }
+                    if(Tile({952,45,155,47},"换一张",true,21)) {
+                        menu.editingSeed=false;
+                        app.RollMap();
+                    }
+                    Text({531,104,576,36},menu.editingSeed ? "输入 6 位数字，首位不能为 0     Esc  取消" :
+                         "点击种子输入编号    /    R  换一张",18,white);
+                    if(!paint && app.inputFrame.mousePressed[0]) menu.editingSeed=false;
+                }
+                if(Tile({0,242,222,57},"DM1   空岛",dm)) app.startMap=ArenaId::DM1;
+                if(Tile({0,313,222,57},"Baseplate   训练场",!dm && !random,20)) app.startMap=ArenaId::Baseplate;
+                if(Tile({235,242,185,128},"随机生成",random,25)) {
+                    if(random) app.RollMap();
+                    else app.startMap=app.randomMap;
+                }
+                if(Tile({0,401,420,52},app.trainingBots ? "训练机器人         开启" : "训练机器人         关闭"))
+                    app.trainingBots=!app.trainingBots;
+                if(Tile({0,467,420,52},app.allWeapons ? "出生装备         全部武器" : "出生装备         标准装备"))
+                    app.allWeapons=!app.allWeapons;
+                if(Tile({0,565,420,65},"进入游戏",true,28) || enter) app.PlayLocal(false);
+                Text({0,644,420,32},app.canResume ? "进入后将替换当前本地对局" : "Enter  进入游戏       Esc  返回",18,cream);
+            }
+            return;
+        }
+        if(paint) r.Rect(0,0,float(r.width),float(r.height),.02f,.06f,.13f,.65f);
+        if(Tile({0,0,162,40},"返回主页",false,19)) { app.SetPaused(false); return; }
+        if(menu.page==Menu::Online) {
+            Fill({0,77,width,255},shade,15);
+            Text({28,98,800,60},"联机对战",34,white,0);
+            const bool pending=app.network.Connecting();
+            if(!pending) AddressField();
+            else Text(addressBox,"正在连接服务器…");
+            Text({28,260,775,40},app.network.Status(),20,mint,0);
+            Text({695,260,387,40},"IPv4   /   默认端口 21451",19,cream,1);
+            if(Tile(connectBox,pending ? "取消连接" : "连接服务器",true) || (enter && !pending)) {
+                if(pending) app.DisconnectRoom();
+                else SubmitAddress(app);
+            }
+        } else if(menu.page==Menu::Quit) {
+            Fill({270,165,556,222},shade,18);
+            Text({270,198,556,57},"确定退出游戏？",32);
+            if(Tile({313,291,215,52},"取消")) app.SetPaused(false);
+            if((Tile({568,291,215,52},"退出游戏",true) || enter) && app.hwnd) PostMessageW(app.hwnd,WM_CLOSE,0,0);
+        } else if(menu.page==Menu::Guide) {
+            Fill({147,65,802,488},shade,16);
+            Text({147,89,802,62},"操作指南",34);
+            constexpr const char *keys[]={"W A S D","空格","鼠标左键 / 右键","滚轮","I  /  F9","F5  /  F6  /  F7","Tab  /  Esc","T"};
+            constexpr const char *tips[]={"移动","跳跃，空中再按一次二段跳","使用武器 / 发射钩索","切换武器","打开背包 / 武器库","切换视角","查看战况 / 暂停菜单","联机聊天"};
+            for(int i=0;i<8;i++) {
+                Text({197,157+i*46.f,235,42},keys[i],22,mint,0);
+                Text({480,157+i*46.f,454,42},tips[i],22,white,0);
+            }
+        } else if(menu.page==Menu::Settings) Settings();
+        else if(menu.page==Menu::Wardrobe) Wardrobe();
+        else if(menu.page==Menu::Armory) Armory();
+        else if(menu.page==Menu::Backpack) Backpack();
+    }
+
     void GamePage()
     {
         Panel(67,69,"游戏选项");
+        if(Button({16,68,179,30},"背包   I",false,true,20)) { app.OpenPack(); return; }
         if(Button({4,102,179,30},app.spectator ? "正在旁观" : "旁观",app.spectator,!app.spectator) ||
            Button({187,102,179,30},app.spectator ? "加入游戏" : "已加入",!app.spectator,app.spectator)) {
             app.SetSpectator(!app.spectator);
             app.SetPaused(false);
+        }
+        if(Button({396,102,214,30},"武器库   F9")) {
+            menu.page=Menu::Armory;
+            menu.angle=.24f;
         }
         if(Button({659,102,179,30},"继续游戏")) app.SetPaused(false);
         if(Button({913,102,179,30},"退出游戏") && app.hwnd) PostMessageW(app.hwnd,WM_CLOSE,0,0);
@@ -148,6 +293,10 @@ class PauseMenu {
         if(status.empty()) status=online ? "已连接" : pending ? "正在连接" : "本地游玩";
         Text({28,241,785,31},std::string(status)+(online ? (app.network.Udp() ? "    UDP" : "    TCP") : ""),21,white,0);
         Text({0,287,width,26},std::string("Tee 3D   ")+Version,19,white,1);
+        if(Button({365,334,366,47},online ? "断开并返回主菜单" : "返回主菜单")) {
+            app.EnterHome(!online || app.canResume);
+            return;
+        }
         if(Button(connectBox,online ? "断开连接" : pending ? "取消连接" : "连接服务器")) {
             if(online || pending) app.DisconnectRoom();
             else SubmitAddress(app);
@@ -187,12 +336,21 @@ class PauseMenu {
         auto player=[&](std::string_view name, std::string_view kind, int index, bool spectator, float respawn) {
             const float y=144+48.f*row;
             if(row%2==0) Fill({6,y,width-12,46},stripe);
-            constexpr float sand[]={.78f,.64f,.40f,1};
+            const auto look=index<0 ? app.outfit : app.BotOutfit(index);
+            const auto tint=Color::Hex(look.tee ? 0xc7a466 : look.rgb[Head]);
+            const float sand[]={tint.r,tint.g,tint.b,1};
+            if(index<0 || (index<int(app.botOutfits.size()) && !app.bots[index].peerId)) {
+                if(Button({455,y+6,85,34},"换装",false,true,18)) {
+                    menu.botSlot=index;
+                    menu.draft=look;
+                    menu.page=Menu::Wardrobe;
+                }
+            }
             Fill({24,y+9,28,28},ink,14);
             Fill({26,y+11,24,24},sand,12);
             Fill({35,y+16,4,10},ink,2);
             Fill({42,y+16,4,10},ink,2);
-            Text({70,y,444,46},name,22,index<0 ? gold : white,0);
+            Text({70,y,380,46},name,22,index<0 ? gold : white,0);
             Text({530,y,240,46},kind);
             std::string state=spectator ? "旁观" : "游戏中";
             if(!spectator && respawn>0) state=std::to_string(int(std::ceil(respawn)))+" 秒后重生";
@@ -236,7 +394,7 @@ class PauseMenu {
         const bool online=app.network.Connected();
         detail("服务器",online ? app.network.RoomTitle() : "本地练习场");
         detail("游戏模式",online ? "联机对战" : "离线对战");
-        detail("当前地图",ArenaName(app.arena.id));
+        detail("当前地图",ArenaLabel(app.arena.id));
         detail("客户端版本",Version);
         detail("玩家人数",std::to_string(OtherPlayers()+1-observers)+" 人游戏中    "+
                std::to_string(observers)+" 人旁观");
@@ -245,9 +403,250 @@ class PauseMenu {
                                 "只有本地玩家可以投票，机器人不参与表决");
     }
 
+    void Backpack()
+    {
+        constexpr float board[]={.052f,.083f,.133f,.99f},stage[]={.16f,.24f,.34f,1};
+        constexpr float cell[]={.114f,.168f,.239f,1},teal[]={.042f,.452f,.414f,1},mint[]={.44f,1,.87f,1};
+        constexpr float hint[]={.82f,.9f,1,1};
+        const bool available=!app.spectator && app.respawn<=0;
+        const bool supported=!app.network.Connected() || app.modular;
+        Fill({0,51,width,528},board,12);
+        Text({23,65,215,42},"武器背包",32,white,0);
+        if(Button({695,65,181,39},"模块组装",!menu.stock,true,26,cell)) menu.stock=false;
+        if(Button({886,65,187,39},"常规武器",menu.stock,true,26,cell)) menu.stock=true;
+        if(menu.stock) {
+            Text({222,65,450,42},"选择已拥有的武器直接装备",24,hint,0);
+            for(int w=0;w<WeaponCount;w++) {
+                const float x=23+w%4*265.f,y=125+w/4*75.f;
+                const bool owned=app.Owns(w);
+                const std::string label=std::string(1,WeaponKeys[w])+"   "+WeaponLabels[w];
+                if(Button({x,y,254,63},label,w==app.weapon,available && owned,27,owned ? teal : cell)) {
+                    app.Select(w);
+                    if(app.network.Connected()) app.pendingSlot=w+1;
+                    app.SetPaused(false);
+                    return;
+                }
+                if(owned && MaxAmmo(w)>0) Text({x+205,y+1,46,27},std::to_string(app.ammo[w]),22,w==app.weapon ? ink : white);
+            }
+            if(Button({23,510,251,45},"打开武器库   F9",false,true,25,cell)) {
+                menu.page=Menu::Armory;
+                menu.angle=.27f;
+            }
+            Text({308,510,745,45},"灰色武器尚未拾取。滚轮切换已装备或已保存的武器。",24,hint,0);
+            return;
+        }
+        Text({222,65,440,42},"选择槽位，再搭配主体和部件",24,hint,0);
+        auto &slots=app.blueprints;
+        for(int i=0;i<int(slots.size());i++) {
+            const float x=23+i*176.f;
+            const Box card{x,116,169,68};
+            bool selected=i==menu.pocket;
+            Fill(card,selected ? teal : Over(card) ? hover : cell,8);
+            const bool equipped=slots[i] && slots[i]==app.weapon;
+            Text({x+9,117,104,29},"0"+std::to_string(i+1)+(equipped ? " 已装备" : ""),22,selected ? white : mint,0);
+            Text({x+9,145,151,35},module::Name(slots[i]),24,slots[i] || selected ? white : hint,0);
+            if(!paint && app.inputFrame.mousePressed[0] && Over(card)) {
+                menu.pocket=i;
+                if(slots[i]) {
+                    menu.frame=module::Frame(slots[i]);
+                    menu.tip=module::Tip(slots[i]);
+                }
+            }
+        }
+        Fill({23,198,335,362},stage,9);
+        menu.previewX=left+34*scale;
+        menu.previewY=top+213*scale;
+        menu.previewSize=312*scale;
+        if(Button({38,501,145,40},"向左旋转",false,true,25,cell)) menu.angle-=PI/6;
+        if(Button({195,501,145,40},"向右旋转",false,true,25,cell)) menu.angle+=PI/6;
+        Text({379,197,300,33},"01   主体",26,mint,0);
+        for(int f=0;f<8;f++)
+            if(Button({379+f*87.f,235,81,39},module::Frames[f],menu.frame==f,true,25,cell)) {
+                menu.frame=f;
+                if(f>=6 && menu.tip>=6) menu.tip=0;
+            }
+        const bool melee=menu.frame>=6;
+        Text({379,281,300,33},melee ? "02   刀刃" : "02   枪管与核心",26,mint,0);
+        for(int t=0;t<(melee ? 6 : 7);t++) {
+            const float step=melee ? 116.f : 99.f;
+            if(Button({379+t*step,318,step-5,39},melee ? module::Blades[t] : module::Barrels[t],
+                      menu.tip==t,true,24,cell)) menu.tip=t;
+        }
+        const int id=module::Recipe(menu.frame,menu.tip);
+        const auto stats=module::Stats(id);
+        Text({28,210,325,37},module::Name(id),30);
+        const char *effect[]={"实弹射击","范围爆炸","电击减速","高伤击退","瞬发光束","三次反弹","正面挥砍","环形连击"};
+        const char *extra[]={"标准弹道","五发散射","精密增伤","快速连发","按住蓄力，松开发射","过载蓄力，松开发射","穿透一个目标"};
+        const char *blade[]={"快速出刀","强力击退","电击减速","拉近目标","连续切割","按住蓄力，松开挥砍"};
+        const char *trait=melee ? (module::Spin(id) && menu.tip==5 ? "高伤旋刃" : blade[menu.tip]) : extra[menu.tip];
+        Text({379,368,694,35},std::string(effect[menu.frame])+"   /   "+trait,27,gold,0);
+        auto decimal=[](float v) { auto s=std::to_string(v); return s.substr(0,s.find('.')+3); };
+        const auto info="基础伤害 "+decimal(stats.damage)+(stats.pellets>1 ? " × 5" : "")+
+            "     间隔 "+std::to_string(int(std::lround(stats.delay*1000)))+" ms     距离 "+decimal(stats.range)+
+            (melee ? "     无限使用" : "     容量 "+std::to_string(stats.ammo));
+        Text({379,407,694,32},info,25,white,0);
+        if(module::Charged(id)) Text({33,453,315,30},"满蓄力 "+decimal(module::ChargeTime(id))+" 秒   伤害 × 1.55",23,mint);
+        else if(!melee) Text({33,453,315,30},"停火后自动恢复弹药",23,mint);
+        const bool existing=std::find(slots.begin(),slots.end(),id)!=slots.end() && slots[menu.pocket]!=id;
+        Text({379,446,694,33},!supported ? "当前服务器不支持模块武器" : existing ? "这套组合已存在，保存将交换两个槽位" :
+             slots[menu.pocket]==id ? "已保存，滚轮可切换到此武器" : "保存会更新当前槽位，未保存的预览不影响装备",23,hint,0);
+        if(Button({379,501,128,42},"清空槽位",false,supported && slots[menu.pocket]!=0,25,cell))
+            app.EditPack(menu.pocket,0,false);
+        if(Button({518,501,168,42},"保存搭配",false,supported,25,cell))
+            app.EditPack(menu.pocket,id,false);
+        if(Button({697,501,375,42},"保存并装备",false,supported && available,27,teal)) {
+            app.EditPack(menu.pocket,id,true);
+            app.SetPaused(false);
+        }
+    }
+
+    void Armory()
+    {
+        constexpr const char *tips[]={
+            "电弧会跳向附近的第二个目标","直线飞行，命中后产生爆炸冲击","最多反弹三次，每次反弹增加伤害",
+            "按住左键持续切割近处目标","短距离连续喷火","命中或到时爆炸，向周围散射五枚碎片",
+            "快速投出旋转飞镖","将命中的目标拉向自己","连续喷射冰晶，命中后短暂减速",
+            "发射旋转锯片，可反弹一次","高伤害近战斩击","大范围横扫，能击中侧面的敌人",
+            "重击并大幅击退目标","飞回手中可回收一发弹药","近距离快速连击"
+        };
+        static_assert(std::size(tips)==WeaponCount-ArcPistol);
+        constexpr float paper[]={.07f,.095f,.15f,.98f},stage[]={.24f,.35f,.46f,1};
+        constexpr float teal[]={.065f,.48f,.43f,1};
+        Fill({0,51,width,516},paper,12);
+        Fill({16,67,373,484},stage,10);
+        menu.previewX=left+22*scale;
+        menu.previewY=top+101*scale;
+        menu.previewSize=360*scale;
+        const bool online=app.network.Connected() || app.network.Connecting();
+        Text({410,72,400,41},"NINSLASH    /    武器库",26,cream,0);
+        if(Button({865,72,201,40},"模块背包   I",false,true,20)) { app.OpenPack(); return; }
+        for(int w=ArcPistol;w<WeaponCount;w++) {
+            const int i=w-ArcPistol;
+            const std::string name=std::string(1,WeaponKeys[w])+"   "+WeaponLabels[w];
+            if(Button({410+i%3*223.f,128+i/3*53.f,212,44},name,menu.weapon==w,true,20,
+                      app.Owns(w) ? teal : dark)) menu.weapon=w;
+        }
+        const int w=menu.weapon;
+        Text({16,80,373,38},WeaponLabels[w],26);
+        Text({16,418,373,30},MaxAmmo(w)<0 ? "近战  /  无限使用" :
+             "弹药容量   "+std::to_string(MaxAmmo(w)),21,cream);
+        if(Button({44,482,144,42},"向左旋转",false,true,18)) menu.angle-=PI/6;
+        if(Button({216,482,144,42},"向右旋转",false,true,18)) menu.angle+=PI/6;
+        Text({410,398,654,39},tips[w-ArcPistol],22,gold,0);
+        Text({410,443,654,33},online ? "联机时需先拾取武器，绿色表示已拥有" :
+             "本地练习可直接装备，按对应键或滚轮切换",19,cream,0);
+        if(Button({410,498,180,42},"返回")) {
+            if(app.home) app.SetPaused(false);
+            else menu.page=Menu::Game;
+            return;
+        }
+        const bool enabled=!app.spectator && app.respawn<=0 && (!online || app.Owns(w));
+        if(Button({602,498,466,42},app.spectator ? "旁观中" : app.respawn>0 ? "等待重生" :
+                  !enabled ? "尚未拾取" : online || Melee(w) ? "装备" : "装备并补满弹药",false,enabled,21,teal)) {
+            if(!online) app.ammo[w]=MaxAmmo(w);
+            app.Select(w);
+            if(app.home && !app.canResume) app.allWeapons=true;
+            if(online) app.pendingSlot=w+1;
+            app.SetPaused(false);
+        }
+    }
+
+    void Wardrobe()
+    {
+        static constexpr const char *categories[]={"头型","发型帽子","眼睛","面具","身体","手套","鞋子"};
+        static constexpr const char *names[PartCount][20]={
+            {"默认","外星人","大耳朵","骷髅","装甲","机器人"},
+            {"默认","无","短发","休闲","博士","斜刘海","礼帽","双角","军帽","眼镜帽","学者","毛线帽","冬帽","斗笠","虎耳"},
+            {"默认","外星","异瞳","青光","斜眼","护镜一","护镜二","护镜三","空洞","幻彩","无","机械一","机械二","机械三","机械四","半机械","骷髅","睡眼","方眼","僵尸"},
+            {"无","布面罩","防毒面罩","铁面罩","呼吸器","战术面罩"},
+            {"默认","腰带","装甲","机器人","简装","骷髅"},
+            {"默认","骨爪","灰手套","机械手"},
+            {"默认","骨靴","机械靴"}
+        };
+        constexpr float paper[]={.07f,.095f,.15f,.97f}, stage[]={.24f,.35f,.46f,1};
+        constexpr float teal[]={.065f,.48f,.43f,1};
+        auto &look=menu.draft;
+        const bool bot=menu.botSlot>=0;
+        const std::string title=bot ? "机器人 "+std::to_string(menu.botSlot+1)+"  ·  本机预览" : "我的角色  ·  3D 预览";
+        Fill({0,51,width,516},paper,12);
+        Fill({16,67,373,484},stage,10);
+        Text({16,77,373,30},title,22);
+        menu.previewX=left+22*scale;
+        menu.previewY=top+106*scale;
+        menu.previewSize=360*scale;
+        auto slider=[&](Box b,Menu::Slider id,float value) {
+            if(!paint && (menu.dragging==id || (app.inputFrame.mousePressed[0] && Over(b)))) {
+                menu.dragging=id;
+                value=std::clamp(((app.inputFrame.cursorX-left)/scale-b.x)/b.w,0.f,1.f);
+            }
+            Fill({b.x,b.y+12,b.w,7},dark,3);
+            if(value>0) Fill({b.x,b.y+12,b.w*value,7},gold,3);
+            Fill({b.x+b.w*value-7,b.y+5,14,21},cream,6);
+            return value;
+        };
+        Text({26,478,70,32},"旋转",19);
+        menu.angle=(slider({105,478,249,32},Menu::Rotate,menu.angle/(2*PI)+.5f)-.5f)*2*PI;
+        Text({26,512,350,29},"拖动滑块查看正面与背面",17,cream);
+        const Outfit presets[]={Outfit{},Outfit::Robo(),Outfit::Tee(),app.custom};
+        const char *labels[]={"默认","机器人","原版 Tee","我的搭配"};
+        for(int i=0;i<4;i++)
+            if(Button({410+i*166.f,69,158,37},labels[i],look==presets[i] && (i!=3 || app.custom!=Outfit{}),true,20))
+                look=presets[i];
+        for(int i=0;i<PartCount;i++)
+            if(Button({410+i*95.f,121,88,39},categories[i],!look.tee && menu.part==i,true,18)) {
+                menu.part=i;
+                look.tee=false;
+            }
+        const int which=menu.part;
+        if(look.tee) {
+            Text({410,236,656,46},"选择任意部位开始搭配 Ninslash 角色",23,cream);
+        } else {
+            for(int i=0;i<PartSizes[which];i++)
+                if(Button({410+(i%5)*133.f,175+(i/5)*36.f,126,31},names[which][i],look.part[which]==i,true,18))
+                    look.part[which]=i;
+            auto &rgb=look.rgb[which];
+            constexpr uint32_t palette[]={0x252235,0xf4f0e8,0xf4bf96,0xe85656,0xf39b42,0xfadc61,0x91cf66,0x33e6bd,0x55bbed,0x4464d4,0x995ed4,0xf081b3};
+            auto swatch=[&](Box b,uint32_t value) {
+                const float rgba[]={float(value>>16)/255,float(value>>8&255)/255,float(value&255)/255,1};
+                Fill(b,rgba,5);
+            };
+            Text({410,328,100,32},"部位颜色",19,cream,0);
+            for(int i=0;i<12;i++) {
+                Box b{526+i*46.f,329,37,30};
+                if(rgb==palette[i] || Over(b)) Fill({b.x-2,b.y-2,41,34},white);
+                swatch(b,palette[i]);
+                if(!paint && app.inputFrame.mousePressed[0] && Over(b)) rgb=palette[i];
+            }
+            const char *channels[]={"红","绿","蓝"};
+            for(int i=0;i<3;i++) {
+                const int shift=16-i*8;
+                float y=370+i*36.f;
+                Text({411,y,43,31},channels[i],19);
+                int c=int(std::lround(255*slider({472,y,418,31},Menu::Slider(Menu::RedChannel+i),float(rgb>>shift&255)/255)));
+                if(!paint) rgb=(rgb&~(255u<<shift))|(uint32_t(c)<<shift);
+                Text({900,y,57,31},std::to_string(c),18);
+            }
+            swatch({973,376,95,91},rgb);
+        }
+        if(Button({410,505,157,40},"撤销修改",false,true,20)) look=bot ? app.botOutfits[menu.botSlot] : app.outfit;
+        if(Button({579,505,157,40},"恢复默认",false,true,20)) look=bot ? App::DefaultBot(menu.botSlot) : Outfit{};
+        if(Button({748,505,321,40},app.home ? "应用并返回主页" : "应用并返回游戏",false,true,21,teal)) {
+            if(bot) app.botOutfits[menu.botSlot]=look;
+            else app.ApplyOutfit(look);
+            app.SaveOutfits();
+            app.SetPaused(false);
+        }
+    }
+
     void Settings()
     {
         Panel(67,427,"设置");
+        if(Button({814,68,248,29},"角色换装",false,true,19)) {
+            menu.page=Menu::Wardrobe;
+            menu.botSlot=-1;
+            menu.draft=app.outfit;
+            return;
+        }
         auto slider=[&](Menu::Slider id, float y, std::string_view name, float &value,
                         float minimum,float maximum,float step) {
             Text({34,y,250,42},name,23,white,0);
@@ -298,6 +697,7 @@ class PauseMenu {
             app.sensitivity=base;
             app.volume=1;
             app.showFps=true;
+            app.ApplyOutfit({});
             app.muted=false;
             app.audio.SetMuted(false);
             app.r.SetFov(56);
@@ -342,7 +742,7 @@ class PauseMenu {
         }
         const Proposal type=proposals[menu.category];
         const bool map=type==Proposal::Map;
-        const int count=map ? int(std::size(maps)) : OtherPlayers();
+        const int count=map ? int(std::size(maps))+1 : OtherPlayers();
         const float footer=118+48.f*std::clamp(count,1,pageSize);
         Panel(79,footer-79+67+(count>pageSize ? 45 : 0),map ? "地图" : "玩家");
         const int offset=RosterOffset(count,footer+67);
@@ -367,6 +767,20 @@ class PauseMenu {
                 const bool current=app.arena.id==id;
                 option(int(id),ArenaName(id),current ? "当前地图" :
                        id==ArenaId::DM1 ? "立体竞技场" : "测试平地",!current);
+            }
+            const bool current=app.arena.id==app.randomMap;
+            option(int(app.randomMap),ArenaLabel(app.randomMap),current ? "当前地图" : "随机生成",!current);
+            if(Button({264,footer+78,245,42},menu.editingSeed ? "种子   "+menu.seedDraft+"_" : "输入六位种子")) {
+                menu.editingSeed=true;
+                menu.seedDraft.clear();
+                menu.ClearSelection();
+                return;
+            }
+            if(Button({7,footer+78,245,42},"换一个随机种子")) {
+                app.RollMap();
+                menu.ClearSelection();
+                menu.target=int(app.randomMap);
+                return;
             }
         } else {
             int index=0;
@@ -396,22 +810,36 @@ public:
     PauseMenu(App &game, bool draw)
         : app(game), r(game.r), menu(game.menu), paint(draw),
           scale(std::min({std::max(r.height/1080.f,.76f),r.width/1190.f,r.height/640.f})),
-          left((r.width-width*scale)*.5f), top(53*scale) {}
+          left((r.width-width*scale)*.5f), top(53*scale)
+    {
+        // Keep the cards, hit boxes and 3D viewports on one scale.
+        if(menu.page==Menu::Backpack) {
+            scale=std::min(r.width/1190.f,r.height/680.f);
+            left=(r.width-width*scale)*.5f;
+            top=(r.height-526*scale)*.5f;
+        }
+    }
 
     void Run()
     {
         if(scale<=0) return;
+        if(app.home) top=(r.height-600*scale)*.5f;
         if(!paint && app.inputFrame.mousePressed[0] && !Over(addressBox) && !Over(connectBox))
             menu.address={};
+        if(app.home) { Front(); return; }
         if(paint) r.Rect(0,0,float(r.width),float(r.height),.10f,.06f,.025f,.12f);
         if(Button({(r.width-left)/scale-40,-53,40,39},"X",false,true,25,tab)) {
             app.SetPaused(false);
             return;
         }
-        constexpr const char *tabs[]={"游戏","玩家","服务器信息","发起投票","设置"};
-        for(int i=0;i<5;++i) {
-            float x=i==Menu::Settings ? width-179 : i*183.f;
+        constexpr const char *tabs[]={"游戏","玩家","服务器信息","发起投票","设置","角色换装"};
+        for(int i=0;i<6;++i) {
+            float x=i==Menu::Settings ? width-179 : i==Menu::Wardrobe ? 732.f : i*183.f;
             if(Button({x,0,179,37},tabs[i],menu.page==i,true,26,tab)) {
+                if(i==Menu::Wardrobe && (menu.page!=Menu::Wardrobe || menu.botSlot>=0)) {
+                    menu.botSlot=-1;
+                    menu.draft=app.outfit;
+                }
                 menu.page=Menu::Page(i);
                 menu.ResetList();
                 return;
@@ -423,6 +851,10 @@ public:
         case Menu::Server:   Server(); break;
         case Menu::Vote:     VotePage(); break;
         case Menu::Settings: Settings(); break;
+        case Menu::Wardrobe: Wardrobe(); break;
+        case Menu::Armory: Armory(); break;
+        case Menu::Backpack: Backpack(); break;
+        default: break;
         }
     }
 };
@@ -432,6 +864,13 @@ public:
 void App::SetPaused(bool value)
 {
     if(profile.open && !value) return;
+    if(home && !value) {
+        if(network.Connecting()) DisconnectRoom();
+        menu={};
+        menu.page=Menu::Home;
+        inputFrame={};
+        return;
+    }
     if(paused==value) return;
     paused=value;
     menu.address={};
@@ -448,7 +887,7 @@ void App::SetPaused(bool value)
 void App::UpdatePause()
 {
     auto &field=menu.address;
-    if(menu.page!=Menu::Game || network.Connected() || network.Connecting()) field={};
+    if((menu.page!=Menu::Game && menu.page!=Menu::Online) || network.Connected() || network.Connecting()) field={};
     if(field.focused) {
         const auto &keys=inputFrame.keysPressed;
         if(keys[VK_ESCAPE]) { field={}; return; }
@@ -461,13 +900,54 @@ void App::UpdatePause()
         }
         if(keys[VK_RETURN]) { SubmitAddress(*this); return; }
     }
+    const bool seedPreview=home && menu.page==Menu::Start && Generated(startMap);
+    const bool seedVote=!home && menu.page==Menu::Vote && menu.category==0 && !vote.active;
+    if(inputFrame.mousePressed[0] || !(seedPreview || seedVote)) menu.editingSeed=false;
+    if(seedPreview || seedVote) {
+        if(menu.editingSeed) {
+            if(inputFrame.keysPressed[VK_ESCAPE]) menu.editingSeed=false;
+            else {
+                EditLine(hwnd,inputFrame,menu.seedDraft);
+                std::erase_if(menu.seedDraft,[](char c){ return c<'0' || c>'9'; });
+                while(!menu.seedDraft.empty() && menu.seedDraft.front()=='0') menu.seedDraft.erase(0,1);
+                if(menu.seedDraft.size()>=6) {
+                    randomMap=ParseMap(menu.seedDraft.substr(0,6));
+                    if(Generated(startMap)) startMap=randomMap;
+                    if(seedVote) menu.target=int(randomMap);
+                    menu.editingSeed=false;
+                }
+            }
+            return;
+        }
+        if(seedPreview && inputFrame.keysPressed['R']) { RollMap(); return; }
+    }
+    if(home && inputFrame.keysPressed[VK_ESCAPE]) {
+        if(menu.page==Menu::Home) menu.page=Menu::Quit;
+        else SetPaused(false);
+        return;
+    }
+    if(home && (menu.page==Menu::Online || menu.page==Menu::Quit)) {
+        PauseMenu(*this,false).Run();
+        return;
+    }
+    if(inputFrame.keysPressed['I']) {
+        if(menu.page==Menu::Backpack) SetPaused(false);
+        else OpenPack();
+        return;
+    }
+    if(inputFrame.keysPressed[VK_F9]) {
+        if(menu.page==Menu::Armory) SetPaused(false);
+        else { menu.page=Menu::Armory; menu.angle=.24f; }
+        return;
+    }
     if(inputFrame.keysPressed[VK_ESCAPE]) {
         if(!paused) menu={};
         SetPaused(!paused);
         return;
     }
     if(!inputFrame.mouseDown[0] || inputFrame.mousePressed[0]) menu.dragging=Menu::None;
-    if(inputFrame.keysPressed[VK_RETURN]) SetPaused(false);
+    if(home && inputFrame.keysPressed[VK_RETURN]) PauseMenu(*this,false).Run();
+    else if(inputFrame.keysPressed[VK_RETURN]) SetPaused(false);
     else if(vote.active && !vote.choice && menu.page==Menu::Vote &&
             (inputFrame.keysPressed[VK_F3] || inputFrame.keysPressed[VK_F4]))
         CastVote(inputFrame.keysPressed[VK_F3]);

@@ -161,7 +161,7 @@ void NetworkFrames()
         for(int id=1;id<=Room::MaxUsers;++id) {
             auto &s=room.seats[id].game;
             auto &keys=s.inputFrame;
-            keys.keysPressed['1'+id%WeaponCount]=tick==0;
+            keys.keysPressed[WeaponKeys[id%WeaponCount]]=tick==0;
             keys.keysDown['W']=tick%100<50;
             keys.keysPressed[VK_SPACE]=tick%65==id;
             keys.mouseDown[0]=true;

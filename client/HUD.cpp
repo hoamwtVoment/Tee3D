@@ -22,13 +22,22 @@ struct Sight
 };
 
 // Each projectile occupies a different fraction of its 64px sprite cell.
-constexpr Sight sights[WeaponCount] = {
+constexpr Sight sights[] = {
     {"weapon_hammer_cursor",  nullptr,                     0},
     {"weapon_gun_cursor",     "weapon_gun_projectile",     30},
     {"weapon_shotgun_cursor", "weapon_shotgun_projectile", 34},
     {"weapon_grenade_cursor", "weapon_grenade_projectile", 23},
     {"weapon_laser_cursor",   "weapon_laser_projectile",   27},
 };
+
+const Sight &SightFor(int w)
+{
+    if(Melee(w)) return sights[Hammer];
+    if(w==ArcPistol || w==Cryo) return sights[Rifle];
+    if(w==Bazooka || w==Cluster) return sights[Grenade];
+    if(w==Flamer) return sights[Shotgun];
+    return sights[w>=ArcPistol ? Gun : w];
+}
 
 void Icon(Renderer& r, std::string_view name, float cx, float cy,
           float w, float h, const float color[4] = white)
@@ -48,7 +57,9 @@ void Meters(App& app, float scale)
 {
     const int hp = std::clamp(int(std::ceil(app.health)), 0, 10);
     const int ap = std::clamp(int(std::ceil(app.armor)), 0, 10);
-    const Sight& sight = sights[app.weapon];
+    const Sight& sight=SightFor(app.weapon);
+    const int ammo=app.ammo[app.weapon],capacity=MaxAmmo(app.weapon);
+    const int segments=capacity>0 ? (ammo*10+capacity-1)/capacity : 0;
     const float step = std::round(30 * scale);
     const float y = std::round(27 * scale);
     constexpr float empty[] = {1, 1, 1, .83f};
@@ -65,7 +76,7 @@ void Meters(App& app, float scale)
             Icon(app.r, "pickup_armor", x, y + step, 35 * scale, 35 * scale);
         else
             Icon(app.r, "hud_armor_empty", x, y + step, 22 * scale, 26 * scale, empty);
-        if(sight.ammo && i < app.ammo[app.weapon])
+        if(sight.ammo && i < segments)
             Icon(app.r, sight.ammo, x, y + step * 2, sight.ammoSize * scale, sight.ammoSize * scale);
     }
     if(sight.ammo && app.ammo[app.weapon] == 0)
@@ -76,10 +87,35 @@ void Meters(App& app, float scale)
     }
 }
 
-// Use the default skin and a single bold silhouette even at icon scale.
-void Portrait(Renderer& r, float x, float y, float d, const float color[4], bool out, bool spent)
+// Keep the shoes separate so the air-jump indicator stays visible.
+void Portrait(Renderer& r, const Outfit &look, float x, float y, float d, const float color[4], bool out, bool spent)
 {
     constexpr float black[] = {.09f,.08f,.11f,1};
+    if(!look.tee) {
+        const bool robot=look.part[Eyes]>=11 && look.part[Eyes]<=14;
+        std::array<std::array<float,4>,PartCount> tint{};
+        for(int i=0;i<PartCount;i++) {
+            const auto c=Color::Hex(look.rgb[i]);
+            tint[i]={c.r,c.g,c.b,1};
+        }
+        auto shape=[&](float cx,float cy,float w,float h,float radius,const float *fill) {
+            r.RoundRect(x+(cx-w*.5f)*d,y+(cy-h*.5f)*d,w*d,h*d,radius*d,fill);
+        };
+        shape(0,.30f,.68f,.49f,.15f,black);
+        shape(0,.30f,.57f,.41f,.11f,tint[Body].data());
+        shape(0,-.10f,1,.81f,.25f,black);
+        shape(0,-.10f,.90f,.71f,.20f,tint[Head].data());
+        if(robot) shape(0,-.10f,.92f,.30f,.10f,black);
+        if(look.part[Topper]!=1) shape(0,-.38f,.97f,.30f,.15f,tint[Topper].data());
+        if(look.part[Mask]) shape(0,.14f,.84f,.21f,.06f,tint[Mask].data());
+        for(float s : {-1.f,1.f}) {
+            if(look.part[Eyes]!=10) shape(s*.18f,-.08f,.23f,out ? .055f : .20f,.09f,robot ? tint[Eyes].data() : white);
+            if(!robot && !out && look.part[Eyes]!=10) shape(s*.16f,-.08f,.106f,.12f,.05f,tint[Eyes].data());
+            shape(s*.23f,.51f,.41f,.24f,.08f,black);
+            if(!spent) shape(s*.23f,.51f,.32f,.15f,.05f,tint[Feet].data());
+        }
+        return;
+    }
     const float body = d * 1.56f;
     const float feet[] = {color[0] * .85f, color[1] * .79f, color[2] * .56f, 1};
     Icon(r, "tee_body_outline", x, y, body, body);
@@ -96,7 +132,7 @@ void Portrait(Renderer& r, float x, float y, float d, const float color[4], bool
         Icon(r, "tee_feet_fill", x+dx*d, footY, shoe, shoe, spent ? black : feet);
 }
 
-void ScoreBadge(Renderer& r, int kills, float s, bool spent)
+void ScoreBadge(Renderer& r, const Outfit &look, int kills, float s, bool spent)
 {
     constexpr float glass[] = {.045f, .09f, .15f, .6f};
     constexpr float ivory[] = {1,.94f,.8f,1};
@@ -105,7 +141,7 @@ void ScoreBadge(Renderer& r, int kills, float s, bool spent)
     const float x = r.width - w - 17 * s;
     const float y = r.height - 63 * s;
     r.RoundRect(x, y, w, 46 * s, 14 * s, glass);
-    Portrait(r, x + 26 * s, y + 20 * s, 31 * s, sand, false, spent);
+    Portrait(r, look, x + 26 * s, y + 20 * s, 31 * s, sand, false, spent);
     r.Label(x + 51 * s, y + 12 * s, 21 * s, "击杀", ivory, .8f*s);
     r.Label(x + 103 * s, y + 7 * s, 32 * s, score, white, 1.25f * s);
 }
@@ -131,7 +167,7 @@ void Standings(App& app, float s)
         const float size = 24 * s;
         r.Label(x + w - 23 * s - r.MeasureText(text, size), cy - size * .5f, size, text, color);
     };
-    Portrait(r, x + 40 * s, y + 34 * s, 34 * s, sand, false, !app.doubleJump);
+    Portrait(r, app.outfit, x + 40 * s, y + 34 * s, 34 * s, sand, false, !app.doubleJump);
     r.Label(x + 74 * s, y + 22 * s, 24 * s, app.PeerName(app.network.Id()), ink);
     value(y + 36 * s, app.spectator ? "旁观" : std::to_string(app.kills)+" 击杀", ink);
     int visible=0;
@@ -140,7 +176,7 @@ void Standings(App& app, float s)
         const Bot& bot = app.bots[i];
         if(bot.kicked) continue;
         const float cy = y + (93 + 48 * float(visible++)) * s;
-        Portrait(r, x + 40 * s, cy - 1.5f * s, 29 * s, sand, !bot.alive, !bot.doubleJump);
+        Portrait(r, app.BotOutfit(i), x + 40 * s, cy - 1.5f * s, 29 * s, sand, !bot.alive, !bot.doubleJump);
         r.Label(x + 74 * s, cy - 11 * s, 22 * s,
                 bot.peerId ? app.PeerName(bot.peerId) : app.TargetName(int(i)), ink);
         if(bot.spectator) value(cy,"旁观",waiting);
@@ -194,7 +230,23 @@ void App::DrawHUD()
     }
 
     const Bot *watch=spectator && following>=0 && following<int(bots.size()) ? &bots[following] : nullptr;
-    if(!spectator) ScoreBadge(r, kills, s, !doubleJump);
+    if(!spectator && weapon>=ArcPistol) {
+        const std::string label=(module::Valid(weapon) ? module::Name(weapon) :
+            std::string(1,WeaponKeys[weapon])+"   "+WeaponLabels[weapon])+
+            (MaxAmmo(weapon)>0 ? "   "+std::to_string(ammo[weapon])+" / "+std::to_string(MaxAmmo(weapon)) : "");
+        constexpr float plate[]={.045f,.075f,.12f,.79f};
+        const float w=r.MeasureText(label,21*s)+34*s;
+        r.RoundRect(width-w-14*s,height-111*s,w,37*s,9*s,plate);
+        r.Label(width-w+3*s,height-104*s,21*s,label,white,1.1f*s);
+    }
+    if(charge>0 && module::Charged(weapon) && !spectator) {
+        const float fill=std::clamp(charge/module::ChargeTime(weapon),0.f,1.f);
+        constexpr float base[]={.04f,.08f,.12f,.92f},glow[]={.33f,1,.88f,1};
+        r.RoundRect(width*.5f-62*s,height*.5f+42*s,124*s,10*s,5*s,base);
+        r.RoundRect(width*.5f-60*s,height*.5f+44*s,120*s*fill,6*s,3*s,glow);
+    }
+    if(chill>0 && !spectator) r.Label(16*s,112*s,21*s,"冰冻减速",white,1.1f*s);
+    if(!spectator) ScoreBadge(r, outfit, kills, s, !doubleJump);
     else if(!chat.open && !console.open) {
         constexpr float panel[]={.04f,.07f,.12f,.72f},gold[]={1,.84f,.48f,1};
         std::string who="自由旁观  ·  可穿墙";
@@ -217,8 +269,8 @@ void App::DrawHUD()
     if(!spectator && frontView) {
         constexpr auto label="正面视角  ·  F7 返回";
         r.Label((width-r.MeasureText(label,19*s))*.5f,49*s,19*s,label,white,1.2f*s);
-    } else if(!spectator) Icon(r, sights[weapon].cursor, width * .5f, height * .5f, diameter, diameter, tint);
-    else if(watch && watch->alive && followOrbit!=3) Icon(r,sights[watch->weapon].cursor,width*.5f,height*.5f,diameter,diameter,tint);
+    } else if(!spectator) Icon(r, SightFor(weapon).cursor, width * .5f, height * .5f, diameter, diameter, tint);
+    else if(watch && watch->alive && followOrbit!=3) Icon(r,SightFor(watch->weapon).cursor,width*.5f,height*.5f,diameter,diameter,tint);
     else if(!watch && !chat.open) {
         r.RoundRect(width*.5f-4*s,height*.5f-4*s,8*s,8*s,4*s,ink);
         r.RoundRect(width*.5f-2.5f*s,height*.5f-2.5f*s,5*s,5*s,2.5f*s,white);

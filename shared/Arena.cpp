@@ -4,7 +4,27 @@ namespace tee {
 
 const char *ArenaName(ArenaId id)
 {
+    if(Generated(id)) return "Random";
     return id==ArenaId::DM1 ? "DM1" : "Baseplate";
+}
+
+ArenaId ParseMap(std::string_view text)
+{
+    if(text=="dm1") return ArenaId::DM1;
+    if(text=="baseplate") return ArenaId::Baseplate;
+    if(text.size()!=6 || text.front()=='0') return ArenaId(-1);
+    int value=0;
+    for(char c:text) {
+        if(c<'0' || c>'9') return ArenaId(-1);
+        value=value*10+(c-'0');
+    }
+    return ArenaId(value);
+}
+
+std::string ArenaLabel(ArenaId id)
+{
+    if(!Generated(id)) return ArenaName(id);
+    return std::string(Mirrored(id) ? "镜像空岛 #" : "随机空岛 #")+std::to_string(int(id));
 }
 
 namespace {
@@ -21,6 +41,7 @@ void Arena::Load(ArenaId which,std::vector<Bot> &bots,std::vector<Pickup> &picku
     *this=Arena{};
     id=which;
     if(id==ArenaId::Baseplate) return;
+    if(Generated(id)) { Generate(bots,pickups); return; }
     halfWidth=X(58)-.9f;
     halfDepth=21.f;
     auto ledge=[&](int first,int last,int row,float nearZ,float farZ,float thickness) {
@@ -95,6 +116,21 @@ void Arena::Load(ArenaId which,std::vector<Bot> &bots,std::vector<Pickup> &picku
     item(53,20,3,PickupType::WeaponItem,Shotgun);
     item(4,22,6,PickupType::WeaponItem,Grenade);
     item(54,34,-12,PickupType::WeaponItem,Grenade);
+    item(29,22,5.5f,PickupType::WeaponItem,ArcPistol);
+    item(34,22,5.5f,PickupType::WeaponItem,Sword);
+    item(40,22,-4,PickupType::WeaponItem,Bazooka);
+    item(26,10,-14,PickupType::WeaponItem,Cluster);
+    item(41,31,8,PickupType::WeaponItem,Chainsaw);
+    item(17,26,1,PickupType::WeaponItem,Harpoon);
+    item(36,35,-16,PickupType::WeaponItem,Scythe);
+    item(21,31,-16,PickupType::WeaponItem,Bouncer);
+    item(35,42,8,PickupType::WeaponItem,Flamer);
+    item(30,42,-6,PickupType::WeaponItem,SpikedBat);
+    item(14,14,-12,PickupType::WeaponItem,Cryo);
+    item(48,12,-10,PickupType::WeaponItem,SawLauncher);
+    item(12,37,-5,PickupType::WeaponItem,Shuriken);
+    item(50,38,10,PickupType::WeaponItem,Claw);
+    item(9,30,9,PickupType::WeaponItem,Boomerang);
 }
 
 } // namespace tee

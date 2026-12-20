@@ -44,15 +44,16 @@ std::vector<Vertex> MakeBall(int slices, int stacks)
     return Lathe(profile,slices);
 }
 
-std::vector<Vertex> MakeBlock()
+std::vector<Vertex> MakeBlock(float radius)
 {
     std::vector<Vertex> v;
-    constexpr float steps[] = {-.5f,-.458f,-.37f,.37f,.458f,.5f};
-    auto at = [](V3 p) -> Vertex {
-        auto inner = [](float a) { return std::clamp(a,-.37f,.37f); };
+    const float flat=.5f-radius;
+    const float steps[] = {-.5f,-flat-radius*.68f,-flat,flat,flat+radius*.68f,.5f};
+    auto at = [=](V3 p) -> Vertex {
+        auto inner = [=](float a) { return std::clamp(a,-flat,flat); };
         const V3 center{inner(p.x),inner(p.y),inner(p.z)};
         const V3 n = Normalize(p-center);
-        return {center+n*.13f,n,{}};
+        return {center+n*radius,n,{}};
     };
     for(V3 normal : {V3{0,0,1}, V3{0,0,-1}, V3{1,0,0}, V3{-1,0,0}, V3{0,1,0}, V3{0,-1,0}}) {
         const V3 axis = std::abs(normal.y)>.5f ? V3{0,0,1} : V3{0,1,0};
@@ -102,7 +103,8 @@ HRESULT Renderer::CreateGeometry()
     if(SUCCEEDED(hr)) hr = CreateMesh(spike,Lathe(dart,12));
     if(SUCCEEDED(hr)) hr = CreateMesh(drum,Lathe(mallet,48));
     if(SUCCEEDED(hr)) hr = CreateMesh(stick,Lathe(bar,28));
-    if(SUCCEEDED(hr)) hr = CreateMesh(block,MakeBlock());
+    if(SUCCEEDED(hr)) hr = CreateMesh(block,MakeBlock(.13f));
+    if(SUCCEEDED(hr)) hr = CreateMesh(head,MakeBlock(.34f));
     if(SUCCEEDED(hr)) hr = CreateHookGeometry();
 
     std::vector<Vertex> corners;

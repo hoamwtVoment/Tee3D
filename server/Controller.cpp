@@ -48,7 +48,7 @@ bool Controls(Room::Seat &seat,const Words &args)
     if((args.count!=8 && args.count!=9) || !args.Read(1,mask) || !args.Read(2,slot) ||
        !args.Read(3,view) || !args.Read(4,emote) || !args.Read(5,yaw) ||
        !args.Read(6,pitch) || !args.Read(7,zoom)) return false;
-    if(!(mask>=0 && mask<=4095 && slot>=0 && slot<=WeaponCount &&
+    if(!(mask>=0 && mask<=4095 && slot>=0 && slot<=AllWeapons &&
          view>=0 && view<=2 && emote>=-1 && emote<16 &&
          yaw>=-3.142f && yaw<=3.142f && pitch>=-1.571f && pitch<=1.571f &&
          zoom>=4.649f && zoom<=11.f)) return false;
@@ -73,8 +73,10 @@ bool Controls(Room::Seat &seat,const Words &args)
     in.mouseDown[1]=(mask&256)!=0;
     in.mousePressed[0]|=(mask&512)!=0;
     in.mousePressed[1]|=(mask&1024)!=0;
-    if(slot>0)
-        for(int i=1;i<=WeaponCount;++i) in.keysPressed['0'+i]=i==slot;
+    if(slot>0) {
+        for(int i=1;i<=WeaponCount;++i) in.keysPressed[WeaponKeys[i-1]]=i==slot;
+        if(slot>WeaponCount && s.modular) s.Select(slot-1);
+    }
     if(emote>=0 && !s.spectator && s.respawn<=0) {
         seat.emote=emote;
         seat.emoteLeft=2.15f;
@@ -190,7 +192,7 @@ void Controller::Remove(int id,bool expelled)
     players[id].expelled=expelled;
     if(players[id].announced || expelled)
         Announce(Label(id)+(expelled ? " 被踢出了房间" : " 退出了游戏"));
-    for(auto &p:players) p.nextRoster=0;
+    for(auto &p:players) p.nextRoster=p.nextSkins=0;
     room.Leave(id);
     if(ballot && (ballot->votes[id]!=2 || ballot->target==-id)) Resolve(VoteOutcome::Cancelled);
 }
@@ -228,7 +230,7 @@ void Controller::Propose(int id,int kind,int target)
     if(kind<0 || kind>int(Proposal::Spectate)) return;
     const auto type=Proposal(kind);
     if(type==Proposal::Map) {
-        if((target!=0 && target!=1) || target==int(room.map)) return;
+        if(!ValidMap(target) || target==int(room.map)) return;
     } else if(target<0) {
         if(target < -Room::MaxUsers || -target==id || Kicked(-target) ||
            (type==Proposal::Spectate && room.seats[-target].game.spectator)) return;
@@ -249,7 +251,7 @@ void Controller::Propose(int id,int kind,int target)
     }
     p.nextVote=now+3*Second;
     // Keep the original subject even if a player renames or disconnects.
-    b.subject=VoteSubject(type,type==Proposal::Map ? std::string(ArenaName(ArenaId(target))) :
+    b.subject=VoteSubject(type,type==Proposal::Map ? ArenaLabel(ArenaId(target)) :
                           target<0 ? Label(-target) : "机器人 "+std::to_string(target+1));
     Announce(Label(id)+" 发起投票 · "+b.subject);
 }
@@ -293,6 +295,30 @@ void Controller::Command(int id,std::string_view line)
     const auto cmd=words.token[0],arg=words.token[1];
     const size_t n=words.count-1;
     if(cmd=="i") {
+        if(n==3 && arg=="kit1") {
+            module::Pack pack{};
+            int equip;
+            if(!module::Decode(words.token[2],pack) || !words.Read(3,equip) ||
+               equip<0 || equip>int(pack.size()) || (equip && !pack[equip-1])) return;
+            p.modular=p.arsenal=true;
+            auto &game=room.seats[id].game;
+            game.modular=game.arsenal=true;
+            game.Install(pack);
+            if(equip && !game.spectator && game.respawn<=0) game.Select(pack[equip-1]);
+            return;
+        }
+        if(n==1 && arg=="arsenal1") {
+            p.arsenal=true;
+            return;
+        }
+        if(n==2 && arg=="skin1") {
+            Outfit updated;
+            if(Outfit::Decode(words.token[2],updated) && p.outfit!=updated) {
+                p.outfit=updated;
+                for(auto &user:players) user.nextSkins=0;
+            }
+            return;
+        }
         if(n==1 && arg=="social1") {
             p.social=true;
             return;
@@ -387,8 +413,8 @@ void Controller::Command(int id,std::string_view line)
     } else if(cmd=="force_vote" && n==1 && (arg=="yes" || arg=="no")) {
         if(!ballot) p.Notify("No active vote.");
         Resolve(arg=="yes" ? VoteOutcome::ForcedYes : VoteOutcome::ForcedNo);
-    } else if(cmd=="map" && n==1 && (arg=="dm1" || arg=="baseplate")) {
-        Load(arg=="dm1" ? ArenaId::DM1 : ArenaId::Baseplate,false);
+    } else if(cmd=="map" && n==1 && ValidMap(int(ParseMap(arg)))) {
+        Load(ParseMap(arg),false);
         Broadcast("Map changed.");
     }
 }
@@ -400,6 +426,8 @@ void Controller::Tick()
     for(int id=1;id<=Room::MaxUsers;++id) {
         if(Kicked(id)) continue;
         const auto &p=players[id];
+        room.seats[id].game.arsenal=p.arsenal;
+        room.seats[id].game.modular=p.modular;
         const auto idle=now-p.lastInput;
         if(idle>8*Second) { Remove(id); continue; }
         if(idle>Second/2) {
@@ -431,7 +459,8 @@ std::string Controller::Frame(int id,bool *notice)
     } else header<<"0 0 0 0 0 0 0 ";
     auto &notices=players[id].notices;
     auto &viewer=players[id];
-    if(notice) *notice=!notices.empty() || (!viewer.name.empty() && now>=viewer.nextRoster);
+    const bool skins=viewer.outfit && now>=viewer.nextSkins;
+    if(notice) *notice=skins || !notices.empty() || (!viewer.name.empty() && now>=viewer.nextRoster);
     // Only clients that sent a name understand this notice. Full rosters
     // clear reused seats; repeat in case a snapshot was lost on a slow PC.
     if(!notices.empty()) header<<notices.front();
@@ -442,9 +471,28 @@ std::string Controller::Frame(int id,bool *notice)
                 header<<' '<<peer<<':'<<playertext::Encode(players[peer].name);
         }
         viewer.nextRoster=now+4*Second;
+    } else if(skins) {
+        header<<"skins";
+        for(int peer=1;peer<=Room::MaxUsers;++peer)
+            if(!Kicked(peer) && players[peer].outfit)
+                header<<' '<<peer<<':'<<players[peer].outfit->Encode();
+        viewer.nextSkins=now+4*Second;
     }
     header<<'\n';
     auto snapshot=room.Snapshot(id);
+    snapshot.arsenal=viewer.arsenal;
+    snapshot.modular=viewer.modular;
+    if(!viewer.modular) {
+        for(auto &b:snapshot.bots) if(module::Valid(b.weapon)) b.weapon=Melee(b.weapon) ? Hammer : Gun;
+        for(auto &p:snapshot.shots) if(module::Valid(p.weapon)) p.weapon=Gun;
+    }
+    if(!viewer.arsenal) {
+        std::erase_if(snapshot.pickups,[](const Pickup &p){return p.weapon>=ArcPistol;});
+        for(auto &b:snapshot.bots) if(b.weapon>=ArcPistol) b.weapon=Melee(b.weapon) ? Hammer : Gun;
+        for(auto &p:snapshot.shots) if(p.weapon>=ArcPistol) p.weapon=p.explosive ? Grenade : Gun;
+        for(auto &event:snapshot.sounds) if(event.cue>=Cue::ArcFire) event.cue=Cue::Pop;
+        if(snapshot.weapon>=ArcPistol) snapshot.weapon=Gun;
+    }
     wire::Writer frame{header.str()};
     try {
         wire::Transfer(frame,snapshot);

@@ -27,7 +27,7 @@ constexpr Command Commands[]={
     {"give","give all","RCON: fill health, armor and ammo."},
     {"help","help [command]","List commands or explain one command."},
     {"kick","kick <id>","RCON: remove a player (1-8) or bot (101-104). See status."},
-    {"map","map dm1|baseplate","RCON: load the selected map."},
+    {"map","map dm1|baseplate|<seed>","RCON: load the selected map."},
     {"mute","mute [0|1]","Toggle sound or set the mute switch."},
     {"mute_chat","mute_chat <id> [seconds]","RCON: mute a player's chat for 1-3600 seconds (default 60)."},
     {"rcon_auth","rcon_auth <password>","Authenticate as administrator. Password is hidden."},
@@ -41,7 +41,7 @@ constexpr Command Commands[]={
     {"tune_reset","tune_reset","RCON: restore all default rules."},
     {"unmute_chat","unmute_chat <id>","RCON: lift a player's chat mute."},
     {"volume","volume 0..100","Set sound volume in percent."},
-    {"weapon","weapon 1..5","1 Hammer, 2 Gun, 3 Shotgun, 4 Grenade, 5 Laser."},
+    {"weapon","weapon 1..20","Select an owned weapon by its inventory number. F9 opens the arsenal."},
     {"zoom","zoom 4.65..11","Set third-person distance. Default: 6.75."}
 };
 
@@ -249,9 +249,9 @@ void Console::Execute(App &app,std::string_view text)
     if(command->usage==name && !arg.empty()) { usage(); return; }
     if(name=="help") {
         if(arg.empty()) {
-            Write("Room       connect [IPv4[:port]]    disconnect    status    weapon 1..5");
+            Write("Room       connect [IPv4[:port]]    disconnect    status    weapon 1..20");
             Write("Admin      rcon_auth <password>    rcon_logout");
-            Write("RCON       give all    kick <id>    force_vote yes|no    respawn    reset    map dm1|baseplate");
+            Write("RCON       give all    kick <id>    force_vote yes|no    respawn    reset    map dm1|baseplate|<seed>");
             Write("Chat        mute_chat <id> [seconds]    unmute_chat <id>");
             Write("Physics   tune <name> [value]    tune_dump    tune_reset");
             Write("View         zoom 4.65..11    sensitivity 0.1..5    fps 0|1");
@@ -274,7 +274,7 @@ void Console::Execute(App &app,std::string_view text)
     } else if(name=="echo") {
         Write(std::string(arg));
     } else if(name=="status") {
-        Write(std::string("Map  ")+ArenaName(app.arena.id)+(app.spectator?"    Spectator":""));
+        Write(std::string("Map  ")+ArenaLabel(app.arena.id)+(app.spectator?"    Spectator":""));
         std::string players=app.network.Id() ? "You #"+std::to_string(app.network.Id()) : "You (local)";
         for(size_t i=0;i<app.bots.size();++i) {
             const auto &bot=app.bots[i];
@@ -327,7 +327,7 @@ void Console::Execute(App &app,std::string_view text)
         app.AdminCommand(name,arg);
     } else if(name=="map" || name=="give" || name=="force_vote") {
         const auto value=Lower(arg);
-        if((name=="map" && value!="dm1" && value!="baseplate") ||
+        if((name=="map" && !ValidMap(int(ParseMap(value)))) ||
            (name=="give" && value!="all") ||
            (name=="force_vote" && value!="yes" && value!="no")) { usage(); return; }
         app.AdminCommand(name,value);

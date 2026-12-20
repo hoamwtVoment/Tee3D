@@ -44,10 +44,38 @@ int main()
     a.inputFrame.keysPressed[VK_RETURN]=true;
     a.UpdateInput(.01f);
     CHECK(!a.profile.open && !a.paused && a.profile.name=="我的 昵称");
+    Outfit mixed=Outfit::Robo();
+    mixed.rgb[Head]=0x123456;
+    mixed.part[Mask]=4;
+    a.ApplyOutfit(mixed);
+    a.botOutfits[1]=Outfit::Tee();
+    a.SaveOutfits();
+    a.r.width=1920;
+    a.r.height=1080;
+    a.inputFrame.keysPressed['I']=true;
+    a.UpdateInput(.01f);
+    CHECK(a.paused && a.menu.page==Menu::Backpack);
+    auto click=[&](int x,int y) {
+        a.inputFrame={};
+        a.inputFrame.mousePressed[0]=true;
+        a.inputFrame.cursorX=x;
+        a.inputFrame.cursorY=y;
+        a.UpdateInput(.01f);
+    };
+    click(1032,526); // arc
+    click(1550,658); // capacitor
+    click(1490,951);
+    CHECK(!a.paused && a.weapon==module::Recipe(2,5));
+    a.EditPack(1,module::Recipe(7,1),false);
+    a.EditPack(0,module::Recipe(7,1),false);
+    CHECK(a.blueprints[1]==a.weapon && a.blueprints[0]==module::Recipe(7,1));
     App b;
     b.InitWorld();
     b.LoadSettings();
     CHECK(!b.profile.open && !b.paused && b.profile.name=="我的 昵称");
+    CHECK(b.pack==a.blueprints && b.Owns(a.weapon));
+    CHECK(b.outfit==mixed && b.custom==mixed);
+    CHECK(b.BotOutfit(1)==Outfit::Tee() && b.BotOutfit(0)==Outfit::Robo());
     b.SetPaused(true);
     b.profile.Edit();
     b.inputFrame.text="另一个名字";
@@ -58,7 +86,9 @@ int main()
     CHECK(b.PeerName(1)=="远方" && b.PeerName(2)=="Player B");
     b.ReceiveNames("2:"+Encode("新玩家"));
     CHECK(b.PeerName(1)=="玩家 #1" && b.PeerName(2)=="新玩家");
+    fs::remove(root/"Tee3D/backpack.txt");
     fs::remove(root/"Tee3D/settings.txt");
+    fs::remove(root/"Tee3D/outfits.txt");
     fs::remove(root/"Tee3D");
     fs::remove(root/"settings.cfg");
     fs::remove(cfg);

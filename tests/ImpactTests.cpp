@@ -17,6 +17,106 @@ Bot Target(V3 pos)
     return b;
 }
 
+void ModularWeapons()
+{
+    for(int w=FirstModule;w<AllWeapons;w++) {
+        CHECK(module::Recipe(module::Frame(w),module::Tip(w))==w);
+        Simulation s;
+        s.InitWorld();
+        s.Install({w});
+        s.Select(w);
+        CHECK(s.weapon==w && s.ammo[w]==MaxAmmo(w));
+        if(Melee(w)) {
+            s.bots[0].pos={0,0,-1.9f};
+            s.pitch=0;
+            s.SyncCamera();
+        }
+        s.inputFrame.mousePressed[0]=true;
+        if(module::Charged(w)) {
+            s.inputFrame.mouseDown[0]=true;
+            for(int n=0;n<110;n++) s.Step(.01f);
+            CHECK(s.bots[0].health==10 && s.charge>0 && s.ammo[w]==MaxAmmo(w));
+            s.inputFrame={};
+        }
+        s.Step(.01f);
+        s.inputFrame={};
+        for(int n=0;n<55;n++) s.Step(.01f);
+        CHECK(s.bots.front().health<10);
+        CHECK(s.ammo[w]==(Melee(w) ? -1 : MaxAmmo(w)-1));
+        s.Install({});
+        CHECK(s.weapon==Hammer && !s.Owns(w));
+        s.Install({w});
+        CHECK(s.ammo[w]==(Melee(w) ? -1 : MaxAmmo(w)-1));
+        s.SpawnPlayer();
+        CHECK(s.Owns(w) && s.ammo[w]==MaxAmmo(w));
+    }
+    Simulation s;
+    s.InitWorld();
+    s.bots.push_back(Target({0,0,-13}));
+    const int rail=module::Recipe(0,6);
+    s.Install({rail,FirstModule,FirstSpin});
+    s.Select(Gun);
+    s.inputFrame.wheel=WHEEL_DELTA;
+    s.ReadControls();
+    CHECK(s.weapon==rail);
+    s.ReadControls();
+    CHECK(s.weapon==FirstModule);
+    s.inputFrame.wheel=-WHEEL_DELTA;
+    s.ReadControls();
+    CHECK(s.weapon==rail);
+    s.inputFrame={};
+    s.Select(rail);
+    s.Fire();
+    s.UpdateProjectiles(.25f);
+    CHECK(s.bots[0].health<10 && s.bots.back().health<10);
+}
+
+void NinslashWeapons()
+{
+    Simulation s;
+    auto fire=[&](Weapon w) {
+        s.InitWorld();
+        s.GrantAll();
+        s.Select(w);
+        s.Fire();
+    };
+    fire(ArcPistol);
+    CHECK(s.bots[0].health==8);
+    s.bots.push_back(Target({2,0,-10}));
+    s.fireCooldown=0;
+    s.Fire();
+    CHECK(s.bots.back().health==8.5f);
+    fire(Harpoon);
+    s.UpdateProjectiles(.2f);
+    CHECK(s.bots.front().velocity.z>20 && s.bots.front().velocity.y>0);
+    fire(Cryo);
+    s.UpdateProjectiles(.27f);
+    CHECK(s.bots.front().chill>0 && s.ammo[Cryo]==39);
+    fire(Cluster);
+    s.UpdateProjectiles(.3f);
+    CHECK(s.shots.size()==5 && s.shots.front().weapon==Shuriken);
+    fire(Boomerang);
+    CHECK(s.ammo[Boomerang]==9);
+    s.UpdateProjectiles(1.f);
+    CHECK(s.shots.empty() && s.ammo[Boomerang]==10);
+    for(auto w:{Bouncer,SawLauncher}) {
+        fire(w);
+        s.shots[0].pos={0,.2f,0};
+        s.shots[0].vel={0,-10,0};
+        s.UpdateProjectiles(.05f);
+        CHECK(s.shots.size()==1 && s.shots[0].bounces==1 && s.shots[0].vel.y>0);
+    }
+    for(int w=ArcPistol;w<WeaponCount;w++) {
+        s.InitWorld();
+        s.GrantAll();
+        s.inputFrame.keysPressed[WeaponKeys[w]]=true;
+        s.Step(.01f);
+        CHECK(s.weapon==w);
+        s.Fire();
+        CHECK(s.ammo[w]==(Melee(w) ? -1 : MaxAmmo(w)-1));
+    }
+}
+
 void Laser()
 {
     Simulation s;
@@ -196,6 +296,8 @@ void Gameplay(int fps,bool first)
 
 int main()
 {
+    ModularWeapons();
+    NinslashWeapons();
     Laser();
     Shock();
     Scatter();

@@ -90,13 +90,13 @@ V3 Simulation::CameraUp() const
     return Normalize(Cross(right,aimDir));
 }
 
-Simulation::Contact Simulation::Trace(V3 origin, V3 dir, float limit) const
+Simulation::Contact Simulation::Trace(V3 origin, V3 dir, float limit, int ignore) const
 {
     Contact result{limit};
     result.floor=arena.Cast(origin,dir,result.distance,result.normal);
     for(int i = 0; i < int(bots.size()); ++i)
     {
-        if(!bots[i].alive)
+        if(i==ignore || !bots[i].alive)
             continue;
         const float distance = SphereEntry(origin, dir, bots[i].pos + BodyOffset, BodyRadius);
         if(distance >= 0 && distance <= result.distance)
@@ -299,16 +299,21 @@ void Simulation::ReadControls()
     if(spectator) return;
 
     for(int i = 0; i < WeaponCount; ++i)
-        if(pressed['1' + i])
+        if(pressed[WeaponKeys[i]])
             Select(i);
     const int steps = (zoomWheel ? 0 : notches) + int(inputFrame.mousePressed[2]);
     if(steps) {
-        int next=weapon;
-        for(int i=0;i<std::abs(steps);++i) {
-            do { next=(next+(steps>0 ? 1 : -1)+WeaponCount)%WeaponCount; }
-            while(!Owns(next));
-        }
-        Select(next);
+        // Static hotkeys first, followed by the player's pocket order.
+        std::array<int,WeaponCount+std::tuple_size_v<module::Pack>> order{};
+        int count=0,current=0;
+        auto append=[&](int w) {
+            if(!Owns(w)) return;
+            if(w==weapon) current=count;
+            order[count++]=w;
+        };
+        for(int w=0;w<WeaponCount;w++) append(w);
+        for(int w:pack) if(w) append(w);
+        if(count) Select(order[(current+steps%count+count)%count]);
     }
 }
 

@@ -38,8 +38,20 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     app.UpdateCamera();
     app.r.View({0,1.42f,-4.65f},{0,1.14f,0});
     CAPTURE(shot("front.png",false));
+    app.outfit=Outfit::Robo();
+    CAPTURE(shot("robo.png",false));
+    app.outfit=Outfit::Tee();
+    CAPTURE(shot("tee.png",false));
+    app.outfit={};
     app.r.View({-4.34f,1.69f,-2.55f},{0,1.12f,0});
     CAPTURE(shot("side.png",false));
+    app.r.View({3.5f,1.76f,-3.28f},{.29f,1.04f,0});
+    for(int weapon:{Bazooka,Chainsaw,Sword,Scythe,Harpoon}) {
+        app.Select(weapon);
+        const std::string file="held-"+std::to_string(weapon+1)+".png";
+        CAPTURE(shot(file.c_str(),false));
+    }
+    app.Select(Hammer);
     for(int k=0;k<2;++k) {
         app.Fire();
         for(const char* pose:{"wind","sweep","follow"}) {
@@ -56,6 +68,13 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     app.UpdateInput(1.f/120);
     app.inputFrame = {};
     CAPTURE(shot("first-person.png"));
+    app.Install({module::Recipe(2,5),module::Recipe(7,2)});
+    app.Select(app.pack[0]);
+    app.charge=.78f;
+    CAPTURE(shot("charged-module.png"));
+    app.Select(app.pack[1]);
+    app.attackAge=.06f;
+    CAPTURE(shot("spinning-module.png"));
     for(int item=Gun;item<WeaponCount;++item) {
         app.Select(item);
         const std::string file = "first-" + std::to_string(item+1) + ".png";
@@ -220,6 +239,38 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     CAPTURE(shot("server.png"));
     app.menu.page=Menu::Settings;
     CAPTURE(shot("settings.png"));
+    app.menu.page=Menu::Wardrobe;
+    app.menu.draft=app.BotOutfit(1);
+    app.menu.part=Topper;
+    app.menu.angle=.36f;
+    CAPTURE(shot("wardrobe.png"));
+    app.menu.page=Menu::Backpack;
+    app.blueprints={module::Recipe(2,5),module::Recipe(1,1),module::Recipe(6,3),module::Recipe(7,2)};
+    app.menu.frame=2;
+    app.menu.tip=5;
+    CAPTURE(shot("backpack.png"));
+    CAPTURE(app.r.Resize(1280,720));
+    CAPTURE(shot("backpack-720.png"));
+    app.menu.stock=true;
+    CAPTURE(shot("stock-720.png"));
+    app.menu.stock=false;
+    CAPTURE(app.r.Resize(800,600));
+    CAPTURE(shot("backpack-small.png"));
+    CAPTURE(app.r.Resize(1920,1080));
+    app.menu.frame=7;
+    app.menu.tip=2;
+    app.menu.pocket=3;
+    CAPTURE(shot("spin-kit.png"));
+    app.menu.stock=true;
+    CAPTURE(shot("stock.png"));
+    app.menu.stock=false;
+    app.menu.page=Menu::Armory;
+    for(int weapon:{Chainsaw,Sword,Bazooka}) {
+        app.menu.weapon=weapon;
+        const std::string file="armory-"+std::to_string(weapon+1)+".png";
+        CAPTURE(shot(file.c_str()));
+    }
+    app.menu.page=Menu::Settings;
     app.SetPaused(false);
     CAPTURE(shot("dm1-names.png"));
     app.SetSpectator(true);
@@ -306,6 +357,29 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     app.Fire();
     advance(2);
     CAPTURE(shot("scatter.png"));
+    app.InitWorld(ArenaId::DM1);
+    app.profile.name="Orbit";
+    app.outfit={};
+    app.EnterHome(false);
+    app.homeTime=1;
+    CAPTURE(app.r.Resize(1280,720));
+    CAPTURE(shot("home.png"));
+    app.menu.page=Menu::Start;
+    CAPTURE(shot("start.png"));
+    app.startMap=ArenaId::Baseplate;
+    CAPTURE(shot("training.png"));
+    app.startMap=app.randomMap=ArenaId(314159);
+    CAPTURE(shot("generated.png"));
+    app.startMap=app.randomMap=ArenaId(764159);
+    CAPTURE(shot("mirrored.png"));
+    app.PlayLocal(false);
+    CAPTURE(shot("generated-play.png"));
+    app.EnterHome(true);
+    app.menu.page=Menu::Online;
+    CAPTURE(shot("online.png"));
+    app.EnterHome(true);
+    CAPTURE(app.r.Resize(800,600));
+    CAPTURE(shot("resume.png"));
 #undef CAPTURE
     return S_OK;
 }

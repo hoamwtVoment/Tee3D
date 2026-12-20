@@ -11,7 +11,17 @@ constexpr const char *Names[] = {
     "beam", "bounce", "hook_launch", "hook_player", "hook_plate", "hook_miss",
     "hurt", "frag", "spawn", "pickup", "switch", "no_ammo", "land", "hit_weak",
     "hit_strong", "long_hurt", "armor", "heal", "pickup_lob", "pickup_spread",
-    "weapon_spawn"
+    "weapon_spawn",
+    "ns_wp_electro_fire-01",
+    "ns_wp_bazooka_fire-01",
+    "ns_wp_bouncer_fire-01",
+    "ns_wp_chainsaw_fire",
+    "ns_flamer1",
+    "ns_wp_flump_launch-01",
+    "ns_wp_star_fire-01",
+    "ns_wp_charge1_01",
+    "ns_wp_sword_attack-01",
+    "ns_wp_scythe_fire-01"
 };
 static_assert(std::size(Names)==size_t(Cue::Count));
 constexpr size_t MaxBytes=16*1024*1024;

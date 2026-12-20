@@ -381,9 +381,9 @@ void Renderer::Shutdown()
 {
     ready = false;
     if(ctx) ctx->ClearState();
-    quad = {}; sphere = {}; drum = {}; stick = {}; block = {};
+    quad = {}; head = {}; sphere = {}; drum = {}; stick = {}; block = {};
     puff = {}; spike = {};
-    chainLink = {}; hookTip = {}; landscape = {};
+    chainLink = {}; hookTip = {}; landscape = {}; titleIsland = {};
     font = {}; teeSkin = {}; gameAtlas = {}; emoteAtlas = {};
     uiVertices.clear();
     uiRuns.clear();

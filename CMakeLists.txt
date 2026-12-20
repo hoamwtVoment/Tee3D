@@ -11,6 +11,7 @@ endif()
 
 add_library(tee_simulation STATIC
     shared/Arena.cpp
+    shared/MapGenerator.cpp
     shared/Terrain.cpp
     shared/Tuning.cpp
     shared/Camera.cpp
@@ -50,7 +51,7 @@ endif()
 # Collect non-ASCII UI text without a script runtime or a bundled font.
 # Reconfigure on changes, but only rebuild the atlas code when text changes.
 set(UI_TEXT "")
-foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h)
+foreach(source Pause.cpp Vote.cpp Game.cpp HUD.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Arena.cpp ../shared/Vote.h ../shared/GameTypes.h ../shared/Modules.h)
     set(path "${CMAKE_CURRENT_SOURCE_DIR}/client/${source}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     file(READ "${path}" content)
@@ -109,7 +110,7 @@ if(BUILD_TESTING)
     target_link_libraries(room_live PRIVATE tee_client)
     add_executable(audio_tests tests/AudioTests.cpp)
     target_link_libraries(audio_tests PRIVATE tee_audio tee_simulation)
-    add_test(NAME audio COMMAND audio_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/audio" 100)
+    add_test(NAME audio COMMAND audio_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/audio" 110)
 endif()
 
 add_executable(tee3d WIN32
@@ -119,6 +120,7 @@ add_executable(tee3d WIN32
     client/Scene.cpp
     client/TeeRenderer.cpp
     client/Props.cpp
+    client/Armory.cpp
     client/Mallet.cpp
     client/Effects.cpp
     client/Blast.cpp

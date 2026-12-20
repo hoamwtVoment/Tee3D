@@ -12,10 +12,10 @@ struct Alphabet {
     int count{96};
     constexpr Alphabet() {
         for(int j=0;j<96;++j) chars[j]=wchar_t(32+j);
+        bool seen[65536]{};
         for(wchar_t c:UiCharacters) {
-            int n=96;
-            while(n<count && chars[n]!=c) ++n;
-            if(n==count) chars[count++]=c;
+            if(!seen[c]) chars[count++]=c;
+            seen[c]=true;
         }
     }
 };
@@ -144,6 +144,14 @@ void Renderer::UiQuad(Shader shader, ID3D11ShaderResourceView *texture, float x,
     };
     for(int k : {0,1,2,0,2,3}) uiVertices.push_back(v[k]);
     uiRuns.back().count += 6;
+}
+
+void Renderer::MenuShade()
+{
+    const float w=width*.68f,h=float(height);
+    const auto start=uiVertices.size();
+    UiQuad(Shader::Round,nullptr,0,0,w,h,Color::Hex(0x07172e,.99f),{w*.5f,h*.5f,0},{0,0,1,1});
+    for(int i:{1,2,4}) uiVertices[start+i].color.a=0;
 }
 
 void Renderer::Rect(float x, float y, float w, float h, float r, float g, float b, float a)

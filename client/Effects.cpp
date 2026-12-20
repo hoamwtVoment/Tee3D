@@ -61,6 +61,44 @@ void DrawEffects(Renderer &r, const Simulation &game)
     for(const auto &shot : game.shots) {
         V3 p = shot.pos;
         V3 along = Normalize(shot.vel);
+        if(module::Valid(shot.weapon)) {
+            constexpr uint32_t hues[]={0xffbe57,0xff5532,0x3feaff,0x71ff7a,0xc687ff,0xffcd3d};
+            const auto c=Color::Hex(hues[module::Frame(shot.weapon)%6]);
+            const float d=module::Tip(shot.weapon)==1 ? .095f : .163f;
+            Rod(r,p-along*.45f,p,d,c,.011f,Paint::Flat);
+            r.Mark(Decal::Halo,p,r.cameraRight*.6f,r.cameraUp*.6f,c);
+            continue;
+        }
+        if(shot.weapon>=ArcPistol) {
+            const float a=shot.life*21;
+            const V3 u=r.cameraRight*std::cos(a)+r.cameraUp*std::sin(a);
+            const V3 v=r.cameraUp*std::cos(a)-r.cameraRight*std::sin(a);
+            const bool fire=shot.weapon==Flamer,ice=shot.weapon==Cryo;
+            const Color tint=Color::Hex(ice ? 0x74ebff : shot.weapon==Bouncer ? 0x75ff72 :
+                                        shot.weapon==Cluster ? 0xc692ff : 0xff9139);
+            if(shot.weapon==Shuriken || shot.weapon==Boomerang) {
+                DrawWeaponModel(r,shot.weapon,p,u,v,shot.weapon==Shuriken ? .45f : .68f);
+            } else if(shot.weapon==SawLauncher) {
+                for(int i=0;i<5;i++) {
+                    const V3 spoke=(u*std::cos(i*PI/5)+v*std::sin(i*PI/5))*.34f;
+                    Rod(r,p-spoke,p+spoke,.099f,Color::Hex(0xeaeef4),.015f);
+                }
+                Rod(r,p-r.cameraForward*.05f,p+r.cameraForward*.05f,.47f,Color::Hex(0xa5aab6),.02f);
+            } else if(shot.weapon==Harpoon) {
+                Rod(r,p-along*.9f,p,.084f,Color::Hex(0xe1e9ea),.01f);
+                for(float sign:{-1.f,1.f})
+                    Rod(r,p,p-along*.26f+r.cameraUp*(sign*.11f),.067f,Color::Hex(0xc93121),.01f);
+            } else if(fire || ice) {
+                const float d=.22f+shot.life*(fire ? 2.f : .97f);
+                Oval(r,p,{d,d,d},tint,0,fire ? Paint::Fireball : Paint::Flat);
+                r.Mark(Decal::Halo,p,u*(d*2.3f),v*(d*2.3f),tint);
+            } else {
+                if(shot.explosive) Rod(r,p-along*.53f,p,.231f,Color::Hex(0x414255),.02f);
+                Oval(r,p,{.25f,.25f,.25f},tint,0,Paint::Flat);
+                r.Mark(Decal::Halo,p-along*.39f,u,v,tint);
+            }
+            continue;
+        }
         if(shot.explosive) {
             const float a = shot.life*9.f;
             V3 u = r.cameraRight*std::cos(a)+r.cameraUp*std::sin(a);

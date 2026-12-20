@@ -5,7 +5,7 @@ namespace {
 std::string LocalSubject(const App &app)
 {
     const auto &v=app.vote;
-    return VoteSubject(v.type,v.type==Proposal::Map ? std::string(ArenaName(ArenaId(v.target))) :
+    return VoteSubject(v.type,v.type==Proposal::Map ? ArenaLabel(ArenaId(v.target)) :
                        app.TargetName(v.target));
 }
 }
@@ -45,6 +45,7 @@ void App::ChangeMap(ArenaId id)
     const float sens=sensitivity,zoom=cameraDistance;
     const auto roster=std::move(bots);
     InitWorld(id);
+    Install(blueprints);
     rules=previousRules;
     for(size_t i=0;i<std::min(bots.size(),roster.size());++i) {
         bots[i].kicked=roster[i].kicked;
@@ -65,7 +66,7 @@ void App::StartVote(Proposal type,int target)
 {
     if(vote.active) return;
     if(type==Proposal::Map) {
-        if((target!=int(ArenaId::Baseplate) && target!=int(ArenaId::DM1)) ||
+        if(!ValidMap(target) ||
            target==int(arena.id)) return;
     } else {
         if(target<0 || target>=int(bots.size()) || bots[target].kicked ||
@@ -104,7 +105,7 @@ void App::ResolveLocalVote(VoteOutcome result)
         if(result!=VoteOutcome::Cancelled) SetMessage(result==VoteOutcome::Timeout ? "投票超时" : "投票未通过");
     } else if(type==Proposal::Map) {
         ChangeMap(ArenaId(target));
-        SetMessage(std::string("已切换到 ")+ArenaName(arena.id));
+        SetMessage(std::string("已切换到 ")+ArenaLabel(arena.id));
     } else MoveBotOut(target,type==Proposal::Kick);
 }
 

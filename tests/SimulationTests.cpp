@@ -506,7 +506,7 @@ void CloseRangeAndPickups()
         s.InitWorld();
         s.GrantAll();
         s.Select(w);
-        if(w == Hammer)
+        if(Melee(w) || w==Flamer || w==Cryo)
         {
             s.inputFrame.mouseDown[1] = true;
             for(int i = 0; i < 96; ++i)
@@ -532,7 +532,7 @@ void CloseRangeAndPickups()
         s.Step(Tick);
         CHECK(!p.visible && p.timer > 0);
         if(p.type == PickupType::WeaponItem)
-            CHECK(s.weapon == p.weapon && s.ammo[s.weapon] == 10);
+            CHECK(s.weapon == p.weapon && s.ammo[s.weapon] == MaxAmmo(s.weapon));
         if(p.type == PickupType::ArmorItem)
             CHECK(s.armor > 0);
         if(p.type == PickupType::HealthItem)

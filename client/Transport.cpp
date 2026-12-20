@@ -310,7 +310,7 @@ bool Transport::StartRealtime(int seat)
     stream->live=std::make_unique<RealtimeClient>();
     stream->live->seat=seat;
     stream->live->address=stream->address;
-    return Send("i social1") && Send("i delta1") && Send("i udp1");
+    return Send("i arsenal1") && Send("i social1") && Send("i delta1") && Send("i udp1");
 }
 
 bool Transport::Udp() const

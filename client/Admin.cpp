@@ -67,8 +67,10 @@ void App::AdminCommand(std::string_view command,std::string_view arg)
     } else if(command=="map" || command=="reset") {
         const bool reset=command=="reset";
         if(reset) bots.clear();
-        ChangeMap(reset?arena.id:arg=="dm1"?ArenaId::DM1:ArenaId::Baseplate);
-        console.Notice(std::string("Loaded ")+ArenaName(arena.id));
+        const auto next=reset ? arena.id : ParseMap(arg);
+        if(!ValidMap(int(next))) return;
+        ChangeMap(next);
+        console.Notice(std::string("Loaded ")+ArenaLabel(arena.id));
     } else if(command=="kick") {
         int target=0;
         std::from_chars(arg.data(),arg.data()+arg.size(),target);

@@ -261,7 +261,7 @@ void NetworkClient::Poll(App &app)
         h.imbue(std::locale::classic());
         if(end==packet.npos || end>1024 ||
            !(h>>map>>kind>>v.target>>v.remaining>>v.yes>>v.no>>v.total>>v.choice) ||
-           map<0 || map>1 || kind<0 || kind>2) {
+           !ValidMap(map) || kind<0 || kind>2) {
             failure("服务器数据错误");
             return;
         }
@@ -273,6 +273,8 @@ void NetworkClient::Poll(App &app)
         if(joined) {
             id=number;
             app.SendName();
+            app.SendOutfit();
+            app.SendPack();
             app.chat={};
             app.input.SetGameplayCapture(!app.paused && !app.console.open);
             app.localAdmin=false;
@@ -332,6 +334,15 @@ void NetworkClient::Poll(App &app)
         app.vote=v;
         if(notice.starts_with("system ")) {
             app.chat.System(notice.substr(7));
+        } else if(notice.starts_with("skins ")) {
+            std::array<Outfit,9> updated{};
+            std::istringstream entries(notice.substr(6));
+            std::string entry;
+            while(entries>>entry) {
+                if(entry.size()>2 && entry[0]>='1' && entry[0]<='8' && entry[1]==':')
+                    Outfit::Decode(std::string_view(entry).substr(2),updated[entry[0]-'0']);
+            }
+            app.peerOutfits=updated;
         } else if(notice.starts_with("names ")) {
             app.ReceiveNames(std::string_view(notice).substr(6));
         } else if(notice.starts_with("chat ") && notice.size()>7 && notice[5]>='1' && notice[5]<='8') {
@@ -368,6 +379,7 @@ void App::DisconnectRoom(std::string_view reason)
 {
     network.Disconnect();
     peerNames={};
+    peerOutfits={};
     localAdmin=false;
     pendingSlot=0;
     if(offline) {
@@ -378,6 +390,7 @@ void App::DisconnectRoom(std::string_view reason)
         static_cast<Simulation &>(*this)=std::move(*offline);
         sensitivity=sens;
         offline.reset();
+        Install(blueprints);
         vote={};
         emotes={};
         menu={};

@@ -41,18 +41,51 @@ template<class IO> void Transfer(IO &io,Simulation &s)
     };
     fields(s.time,s.spectator,s.yaw,s.pitch,s.grounded,s.doubleJump,s.health,s.armor,
            s.fireCooldown,s.hurtFlash,s.respawn,s.attackAge,s.hitConfirm,s.stride,
-           s.hammerFromLeft,s.kills,s.weapon);
-    if(s.weapon<0 || s.weapon>=WeaponCount) throw Reader::Invalid{};
+           s.hammerFromLeft,s.kills);
+    // Opted-in snapshots mark the expanded inventory in the weapon word.
+    // The first frame can arrive before the capability command.
+    constexpr int extended=0x100,kit=0x200;
+    int slot=s.weapon;
+    auto limit=[&] { return !s.arsenal ? ArcPistol : s.modular ? AllWeapons : WeaponCount; };
+    if constexpr(std::is_same_v<IO,Writer>) {
+        if(slot<0 || slot>=limit()) throw Reader::Invalid{};
+        if(s.arsenal) slot|=extended;
+        if(s.modular && s.arsenal) slot|=kit;
+    }
+    fields(slot);
+    if constexpr(std::is_same_v<IO,Reader>) {
+        s.arsenal=(slot&extended)!=0;
+        s.modular=(slot&kit)!=0;
+        if(s.modular && !s.arsenal) throw Reader::Invalid{};
+        s.pack={};
+        s.charge=0;
+        s.weapon=slot&~(extended|kit);
+        if(s.weapon<0 || s.weapon>=limit()) throw Reader::Invalid{};
+        s.ammo=Simulation::SpawnAmmo;
+        s.chill=0;
+    }
     vec(s.player); vec(s.velocity); vec(s.arena.spawn); vec(s.spectatorEye);
-    for(auto &n:s.ammo) fields(n);
+    for(int i=0;i<(s.arsenal ? WeaponCount : ArcPistol);i++) fields(s.ammo[i]);
+    if(s.arsenal) fields(s.chill);
+    if(s.arsenal && s.modular) {
+        fields(s.charge);
+        for(auto &id:s.pack) fields(id);
+        if(!module::Check(s.pack)) throw Reader::Invalid{};
+        for(int id:s.pack) if(id) {
+            fields(s.ammo[id]);
+            if(s.ammo[id]<-1 || s.ammo[id]>MaxAmmo(id)) throw Reader::Invalid{};
+        }
+        if(module::Valid(s.weapon) && !s.Owns(s.weapon)) throw Reader::Invalid{};
+    }
     fields(s.hook.stage,s.hook.anchor); vec(s.hook.point);
     list(s.bots,12,[&](Bot &b){
         vec(b.pos); vec(b.velocity);
         fields(b.yaw,b.color,b.weapon,b.health,b.respawn,b.hitFlash,b.spawnFlash,
                b.alive,b.kicked,b.spectator,b.peerId,b.pitch,b.attackAge,b.stride,
                b.hammerFromLeft,b.hooking,b.emote);
-        if(b.weapon<0 || b.weapon>=WeaponCount || b.color<0 || b.color>1) throw Reader::Invalid{};
+        if(b.weapon<0 || b.weapon>=limit() || b.color<0 || b.color>1) throw Reader::Invalid{};
         vec(b.hookPoint);
+        if(s.arsenal) fields(b.chill);
     });
     list(s.pickups,64,[&](Pickup &p){
         fields(p.weapon,p.visible,p.type); vec(p.pos);
@@ -60,7 +93,7 @@ template<class IO> void Transfer(IO &io,Simulation &s)
     });
     list(s.shots,256,[&](Projectile &p){
         fields(p.weapon,p.explosive,p.life); vec(p.pos); vec(p.vel);
-        if(p.weapon<0 || p.weapon>=WeaponCount) throw Reader::Invalid{};
+        if(p.weapon<0 || p.weapon>=limit()) throw Reader::Invalid{};
     });
     list(s.beams,64,[&](Beam &b){ vec(b.a); vec(b.b); fields(b.age,b.reflects); });
     list(s.effects,512,[&](Effect &e){fields(e.kind,e.age,e.team); vec(e.pos);});
