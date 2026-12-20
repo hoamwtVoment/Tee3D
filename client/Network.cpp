@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "PlayerText.h"
 #include "Protocol.h"
+#include "ControlPacket.h"
 #include "Transport.h"
 #include "Tuning.h"
 #include <atomic>
@@ -10,21 +11,6 @@
 #include <thread>
 
 namespace tee {
-namespace {
-struct ControlsState {
-    int down{},edge{},slot{},view{},emote{-1};
-    float yaw{},pitch{},zoom{6.75f};
-    std::string Consume() {
-        std::ostringstream line;
-        line.imbue(std::locale::classic());
-        line<<"i "<<(down|edge)<<' '<<slot<<' '<<view<<' '<<emote<<' '<<yaw<<' '<<pitch<<' '<<zoom;
-        edge=slot=0;
-        emote=-1;
-        return line.str();
-    }
-};
-}
-
 struct NetworkClient::Session {
     explicit Session(const ServerAddress &target) : endpoint(target) {}
     const ServerAddress endpoint;
@@ -36,7 +22,7 @@ struct NetworkClient::Session {
     std::string error;
     std::deque<std::string> frames,commands;
     std::deque<MoveSample> sent;
-    ControlsState input;
+    wire::ControlsState input;
     bool haveInput{},predictionReady{},udp{};
     std::string retrying;
 

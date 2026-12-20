@@ -27,6 +27,14 @@ float FloorBoom(float boom,float angle)
     return std::max(0.f,std::min(boom,std::max(6.75f,boom)*(1-.45f*angle-.19f*angle*angle)));
 }
 
+float Arm(float boom,float angle,float height)
+{
+    const float available=std::max(0.f,height-Clearance);
+    const float close=Smooth((angle-.84f)/.6f);
+    const float floorLimit=std::lerp(available,std::max(.14f,available-.72f),close);
+    return std::min(boom,std::max(floorLimit,FloorBoom(boom,angle)));
+}
+
 float Shoulder(float distance,float angle)
 {
     const float lift=Rise(FloorBoom(distance,angle));
@@ -41,11 +49,21 @@ float OrbitRadius(float distance,bool side)
     return side ? std::max(4.65f,.78f*distance) : distance;
 }
 
-float SideOffset(float radius,float angle)
+// Define the shoulder ray by its intersection with the nearest possible
+// opponent centre, not two independent offsets that can miss that sphere.
+// The intersection sweeps from pole to pole as pitch changes. This is
+// purely camera geometry: it never reads target positions or hit results.
+constexpr float ShoulderYaw=.78f;
+struct Framing { float side,lift; };
+Framing Frame(float radius,float angle,bool side)
 {
-    // A fixed right-shoulder line at a given zoom and pitch. Collapse
-    // smoothly to the body axis when looking at the feet or straight up.
-    return std::min(1.68f,radius*.30f)*std::max(0.f,std::cos(angle));
+    if(!side) return {0,Shoulder(radius,angle)};
+    constexpr float reach=2*Simulation::BodyRadius;
+    const float horizontal=std::max(0.f,std::cos(angle));
+    const float elevation=angle+.55f*horizontal;
+    const float flat=reach*std::max(0.f,std::cos(elevation));
+    return {flat*std::sin(ShoulderYaw),
+            reach*std::sin(elevation)*horizontal-flat*std::cos(ShoulderYaw)*std::sin(angle)};
 }
 
 // Entry distance on a normalized ray. A ray already inside a body hits it
@@ -101,7 +119,7 @@ float Simulation::CameraRise() const
 {
     // At a 56 degree vertical FOV this projects the player center to 70% of
     // the frame. Limit the offset at long zooms to preserve close targeting.
-    return Shoulder(OrbitRadius(cameraDistance,shoulderView),pitch);
+    return Frame(OrbitRadius(cameraDistance,shoulderView),pitch,shoulderView).lift;
 }
 
 void Simulation::ChangeView(bool toFirstPerson, float distance)
@@ -129,26 +147,33 @@ void Simulation::Reframe(int mode,float distance)
     const V3 delta = aimPoint - player - BodyOffset - (firstPerson ? EyeLift : V3{});
     const float flat=std::hypot(delta.x,delta.z);
     const float radius=OrbitRadius(distance,shoulderView);
-    // Do not spin the player when the target is inside the shoulder offset.
-    auto side=[&](float angle) {
-        return shoulderView ? std::min(flat*.6f,SideOffset(radius,angle)) : 0.f;
-    };
+    // Limit yaw when terrain is closer than a touching player. For players
+    // the actual camera offset always fits, including near the poles.
+    const float maxSide=flat*std::sin(ShoulderYaw);
     pitch = std::atan2(delta.y,flat);
     if(!firstPerson) {
+        const float aboveFloor=player.y+BodyOffset.y-arena.SurfaceBelow(player);
         float low=MinPitch, high=MaxPitch;
         for(int j=0;j<22;++j) {
             const float mid=(low+high)*.5f;
-            const float x=side(mid);
+            const auto frame=Frame(radius,mid,shoulderView);
+            const float x=std::min(frame.side,maxSide);
             const float forward=std::sqrt(flat*flat-x*x);
             const float height=delta.y*std::cos(mid)-forward*std::sin(mid);
-            if(height>Shoulder(radius,mid)) low=mid;
+            // SyncCamera lifts the eye at ground contact. Only the part
+            // perpendicular to the optical axis changes the target ray.
+            const float eyeHeight=aboveFloor+frame.lift*std::cos(mid)-Arm(radius,mid,aboveFloor)*std::sin(mid);
+            const float lift=shoulderView ? frame.lift :
+                frame.lift+std::max(0.f,Clearance-eyeHeight)*std::cos(mid);
+            if(height>lift) low=mid;
             else high=mid;
         }
         pitch=(low+high)*.5f;
     }
     if((wasSide || shoulderView) && flat>.001f) {
-        const float heading=std::atan2(delta.x,-delta.z)-std::asin(side(pitch)/flat);
-        yaw=std::remainder(yaw+std::clamp(std::remainder(heading-yaw,2*PI),-.65f,.65f),2*PI);
+        const float x=std::min(Frame(radius,pitch,shoulderView).side,maxSide);
+        const float heading=std::atan2(delta.x,-delta.z)-std::asin(x/flat);
+        yaw=std::remainder(yaw+std::clamp(std::remainder(heading-yaw,2*PI),-ShoulderYaw,ShoulderYaw),2*PI);
     }
     SyncCamera();
 }
@@ -166,8 +191,8 @@ void Simulation::SyncCamera()
     const V3 up = Cross(Right(), aimDir);
     const float orbit=OrbitRadius(cameraDistance,shoulderView);
     const float boom=firstPerson ? 0.f : orbit;
-    const float side=shoulderView ? SideOffset(orbit,pitch) : 0;
-    const V3 offset=firstPerson ? EyeLift : up*CameraRise()+Right()*side;
+    const auto frame=Frame(orbit,pitch,shoulderView);
+    const V3 offset=firstPerson ? EyeLift : up*frame.lift+Right()*frame.side;
     V3 normal{};
     V3 pivot=center+offset;
     float pivotReach=Len(offset);
@@ -180,10 +205,11 @@ void Simulation::SyncCamera()
     float floor=0;
     if(!firstPerson) {
         floor=arena.SurfaceBelow(player);
-        const float available=std::max(0.f,center.y-floor-Clearance);
-        const float close=Smooth((pitch-.84f)/.6f);
-        const float floorLimit=std::lerp(available,std::max(.14f,available-.72f),close);
-        arm=std::min(boom,std::max(floorLimit,FloorBoom(boom,pitch)));
+        arm=Arm(boom,pitch,center.y-floor);
+        // In shoulder view an upward translation would also change the
+        // bearing to a close target. Slide along the optical axis instead.
+        if(shoulderView && aimDir.y>0)
+            arm=std::min(arm,std::max(0.f,pivot.y-floor-Clearance)/aimDir.y);
     }
     camEye=pivot-aimDir*arm;
     if(!firstPerson) {
