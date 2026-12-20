@@ -71,3 +71,10 @@
 **Ninslash** 拟作为可选模式。[PR #2](https://github.com/hoamwtVoment/Tee3D/pull/2) 中的菜单和武器目前不包含在主线构建中。
 
 感谢 Teeworlds 和 [DDNet](https://ddnet.org/) 社区。游戏素材的来源和署名见[贴图说明](resources/README.md)与[音效说明](resources/audio/README.md)。
+
+<details>
+<summary>这是为什么？。</summary>
+
+<a href="media/but-why.png"><img src="media/but-why.png" width="480" alt="QQ群里的复读现场：这是为什么？。"></a>
+
+</details>

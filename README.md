@@ -69,3 +69,10 @@
 **Ninslash** is proposed as an optional mode. The [PR #2](https://github.com/hoamwtVoment/Tee3D/pull/2) menu and weapons aren't in the main build.
 
 Thanks to the Teeworlds and [DDNet](https://ddnet.org/) communities. See the [sprite sources and credits](resources/README.md) and [sound credits](resources/audio/README.md).
+
+<details>
+<summary>But why?.</summary>
+
+<a href="media/but-why.png"><img src="media/but-why.png" width="480" alt="The QQ group keeps asking the same question: But why?."></a>
+
+</details>
