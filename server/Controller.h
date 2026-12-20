@@ -29,7 +29,7 @@ private:
         bool occupied{},kicked{},admin{};
         bool social{},announced{},expelled{};
         TickNumber joinedAt{},mutedUntil{};
-        TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{};
+        TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{},nextChatHint{};
         unsigned commands{};
         uint32_t received{},simulated{};
         std::optional<wire::SnapshotDelta> delta;

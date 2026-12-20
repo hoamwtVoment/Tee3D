@@ -24,7 +24,7 @@ public:
     std::string_view RoomTitle() const { return roomTitle; }
     bool Connect(std::string_view target);
     void Disconnect();
-    void Command(std::string line);
+    bool Command(std::string line);
     void Controls(App &app,bool blocked,int emote=-1);
     void Poll(App &app);
     void Predict(App &app,float dt);

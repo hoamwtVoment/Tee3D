@@ -246,6 +246,23 @@ void Social()
     CHECK(Read(c,1).notice=="names 1:41");
 }
 
+void ChatFeedback()
+{
+    Controller c(Verify);
+    CHECK(c.Join()==1 && c.Join()==2);
+    c.Command(1,"i social1");
+    c.Command(1,"chat 41");
+    for(int id:{1,2}) CHECK(Read(c,id).notice=="chat 1 41");
+    c.Command(1,"chat 42");
+    c.Command(1,"chat 43");
+    CHECK(Read(c,1).notice=="system 消息未发送：发言太快，请稍后再试");
+    CHECK(Read(c,1).notice.empty() && Read(c,2).notice.empty());
+    Advance(c,51);
+    c.Command(1,"chat ff");
+    CHECK(Read(c,1).notice=="system 消息未发送：内容无效或过长");
+    CHECK(Read(c,2).notice.empty());
+}
+
 void ConfigAndLog()
 {
     RoomConfig cfg;
@@ -515,6 +532,7 @@ int main()
     Ballots();
     ChatBroadcast();
     Social();
+    ChatFeedback();
     ConfigAndLog();
     SpectatorChat();
     VoteChat();

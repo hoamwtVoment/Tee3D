@@ -162,8 +162,15 @@ void Chat::Update(App &app,float dt)
     if(keys[VK_RETURN]) {
         if(draft.find_first_not_of(' ')!=std::string::npos) {
             auto hex=playertext::Encode(draft);
-            if(app.network.Connected()) app.network.Command("chat "+hex);
-            else Receive(0,hex,app.profile.name);
+            if(app.network.Connected()) {
+                if(!app.network.Command("chat "+hex)) {
+                    System("消息未发送：发送队列已满，请稍后重试");
+                    return;
+                }
+            } else if(app.network.Connecting()) {
+                System("正在连接，进入房间后再发送消息");
+                return;
+            } else Receive(0,hex,app.profile.name);
         }
         draft.clear();
         open=false;

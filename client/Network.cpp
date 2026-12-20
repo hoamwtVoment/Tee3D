@@ -184,11 +184,13 @@ void NetworkClient::Disconnect()
     status.clear();
 }
 
-void NetworkClient::Command(std::string line)
+bool NetworkClient::Command(std::string line)
 {
-    if(!Connected() || line.size()>512) return;
+    if(!Connected() || line.size()>512) return false;
     std::scoped_lock guard(link->mutex);
-    if(link->commands.size()<24) link->commands.push_back(std::move(line));
+    if(link->commands.size()>=24) return false;
+    link->commands.push_back(std::move(line));
+    return true;
 }
 
 void NetworkClient::Controls(App &app,bool blocked,int emote)

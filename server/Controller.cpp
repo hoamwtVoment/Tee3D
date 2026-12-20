@@ -339,7 +339,15 @@ void Controller::Command(int id,std::string_view line)
         else AnnounceJoin(id);
         for(auto &user:players) user.nextRoster=0;
     } else if(cmd=="chat") {
-        if(n!=1 || now<p.nextChat || playertext::Decode(arg,playertext::MaxChat).empty()) return;
+        const bool tooFast=now<p.nextChat;
+        if(n!=1 || tooFast || playertext::Decode(arg,playertext::MaxChat).empty()) {
+            if(p.social && now>=p.nextChatHint) {
+                p.Notify(tooFast ? "system 消息未发送：发言太快，请稍后再试" :
+                                   "system 消息未发送：内容无效或过长");
+                p.nextChatHint=now+Second;
+            }
+            return;
+        }
         p.nextChat=now+7*Second/10;
         if(now<p.mutedUntil) {
             const auto left=(p.mutedUntil-now+Second-1)/Second;
