@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 #include "PlayerText.h"
 #include "TextEntry.h"
 #include "Version.h"
@@ -39,8 +40,8 @@ fs::path Browse(HWND owner)
     dialog.hwndOwner=owner;
     dialog.lpstrFile=file;
     dialog.nMaxFile=DWORD(std::size(file));
-    dialog.lpstrTitle=L"选择 DDNet 或 Teeworlds 配置";
-    dialog.lpstrFilter=L"配置文件 (*.cfg)\0*.cfg\0\0";
+    dialog.lpstrTitle=i18n::IsEnglish() ? L"Select a DDNet or Teeworlds configuration" : L"选择 DDNet 或 Teeworlds 配置";
+    dialog.lpstrFilter=i18n::IsEnglish() ? L"Configuration files (*.cfg)\0*.cfg\0\0" : L"配置文件 (*.cfg)\0*.cfg\0\0";
     dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_DONTADDTORECENT;
     if(!GetOpenFileNameW(&dialog)) return {};
     return fs::path(file);
@@ -135,7 +136,7 @@ void Profile::Panel(App &app,bool draw)
     auto action=[&](float x,float y,float w,std::string_view label,bool primary=false) {
         const bool hover=over(x,y,w,48);
         rect(x,y,w,48,10,primary ? (hover ? focused : accent) : (hover ? hot : button));
-        text(x+w/2,y+12,23,label,primary ? ink : white,.5f);
+        text(x+w/2,y+12,23,i18n::Tr(label),primary ? ink : white,.5f);
         return !draw && app.inputFrame.mousePressed[0] && hover;
     };
 
@@ -144,17 +145,21 @@ void Profile::Panel(App &app,bool draw)
     rect(-3,5,656,426,26,outline);
     rect(0,0,650,424,23,bg);
     text(37,28,19,std::string("TEE 3D   ")+Version,accent);
-    text(36,62,34,first ? "给自己取个名字" : "修改玩家名字",cream);
+    if(first && action(428,12,186,i18n::IsEnglish() ? "简体中文" : "English")) {
+        i18n::English(!i18n::IsEnglish());
+        return;
+    }
+    text(36,62,34,i18n::Tr(first ? "给自己取个名字" : "修改玩家名字"),cream);
     text(612,77,18,std::to_string(playertext::Letters(draft))+" / 16",light,1);
     rect(36,120,578,62,12,accent);
     rect(38,122,574,58,10,field);
     const float width=r.MeasureText(draft,27*s);
     if(draw && selected) r.RoundRect(left+49*s,top+133*s,width+9*s,35*s,4*s,hot);
-    text(53,137,27,draft.empty() ? "输入你的昵称" : draft,draft.empty() ? light : white);
+    text(53,137,27,draft.empty() ? i18n::Tr("输入你的昵称") : std::string_view(draft),draft.empty() ? light : white);
     if(draw && !selected && (GetTickCount64()/540)%2==0)
         r.RoundRect(left+53*s+width,top+137*s,2*s,27*s,s,accent);
     if(!draw && over(36,120,578,62)) selected=false;
-    text(37,207,20,"从已有配置导入昵称",light);
+    text(37,207,20,i18n::Tr("从已有配置导入昵称"),light);
     auto importName=[&](std::string value) {
         if(value.empty()) { hint="没有找到昵称，请选择配置文件或手动输入。"; return; }
         draft=std::move(value);
@@ -167,9 +172,9 @@ void Profile::Panel(App &app,bool draw)
         auto file=Browse(app.hwnd);
         if(!file.empty()) importName(ReadConfig(file));
     }
-    text(37,302,18,hint.empty() ? "只读取玩家名字，不会改动原配置。" : hint,hint.empty() ? light : accent);
+    text(37,302,18,i18n::Tr(hint.empty() ? "只读取玩家名字，不会改动原配置。" : hint),hint.empty() ? light : accent);
     if(!first && action(36,347,155,"取消")) { open=false; return; }
-    if(first) text(37,362,18,"之后可以在设置里改名",light);
+    if(first) text(37,362,18,i18n::Tr("之后可以在设置里改名"),light);
     if(action(369,347,245,first ? "确认名字" : "保存名字",true) ||
        (!draw && app.inputFrame.keysPressed[VK_RETURN])) {
         auto clean=playertext::Name(draft);

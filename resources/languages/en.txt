@@ -1,0 +1,208 @@
+# Chinese source and English translation, separated by a tab.
+{0} 秒后重生	Respawn in {0}s
+{0} 人游戏中    {1} 人旁观	Playing: {0}    Spectating: {1}
+{0} 秒	{0}s
+{0}       剩余 {1} 秒	{0}       {1}s left
+赞成 {0}    反对 {1}    共 {2} 人	Yes {0}    No {1}    Total {2}
+更换地图：{0}	Change map: {0}
+踢出玩家：{0}	Kick player: {0}
+移至旁观：{0}	Move to spectators: {0}
+本地游戏	Local play
+继续本地游戏	Resume local game
+服务器列表	Servers
+直接连接	Direct connect
+主菜单	Main menu
+返回主菜单   Esc	Back to menu   Esc
+关于	About
+设置	Settings
+退出游戏	Quit
+确认名字	Confirm name
+保存名字	Save name
+给自己取个名字	Choose a name
+修改玩家名字	Change your name
+输入你的昵称	Your nickname
+从已有配置导入昵称	Import a name from a configuration file
+选择文件	Browse
+没有找到昵称，请选择配置文件或手动输入。	No name found. Choose a file or type one.
+已导入昵称，确认前还可以修改。	Name imported. You can still edit it.
+只读取玩家名字，不会改动原配置。	Only the nickname is read. Your file stays unchanged.
+之后可以在设置里改名	Change it later in Settings
+请先输入有效的名字。	Enter a valid name first.
+游戏	Game
+玩家	Players
+服务器信息	Server info
+发起投票	Call vote
+游戏选项	Game options
+正在旁观	Spectating
+旁观	Spectate
+加入游戏	Join game
+已加入	Playing
+继续游戏	Resume
+服务器地址	Address
+已保存地址 · 点击修改	Saved address - click to edit
+地址过长，请重新输入	Address too long. Try again.
+请输入 IPv4 或 IPv4:端口	Enter IPv4 or IPv4:port
+联机对战	Multiplayer
+联机对战  /  首位玩家连接时自动创建房间	Multiplayer  /  First connection starts the room
+IPv4:端口   ·   默认端口 21451	IPv4:port   /   Default 21451
+断开连接	Disconnect
+取消连接	Cancel
+取消连接并返回	Cancel and return
+连接服务器	Connect
+已连接	Connected
+正在连接	Connecting
+本地游玩	Offline
+创始与开发    hoamwtvoment	Founder and developer    hoamwtvoment
+测试与贡献    100123   /   101024   /   kghlkjo   /   假分身   /   bau   /   ffs	Contributors    100123   /   101024   /   kghlkjo   /   假分身   /   bau   /   ffs
+AI 辅助开发    GPT-6.3 Astra	AI assistance    GPT-6.3 Astra
+作者 QQ     3592165443	Author QQ     3592165443
+QQ 交流群     698247601	QQ group     698247601
+返回	Back
+进入贡献地图	Visit credits island
+进入贡献地图需要断开服务器连接	Disconnect to visit credits island?
+展厅仅供本地参观。取消或按 Esc 保留当前连接。	The gallery runs offline. Cancel or press Esc to stay connected.
+取消	Cancel
+断开并进入	Disconnect and enter
+正在刷新服务器列表…	Refreshing servers...
+列表服务不可用，仍可手动直连	List unavailable. Direct connect still works.
+暂无公开房间	No public rooms
+找到 {0} 个房间	Rooms found: {0}
+手动直连	Direct connect
+刷新	Refresh
+服务器	Server
+房间名称	Room name
+玩法	Mode
+地图	Map
+人数	Players
+延迟	Ping
+已满	Full
+加入	Join
+上一页	Previous
+下一页	Next
+玩家列表	Players
+身份	Role
+状态	Status
+游戏中	Playing
+正在旁观中	Spectating
+自由旁观	Free view
+跟随视角	Follow
+在线玩家  ·  你	Online - you
+在线玩家	Online
+本地玩家	Local player
+机器人	Bot
+本地练习场	Training room
+离线对战	Offline match
+客户端版本	Client version
+游戏模式	Game mode
+当前地图	Current map
+玩家人数	Players
+游戏时间	Game time
+投票规则	Vote rules
+每人一票，投出后不可修改，机器人不参与表决	One final vote per player. Bots cannot vote.
+只有本地玩家可以投票，机器人不参与表决	Only the local player can vote.
+音效音量	Sound volume
+鼠标灵敏度	Mouse sensitivity
+镜头距离  Zoom	Camera distance
+垂直视野  FOV	Vertical FOV
+取消静音	Unmute
+静音	Mute
+隐藏实时数据	Hide stats
+显示实时数据	Show stats
+修改名字	Change name
+恢复默认	Reset defaults
+第三人称	Third person
+第一人称  F5	First person  F5
+过肩视角  F6	Shoulder  F6
+正面视角  F7	Front  F7
+投票进行中	Vote in progress
+已赞成	Voted yes
+已反对	Voted no
+F3  赞成	F3  Yes
+F4  反对	F4  No
+更换地图	Change map
+踢出玩家	Kick player
+移至旁观	Move to spectators
+立体竞技场	3D arena
+测试平地	Training ground
+没有可选玩家	No eligible players
+请选择要更换的地图	Select a map
+请选择一名玩家	Select a player
+贡献浮岛	Credits
+Esc  返回	Esc  Back
+WASD 移动    ·    走近查看贡献    ·    F5 切换视角	WASD move   /   Approach to read   /   F5 view
+创始人 · 开发者	Founder and developer
+发起并开发 Tee3D。	Created and developed Tee3D.
+测试员	Playtester
+参与游戏测试。	Playtested the game.
+参与游戏测试，反馈游戏性能问题。	Playtested and reported performance issues.
+参与游戏测试，反馈视野与音效问题。	Playtested and reported FOV and audio issues.
+AI 辅助开发	AI assistance
+协助项目开发。	Assisted with development.
+社区推广 · 开发者	Community and development
+在 Teeworlds Discord 和 QQ 群推广项目。	Shared Tee3D on the Teeworlds Discord and in QQ groups.
+PR #2：Ninslash 角色、换装、武器、模块背包、3D 开始菜单和种子地图。	PR #2: Ninslash characters, outfits, weapons, modules, 3D menu and seeded maps.
+测试员 · 玩法开发者	Playtester and gameplay developer
+参与游戏测试，加入 DDRace 和锤飞。	Playtested and added DDRace and hammer fly.
+本地	Local
+你	You
+回车发送   Esc 取消   滚轮查看	Enter send   Esc cancel   Scroll history
+回到中心取消	Center to cancel
+松开 Shift 发送	Release Shift to send
+移动鼠标选择	Move mouse to select
+环境	World
+自杀	Suicide
+击杀	Kills
+正面视角  ·  F7 返回	Front view  /  F7 to return
+自由旁观  ·  可穿墙	Free view  /  No collision
+左键选人     左右键切人     WASD 移动     空格上升     Ctrl 下降	Click to follow     Arrows switch     WASD move     Space up     Ctrl down
+左右键切人     F5 / F6 / F7 视角     滚轮调距     右键自由旁观	Arrows switch     F5 / F6 / F7 view     Scroll zoom     Right click to detach
+请瞄准玩家，或按方向键切换	Aim at a player or use the arrow keys
+网络初始化失败	Network initialization failed
+服务器证书不匹配	Server certificate mismatch
+请输入有效的 IPv4 地址，端口范围 1-65535	Enter an IPv4 address and a port from 1 to 65535
+房间已满	Room full
+服务器版本不匹配	Incompatible server version
+服务器拒绝连接	Connection refused
+已连接，但未收到房间信息	Connected, but no room information received
+房间握手失败	Room handshake failed
+连接已断开	Disconnected
+等待服务器快照超时	Server snapshot timed out
+你已被踢出房间	You were kicked from the room
+已离开房间	Left the room
+你已退出房间	You left the room
+服务器数据错误	Invalid server data
+发送操作失败	Could not send input
+连接失败	Connection failed
+无法连接服务器 TCP 端口	Cannot reach the server TCP port
+TCP 连接超时	TCP connection timed out
+TLS 握手失败	TLS handshake failed
+你加入了游戏	You joined the game
+你加入了旁观队伍	You joined the spectators
+你重新加入了游戏	You rejoined the game
+消息未发送：发送队列已满，请稍后重试	Not sent: queue full. Try again soon.
+正在连接，进入房间后再发送消息	Still connecting. Send your message after joining.
+没有安装所选地图	Selected map not installed
+发起投票过于频繁，请稍后再试	Please wait before starting another vote.
+你投了反对票	You voted no.
+你投了赞成票	You voted yes.
+消息未发送：发言太快，请稍后再试	Not sent: sending too quickly. Try again soon.
+消息未发送：内容无效或过长	Not sent: invalid or too long.
+已有投票正在进行	A vote is already running.
+表情	Emotes
+哎呀	Oops
+爱心	Love
+大笑	Laugh
+好	OK
+惊讶	Surprised
+困了	Sleepy
+冒汗	Sweat
+难过	Sad
+生气	Angry
+围观	Watching
+吓你	Boo
+疑问	Question
+音乐	Music
+晕了	Dizzy
+赞	Like
+眨眼	Wink
+注意	Attention

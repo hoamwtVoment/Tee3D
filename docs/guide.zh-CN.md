@@ -56,6 +56,7 @@
 两端使用 UTF-8，一行一个键值，含空格的值用双引号，注释用 `#`。配置文件只读取已知设置，不执行脚本，不要写入口令。
 
 - [client.cfg 示例](../client/client.cfg.example)：先读取旧 `settings.txt` 再应用新设置。退出时保存到 `client.cfg`，旧文件保持不动。支持昵称、Zoom（4.65–11）、FOV（45–105）、灵敏度倍率（0.1–5）、音量（0–1）、静音和性能信息（0/1）。建议退出游戏后再手改。
+- **菜单语言**：首次取名或「设置」页右上角点 **English** 切换英文，点 **简体中文** 切回来。选项保存在 `client.cfg` 的 `language en` 或 `language zh-CN`。缺少翻译时显示中文原文。[en.txt](../resources/languages/en.txt) 每行用一个制表符隔开原文和译文，译文可调整 `{0}`、`{1}` 的位置，但不能增减占位符。
 
 <a id="hosting" name="hosting"></a>
 

@@ -86,7 +86,7 @@ endif()
 # Collect non-ASCII UI text without a script runtime or a bundled font.
 # Reconfigure on changes, but only rebuild the atlas code when text changes.
 set(UI_TEXT "")
-foreach(source Pause.cpp StartMenu.cpp Credits.cpp CreditsRenderer.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp ../shared/Vote.h ../server/Controller.cpp)
+foreach(source Pause.cpp StartMenu.cpp Credits.cpp CreditsRenderer.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp Localization.cpp ../resources/languages/en.txt ../shared/Vote.h ../server/Controller.cpp)
     set(path "${CMAKE_CURRENT_SOURCE_DIR}/client/${source}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     file(READ "${path}" content)
@@ -115,6 +115,7 @@ add_library(tee_client STATIC
     client/Game.cpp
     client/Credits.cpp
     client/StartMenu.cpp
+    client/Localization.cpp
     client/KillFeed.cpp
     client/Input.cpp
     client/Pause.cpp
@@ -149,6 +150,9 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(room_live EXCLUDE_FROM_ALL tests/RoomLive.cpp)
     target_link_libraries(room_live PRIVATE tee_client)
+    add_executable(localization_tests tests/LocalizationTests.cpp)
+    target_link_libraries(localization_tests PRIVATE tee_client)
+    add_test(NAME localization COMMAND localization_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/languages/en.txt")
     add_executable(audio_tests tests/AudioTests.cpp)
     target_link_libraries(audio_tests PRIVATE tee_audio tee_simulation)
     add_test(NAME audio COMMAND audio_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/audio" 100)

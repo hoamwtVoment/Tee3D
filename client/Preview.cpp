@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 #include "Preview.h"
 #include "Benchmark.h"
 #include "Motion.h"
@@ -405,7 +406,8 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const bool hammer=mode==L"--capture-hammer";
     const bool credits=mode==L"--capture-credits";
     const bool start=mode==L"--capture-start";
-    if(!full && !motion && !benchmark && !browser && !hammer && !credits && !start && mode!=L"--capture") {
+    const bool english=mode==L"--capture-english";
+    if(!full && !motion && !benchmark && !browser && !hammer && !credits && !start && !english && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -423,7 +425,29 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     HRESULT result = app.r.Init(app.hwnd,1440,900,warp);
     log << "Init: " << std::hex << result << " " << app.r.error << std::endl;
     if(SUCCEEDED(result)) {
-        if(hammer) result=HammerPreview(app,folder);
+        if(english) {
+            if(!i18n::Load(app.r.resourceRoot/"languages"/"en.txt")) result=E_FAIL;
+            i18n::English(true);
+            app.InitWorld(ArenaId::DM1);
+            app.UpdateCamera();
+            app.start.Open(app);
+            app.profile.Edit();
+            auto save=[&](const char *name) {
+                if(FAILED(result)) return;
+                app.DrawScene();
+                result=app.r.SaveFrame(folder/name);
+            };
+            save("profile.png");
+            app.profile.open=false;
+            app.profile.name="本地游戏";
+            save("start.png");
+            app.start={};
+            app.menu.page=Menu::Settings;
+            save("settings.png");
+            app.menu.page=Menu::About;
+            save("about.png");
+        }
+        else if(hammer) result=HammerPreview(app,folder);
         else if(credits) result=CreditsPreview(app,folder);
         else if(start) {
             app.InitWorld(ArenaId::DM1);

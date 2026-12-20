@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 #include "TextEntry.h"
 #include "Version.h"
 
@@ -9,6 +10,8 @@
 
 namespace tee {
 namespace {
+using i18n::Tr;
+using i18n::Format;
 
 constexpr float white[]  = {1, 1, 1, 1};
 constexpr float ink[]    = {.10f, .065f, .04f, 1};
@@ -25,15 +28,15 @@ constexpr Proposal proposals[] = {Proposal::Map, Proposal::Kick, Proposal::Spect
 
 std::string VoteTitle(Proposal type, int target, const App &app)
 {
-    if(type==Proposal::Map) return VoteSubject(type,ArenaName(ArenaId(target)));
-    const std::string name=target<0 && target==-app.network.Id() ? "你" : app.TargetName(target);
-    return VoteSubject(type,name);
+    if(type==Proposal::Map) return Format("更换地图：{0}",{ArenaName(ArenaId(target))});
+    const auto name=target<0 && target==-app.network.Id() ? std::string(Tr("你")) : app.TargetName(target);
+    return Format(type==Proposal::Kick ? "踢出玩家：{0}" : "移至旁观：{0}",{name});
 }
 
 std::string Tally(const Vote &vote)
 {
-    return "赞成 " + std::to_string(vote.yes) + "    反对 " + std::to_string(vote.no) +
-           "    共 " + std::to_string(vote.total) + " 人";
+    return Format("赞成 {0}    反对 {1}    共 {2} 人",
+                  {std::to_string(vote.yes),std::to_string(vote.no),std::to_string(vote.total)});
 }
 
 struct Box {
@@ -71,12 +74,20 @@ class PauseMenu {
         if(paint) r.RoundRect(left+b.x*scale,top+b.y*scale,b.w*scale,b.h*scale,radius*scale,color);
     }
 
-    void Text(Box b, std::string_view title, float size=23, const float *color=white, float align=.5f)
+    // Data from the player or a room is never a translation key.
+    void RawText(Box b, std::string_view title, float size=23, const float *color=white, float align=.5f)
     {
         if(!paint) return;
+        const float length=r.MeasureText(title,size*scale);
+        if(length>(b.w-8)*scale) size*=(b.w-8)*scale/length;
         const float x=left+b.x*scale+(b.w*scale-r.MeasureText(title,size*scale))*align;
         r.Label(std::round(x), std::round(top+(b.y+(b.h-size)*.5f)*scale),
                 size*scale,title,color,color==ink ? 0.f : 1.3f*scale);
+    }
+
+    void Text(Box b, std::string_view key, float size=23, const float *color=white, float align=.5f)
+    {
+        RawText(b,Tr(key),size,color,align);
     }
 
     bool Button(Box b, std::string_view title, bool selected=false, bool enabled=true,
@@ -112,12 +123,12 @@ class PauseMenu {
         Fill({197,198,608,38},field.selected ? cream : panel,5);
         // Keep non-loopback addresses out of screenshots unless explicitly editing.
         std::string_view label=field.focused ? field.draft : saved;
-        if(!field.focused && !label.starts_with("127.")) label="已保存地址 · 点击修改";
+        if(!field.focused && !label.starts_with("127.")) label=Tr("已保存地址 · 点击修改");
         const float length=r.MeasureText(label,23*scale);
         const bool overflow=length>578*scale;
-        if(overflow) label="地址过长，请重新输入";
-        if(label.empty()) label="请输入 IPv4 或 IPv4:端口";
-        Text({211,196,585,42},label,23,field.selected ? ink : white,0);
+        if(overflow) label=Tr("地址过长，请重新输入");
+        if(label.empty()) label=Tr("请输入 IPv4 或 IPv4:端口");
+        RawText({211,196,585,42},label,23,field.selected ? ink : white,0);
         if(field.focused && !field.selected && !overflow && (GetTickCount64()/500)%2==0)
             Fill({211+length/scale,205,2,24},gold,1);
     }
@@ -148,14 +159,15 @@ class PauseMenu {
         constexpr float green[]={.55f,.92f,.43f,1};
         if(online || pending) {
             Fill({28,209,15,15},online ? green : gold,8);
-            Text({57,196,755,42},app.network.RoomTitle(),26,gold,0);
+            RawText({57,196,755,42},app.network.RoomTitle(),26,gold,0);
         } else {
             AddressField();
             Text({695,241,387,31},"IPv4:端口   ·   默认端口 21451",19,muted,1);
         }
         auto status=app.network.Status();
         if(status.empty()) status=online ? "已连接" : pending ? "正在连接" : "本地游玩";
-        Text({28,241,785,31},std::string(status)+(online ? (app.network.Udp() ? "    UDP" : "    TCP") : ""),21,white,0);
+        RawText({28,241,online || pending ? 1038.f : 652.f,31},std::string(Tr(status))+
+                (online ? (app.network.Udp() ? "    UDP" : "    TCP") : ""),21,white,0);
         Text({0,287,width,26},std::string("Tee 3D   ")+Version,19,white,1);
         if(Button(connectBox,online ? "断开连接" : pending ? "取消连接" : "连接服务器")) {
             if(online || pending) app.DisconnectRoom();
@@ -201,7 +213,7 @@ class PauseMenu {
         Panel(67,494,"服务器列表");
         Text({24,108,500,40},loading ? "正在刷新服务器列表…" :
             state==ServerBrowser::Status::Unavailable ? "列表服务不可用，仍可手动直连" :
-            rooms.empty() ? "暂无公开房间" : "找到 "+std::to_string(rooms.size())+" 个房间",
+            rooms.empty() ? "暂无公开房间" : Format("找到 {0} 个房间",{std::to_string(rooms.size())}),
             22,gold,0);
         if(Button({731,108,164,40},"手动直连")) {
             menu.page=Menu::Game;
@@ -225,9 +237,9 @@ class PauseMenu {
             const auto &room=rooms[i];
             const float y=187+46.f*(i-offset);
             Fill({7,y,width-14,44},i%2 ? dark : stripe);
-            Text({26,y,342,44},room.name,20,white,0);
-            Text({386,y,147,44},room.mode,17,muted);
-            Text({541,y,161,44},room.map,18);
+            RawText({26,y,342,44},room.name,20,white,0);
+            RawText({386,y,147,44},room.mode,17,muted);
+            RawText({541,y,161,44},room.map,18);
             Text({715,y,98,44},std::to_string(room.players)+"/"+std::to_string(room.capacity),20);
             Text({821,y,109,44},room.ping<0 ? "—" : std::to_string(room.ping)+" ms",19,
                  room.ping<0 ? muted : gold);
@@ -280,10 +292,10 @@ class PauseMenu {
             Fill({26,y+11,24,24},sand,12);
             Fill({35,y+16,4,10},ink,2);
             Fill({42,y+16,4,10},ink,2);
-            Text({70,y,444,46},name,22,index<0 ? gold : white,0);
+            RawText({70,y,444,46},name,22,index<0 ? gold : white,0);
             Text({530,y,240,46},kind);
             std::string state=spectator ? "旁观" : "游戏中";
-            if(!spectator && respawn>0) state=std::to_string(int(std::ceil(respawn)))+" 秒后重生";
+            if(!spectator && respawn>0) state=Format("{0} 秒后重生",{std::to_string(int(std::ceil(respawn)))});
             if(app.spectator && index>=0 && !spectator && respawn<=0) {
                 bool current=app.following==index;
                 if(Button({830,y+4,206,38},current ? "自由旁观" : "跟随视角",current)) {
@@ -318,24 +330,29 @@ class PauseMenu {
             float y=104+46.f*row;
             if(row%2==0) Fill({6,y,width-12,44},stripe);
             Text({33,y,300,44},name,23,muted,0);
-            Text({352,y,710,44},value,23,white,0);
+            RawText({352,y,710,44},value,23,white,0);
             ++row;
         };
         const bool online=app.network.Connected();
-        detail("服务器",online ? app.network.RoomTitle() : "本地练习场");
-        detail("游戏模式",online ? "联机对战" : "离线对战");
+        detail("服务器",online ? std::string_view(app.network.RoomTitle()) : Tr("本地练习场"));
+        detail("游戏模式",Tr(online ? "联机对战" : "离线对战"));
         detail("当前地图",ArenaName(app.arena.id));
         detail("客户端版本",Version);
-        detail("玩家人数",std::to_string(OtherPlayers()+1-observers)+" 人游戏中    "+
-               std::to_string(observers)+" 人旁观");
+        detail("玩家人数",Format("{0} 人游戏中    {1} 人旁观",
+               {std::to_string(OtherPlayers()+1-observers),std::to_string(observers)}));
         detail("游戏时间",std::to_string(elapsed/60)+(elapsed%60<10 ? ":0" : ":")+std::to_string(elapsed%60));
-        detail("投票规则",online ? "每人一票，投出后不可修改，机器人不参与表决" :
-                                "只有本地玩家可以投票，机器人不参与表决");
+        detail("投票规则",Tr(online ? "每人一票，投出后不可修改，机器人不参与表决" :
+                                "只有本地玩家可以投票，机器人不参与表决"));
     }
 
     void Settings()
     {
         Panel(67,427,"设置");
+        if(Button({817,68,244,29},i18n::IsEnglish() ? "简体中文" : "English",false,true,20)) {
+            i18n::English(!i18n::IsEnglish());
+            app.SaveSettings();
+            return;
+        }
         auto slider=[&](Menu::Slider id, float y, std::string_view name, float &value,
                         float minimum,float maximum,float step) {
             Text({34,y,250,42},name,23,white,0);
@@ -409,9 +426,10 @@ class PauseMenu {
         if(app.vote.active) {
             const Vote &vote=app.vote;
             Panel(67,online ? 205.f : 165.f,"投票进行中");
-            Text({0,104,width,56},VoteTitle(vote.type,vote.target,app),25,gold);
+            RawText({0,104,width,56},VoteTitle(vote.type,vote.target,app),25,gold);
             if(online)
-                Text({0,156,width,36},Tally(vote)+"       剩余 "+std::to_string(int(std::ceil(vote.remaining)))+" 秒",22);
+                RawText({0,156,width,36},Format("{0}       剩余 {1} 秒",
+                        {Tally(vote),std::to_string(int(std::ceil(vote.remaining)))}),22);
             const float y=online ? 207.f : 167.f;
             const bool voted=vote.choice!=0;
             if(Button({300,y,226,42},vote.choice>0 ? "已赞成" : "F3  赞成",vote.choice>0,!voted))
@@ -446,7 +464,7 @@ class PauseMenu {
                 menu.target=target;
                 menu.selectedPeer=peer;
             }
-            Text({32,area.y,590,area.h},name,24,selected ? ink : enabled ? white : muted,0);
+            RawText({32,area.y,590,area.h},name,24,selected ? ink : enabled ? white : muted,0);
             Text({655,area.y,405,area.h},note,22,selected ? ink : muted,1);
             if(selected) selectedIndex=target;
             ++row;
@@ -471,8 +489,8 @@ class PauseMenu {
         }
         const bool valid=selectedIndex>=0;
         const int target=menu.selectedPeer ? -menu.selectedPeer : selectedIndex;
-        Text({26,footer,762,61},valid ? VoteTitle(type,target,app) :
-             map ? "请选择要更换的地图" : "请选择一名玩家",22,valid ? gold : muted,0);
+        if(valid) RawText({26,footer,762,61},VoteTitle(type,target,app),22,gold,0);
+        else Text({26,footer,762,61},map ? "请选择要更换的地图" : "请选择一名玩家",22,muted,0);
         if(Button({852,footer+10,230,41},"发起投票",false,valid,23,valid ? hover : dark)) {
             app.StartVote(type,selectedIndex);
             if(online || app.vote.active) {
@@ -630,7 +648,7 @@ void App::DrawVote()
     const float w=std::max(338*s,r.MeasureText(title,22*s)+98*s);
     r.RoundRect(x,y,w,(online ? 125 : 98)*s,10*s,panel);
     r.Label(x+14*s,y+9*s,22*s,title,white,1.25f*s);
-    const std::string seconds=std::to_string(int(std::ceil(vote.remaining)))+" 秒";
+    const auto seconds=Format("{0} 秒",{std::to_string(int(std::ceil(vote.remaining)))});
     const float right=x+w-14*s;
     r.Label(right-r.MeasureText(seconds,20*s),y+10*s,20*s,seconds,gold,1.25f*s);
     r.RoundRect(x+14*s,y+42*s,w-28*s,6*s,3*s,dark);
@@ -638,10 +656,10 @@ void App::DrawVote()
     if(online) r.Label(x+14*s,y+56*s,20*s,Tally(vote),white,1.25f*s);
     const float actions=y+(online ? 87 : 60)*s;
     if(vote.choice) {
-        r.Label(x+14*s,actions,22*s,vote.choice>0 ? "已赞成" : "已反对",vote.choice>0 ? yes : no,1.25f*s);
+        r.Label(x+14*s,actions,22*s,Tr(vote.choice>0 ? "已赞成" : "已反对"),vote.choice>0 ? yes : no,1.25f*s);
     } else {
-        r.Label(x+14*s,actions,22*s,"F3  赞成",yes,1.25f*s);
-        const std::string_view against="F4  反对";
+        r.Label(x+14*s,actions,22*s,Tr("F3  赞成"),yes,1.25f*s);
+        const auto against=Tr("F4  反对");
         r.Label(right-r.MeasureText(against,22*s),actions,22*s,against,no,1.25f*s);
     }
 }

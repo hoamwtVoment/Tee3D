@@ -1,4 +1,5 @@
 #include "Credits.h"
+#include "Localization.h"
 #include "CreditModels.h"
 #include "Art.h"
 #include "Visibility.h"
@@ -34,21 +35,25 @@ void Card(Renderer &r,const Exhibit *ex,float scale)
         r.Label(x-w*.5f,y,size*scale,text,color);
     };
     r.RoundRect(20*scale,20*scale,256*scale,47*scale,13*scale,panel);
-    r.Label(36*scale,30*scale,24*scale,"贡献浮岛",gold);
-    r.Label(158*scale,33*scale,18*scale,"Esc  返回",white);
+    r.Label(36*scale,30*scale,24*scale,i18n::Tr("贡献浮岛"),gold);
+    r.Label(158*scale,33*scale,18*scale,i18n::Tr("Esc  返回"),white);
     if(!ex) {
-        r.RoundRect(x-243*scale,r.height-74*scale,486*scale,50*scale,15*scale,panel);
-        label(r.height-61*scale,21,"WASD 移动    ·    走近查看贡献    ·    F5 切换视角",white);
+        const auto help=i18n::Tr("WASD 移动    ·    走近查看贡献    ·    F5 切换视角");
+        const float width=(r.MeasureText(help,21)+50)*scale;
+        r.RoundRect(x-width*.5f,r.height-74*scale,width,50*scale,15*scale,panel);
+        label(r.height-61*scale,21,help,white);
         return;
     }
     const bool more=*ex->detail;
     const float h=more ? 145.f : 113.f;
     const float top=r.height-(h+22)*scale;
-    const float w=std::max({510.f,r.MeasureText(ex->detail,19)+58,r.MeasureText(ex->work,21)+58});
+    const auto title=std::string(ex->name)+"    /    "+std::string(i18n::Tr(ex->role));
+    const auto work=i18n::Tr(ex->work),detail=i18n::Tr(ex->detail);
+    const float w=std::max({510.f,r.MeasureText(title,25)+58,r.MeasureText(detail,19)+58,r.MeasureText(work,21)+58});
     r.RoundRect(x-w*.5f*scale,top,w*scale,h*scale,17*scale,panel);
-    label(top+13*scale,25,std::string(ex->name)+"    /    "+ex->role,mint);
-    label(top+57*scale,21,ex->work,white);
-    if(more) label(top+91*scale,19,ex->detail,white);
+    label(top+13*scale,25,title,mint);
+    label(top+57*scale,21,work,white);
+    if(more) label(top+91*scale,19,detail,white);
 }
 
 } // namespace

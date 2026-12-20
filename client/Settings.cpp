@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Config.h"
+#include "Localization.h"
 #include "PlayerText.h"
 #include <fstream>
 
@@ -16,6 +17,7 @@ std::filesystem::path Preferences()
 
 void App::LoadSettings()
 {
+    i18n::English(false);
     const auto legacy=Preferences();
     std::ifstream file(legacy);
     float zoom,fov,sens,gain;
@@ -37,6 +39,11 @@ void App::LoadSettings()
         const auto path=legacy.parent_path()/L"client.cfg";
         size_t badLine;
         cfg::Read(path,[&](const std::string &key,const std::string &value){
+            if(key=="language") {
+                if(value!="en" && value!="zh-CN") return false;
+                i18n::English(value=="en");
+                return true;
+            }
             if(key=="zoom") return cfg::Number(value,4.65f,11.f,cameraDistance);
             if(key=="volume") return cfg::Number(value,0.f,1.f,volume);
             if(key=="mute") return cfg::Flag(value,muted);
@@ -74,6 +81,7 @@ void App::SaveSettings() const
     out.imbue(std::locale::classic());
     out<<std::setprecision(9)
        <<"player_name "<<std::quoted(profile.name)<<'\n'
+       <<"language "<<(i18n::IsEnglish() ? "en" : "zh-CN")<<'\n'
        <<"zoom "<<cameraDistance<<"\nfov "<<r.fovDegrees
        <<"\nsensitivity "<<sensitivity/.0032f<<"\nvolume "<<volume
        <<"\nmute "<<muted<<"\nfps "<<showFps

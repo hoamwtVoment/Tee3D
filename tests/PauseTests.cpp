@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -370,6 +371,8 @@ void LaunchMenu()
         app.UpdateInput(.01f);
     };
     CHECK(app.profile.open && app.paused);
+    click(835,131);
+    CHECK(app.profile.open && tee::i18n::IsEnglish());
     key(VK_RETURN,"Launch");
     CHECK(!app.profile.open && app.profile.name=="Launch" && app.start.AtHome() && app.paused);
     key(VK_ESCAPE);
@@ -381,6 +384,8 @@ void LaunchMenu()
 
     click(149,480);
     CHECK(app.menu.page==tee::Menu::Settings && !app.start.AtHome());
+    click(875,103);
+    CHECK(!tee::i18n::IsEnglish() && app.menu.page==tee::Menu::Settings);
     click(675,337);
     CHECK(app.profile.open);
     key(VK_ESCAPE);

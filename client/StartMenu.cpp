@@ -1,4 +1,5 @@
 #include "StartMenu.h"
+#include "Localization.h"
 #include "Game.h"
 #include "Version.h"
 
@@ -76,7 +77,7 @@ void StartMenu::Panel(App &app,bool draw)
         const float nameSize=nameWidth>265*s ? 19*265*s/nameWidth : 19.f;
         text(34,576,nameSize,app.profile.name,white);
         text(388,576,19,Version,light,1);
-        const auto notice=app.network.Status();
+        const auto notice=i18n::Tr(app.network.Status());
         if(!notice.empty()) {
             const float width=r.MeasureText(notice,21*s);
             const float size=width>525*s ? 21*525*s/width : 21.f;
@@ -99,7 +100,7 @@ void StartMenu::Panel(App &app,bool draw)
         const bool primary=id==Local;
         box(x,y+4,w,60,14,shade);
         box(x,y,w,60,14,primary ? (hot ? warm : gold) : (hot ? hover : tile));
-        text(x+w*.5f,y+17,24,label,primary ? ink : white,.5f);
+        text(x+w*.5f,y+17,24,i18n::Tr(label),primary ? ink : white,.5f);
         if(choice==id) box(x+13,y+21,4,18,2,primary ? ink : mint);
     };
     button(Local,30,186,362,playedLocal ? "继续本地游戏" : "本地游戏");

@@ -9,13 +9,16 @@ namespace {
 // drawing by Unicode character, never by the byte length of a UTF-8 label.
 struct Alphabet {
     std::array<wchar_t,96+UiCharacters.size()> chars{};
+    // Menu captions also occur as translation keys. Deduplicate in a
+    // single pass and reuse the BMP index for layout and rendering.
+    std::array<uint16_t,65536> index{};
     int count{96};
     constexpr Alphabet() {
         for(int j=0;j<96;++j) chars[j]=wchar_t(32+j);
         for(wchar_t c:UiCharacters) {
-            int n=96;
-            while(n<count && chars[n]!=c) ++n;
-            if(n==count) chars[count++]=c;
+            if(index[c]) continue;
+            index[c]=uint16_t(count);
+            chars[count++]=c;
         }
     }
 };
@@ -71,8 +74,7 @@ int NextGlyph(std::string_view &text)
         code=(code<<6) | (text.front()&0x3f);
         text.remove_prefix(1);
     }
-    for(int i=96;i<letters.count;++i)
-        if(letters.chars[i]==code) return i;
+    if(code<letters.index.size() && letters.index[code]) return letters.index[code];
     return code>127 && code<=0xffff ? -int(code) : fallback;
 }
 }

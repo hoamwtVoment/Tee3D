@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 #include "Preview.h"
 #include "Resource.h"
 #include "Version.h"
@@ -126,6 +127,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 		return 3;
 	}
 
+	if(!i18n::Load(app.r.resourceRoot/"languages"/"en.txt"))
+		app.console.Notice("Cannot load resources/languages/en.txt; using Chinese text.",true);
 	if(!app.audio.Init(app.r.resourceRoot/"audio"))
 		OutputDebugStringW(L"Audio output unavailable. Continuing without sound.\n");
 	app.audio.SetMuted(app.muted);
