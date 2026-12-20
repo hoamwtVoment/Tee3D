@@ -62,7 +62,7 @@ struct App : Simulation {
     void SaveSettings() const;
     bool paused{}, muted{};
 
-    void SetConsole(bool visible);
+    void SetConsole(bool visible,bool remote=false);
     void SetPaused(bool value);
     void UpdatePause();
     void DrawPause();

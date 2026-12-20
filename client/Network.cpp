@@ -339,9 +339,12 @@ void NetworkClient::Poll(App &app)
         } else if(notice.starts_with("chat ") && notice.size()>7 && notice[5]>='1' && notice[5]<='8') {
             const int peer=notice[5]-'0';
             app.chat.Receive(peer,std::string_view(notice).substr(7),app.PeerName(peer));
+        } else if(notice=="Map changed." || notice=="Room reset." ||
+                  notice=="Vote passed." || notice=="Vote rejected." ||
+                  notice=="Vote already running or cooling down." || notice=="Please wait before switching.") {
+            app.chat.System(notice);
         } else if(!notice.empty()) {
-            app.console.Notice(notice);
-            app.SetMessage(notice);
+            app.console.RemoteNotice(std::move(notice));
         }
         // Persist only after authentication and a valid first snapshot.
         if(joined) link->endpoint.Save();
@@ -362,6 +365,7 @@ bool App::ConnectRoom(std::string_view address)
 {
     if(!network.Connect(address)) return false;
     localAdmin=false;
+    console.ResetRemote();
     console.Notice("Connecting to room...");
     return true;
 }
@@ -371,14 +375,16 @@ void App::DisconnectRoom(std::string_view reason)
     network.Disconnect();
     peerNames={};
     localAdmin=false;
+    console.ResetRemote();
     pendingSlot=0;
     if(offline) {
         chat={};
         chat.System(std::string(reason));
         input.SetGameplayCapture(!paused && !console.open);
-        const float sens=sensitivity;
+        const float sens=sensitivity,zoom=cameraDistance;
         static_cast<Simulation &>(*this)=std::move(*offline);
         sensitivity=sens;
+        cameraDistance=zoom;
         offline.reset();
         vote={};
         emotes={};

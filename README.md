@@ -75,13 +75,15 @@ CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动�
 - Esc → 游戏 → 旁观，WASD 自由移动，空格上升、Ctrl 下降，可以穿墙和穿过地板。瞄准玩家后点左键，或在 Esc → 玩家列表点“跟随视角”。左右方向键切换目标，F5/F6/F7 切换视角，第三人称滚轮调距，右键退出跟随。目标阵亡时等待其重生。
 - 切换到旁观或返回游戏后，聊天栏会显示队伍变动。联机时由服务器确认后通知全房间，v0.2.2 客户端也能看到。仅换图或重复点选不重复通知。
 - Esc → 发起投票：换图、踢人、移至旁观。15 秒内 F3 赞成 / F4 反对，真人过半赞成才执行，机器人不投票。离线只有本地一票。聊天栏显示发起人、提议、结果和票数（包括超时、取消、管理员强制通过或否决），不公开个人选票。
-- F1 控制台：help、status、connect、disconnect、volume、sensitivity、fps、zoom 等。管理员先输入 `rcon_auth <密码>`，然后才能使用 give all、kick ID、force_vote yes/no、map dm1/baseplate、reset、respawn。真人 ID 1–8，机器人 101–104。输入 rcon_logout 注销；断开后须重新认证。
+- **F1 本地控制台**：`help`、`status`、`connect`、`disconnect`、`volume`、`sensitivity`、`weapon` 等。按 Tab 补全，方向键翻历史，Esc 或再按 F1 关闭。
+- **图像设置**：在 F1 输入 `fov`、`zoom`、`fps` 查看当前值、范围和默认值。加参数可修改，例如 `fov 75`（45–105，默认 56）、`zoom 8`（4.65–11，默认 6.75）、`fps 0`（隐藏实时数据，默认 1）。与 Esc 设置页同步，正常退出保存。`gfx_reset` 只恢复这三项。
+- **F2 管理控制台**：连接后直接输入管理口令，支持粘贴原有的 `rcon_auth <密码>` 整行。认证通过后输入 `help` 查看指令。可用 `give all`、`kick ID`、`force_vote yes|no`、`map dm1|baseplate`、`reset`、`respawn`。真人 ID 1–8，机器人 101–104。离线使用独立的本机校验。F1、F2 可直接切换，两边输出、历史及补全分开。口令不回显、不记入历史。关闭窗口不等于注销；用 `rcon_logout` 注销，断开或更换房间后须重新认证。
 - 客户端不包含口令。管理员本机独立存放在 %LOCALAPPDATA%\Tee3D\Admin，RCON.txt 内为完整认证指令，请勿打包分享该目录。
 
 ## 聊天管理与物理调节
 
-- `status` 查 ID。联机管理员使用 `mute_chat 2 60` 禁言 2 号玩家 60 秒，省略秒数默认 60，可设 1–3600。到期自动解禁，`unmute_chat 2` 提前解除。只作用于当前连接，不会连带禁言后来的同号玩家。`mute` 仍控制本地声音。
-- F1 输入 `tune_dump` 列出 24 个参数、当前值、范围及默认值；`tune gravity` 查询一项。修改需要先认证，例如 `tune gravity 0.35`、`tune hook_length 450`。`tune_reset` 恢复全部默认值。联网时由房间统一计算并同步到客户端预测；换图保留参数，房间清空后重置。离线参数独立。
+- `status` 查 ID。联机管理员在 F2 使用 `mute_chat 2 60` 禁言 2 号玩家 60 秒，省略秒数默认 60，可设 1–3600。到期自动解禁，`unmute_chat 2` 提前解除。只作用于当前连接，不会连带禁言后来的同号玩家。`mute` 仍控制本地声音。
+- F2 认证后输入 `tune_dump` 列出 24 个参数、当前值、范围及默认值；`tune gravity` 查询一项。修改需要先认证，例如 `tune gravity 0.35`、`tune hook_length 450`。`tune_reset` 恢复全部默认值。联网时由房间统一计算并同步到客户端预测；换图保留参数，房间清空后重置。离线参数独立。
 - 默认手枪间隔 `gun_fire_delay 125` 毫秒、`gun_speed 2200`；榴弹 `grenade_speed 1400`、`grenade_curvature 7`。霰弹默认即时判定，`tune shotgun_hitscan 0` 切到飞行模式后 `shotgun_speed` 生效。速度采用参考坐标，乘 1.72/41 即为每秒游戏单位。
 
 ## 画面检查

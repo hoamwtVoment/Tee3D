@@ -143,7 +143,8 @@ int main(int argc,char**argv)
     if(argc==2 && std::string_view(argv[1])=="--fallback") return MeasureStream(true,true,true);
     if(argc==2 && std::string_view(argv[1])=="--timing-full") return MeasureStream(false);
     const bool full=argc==2 && std::string_view(argv[1])=="--private-check";
-    const bool addressCheck=argc>1 && std::string_view(argv[1])=="--address-check";
+    const bool consoleCheck=argc==2 && std::string_view(argv[1])=="--console-check";
+    const bool addressCheck=consoleCheck || argc>1 && std::string_view(argv[1])=="--address-check";
     if(addressCheck) {
         // Use the local fixture's settings, never the player's server.txt.
         const auto root=std::filesystem::temp_directory_path()/L"Tee3D-loopback-test";
@@ -199,6 +200,33 @@ int main(int argc,char**argv)
         if(b.network.RoomTitle()!=a.network.RoomTitle() || b.network.RoomTitle().empty()) return 54;
         std::printf("Menu + F1, custom port, snapshots and saved address passed (%s / %s).\n",
                     a.network.Udp()?"UDP":"TCP",b.network.Udp()?"UDP":"TCP");
+        if(consoleCheck) {
+            auto submit=[&](std::string text) {
+                b.inputFrame={};
+                b.inputFrame.text=std::move(text);
+                b.inputFrame.keysPressed[VK_RETURN]=true;
+                b.UpdateInput(.01f);
+                b.inputFrame={};
+            };
+            // Only the disposable loopback server uses this fixture value.
+            b.inputFrame.keysPressed[VK_F2]=true;
+            b.UpdateInput(.01f);
+            if(!b.console.remoteActive || !b.console.remote.Locked()) return 70;
+            submit("unit-test");
+            if(!spin([&]{return b.console.remote.mode==Console::Mode::Admin;})) return 71;
+            submit("give all");
+            if(!spin([&]{return b.armor==10 && b.Owns(Grenade);})) return 72;
+            if(!a.console.remote.Locked()) return 73;
+            submit("rcon_logout");
+            if(!spin([&]{return b.console.remote.mode==Console::Mode::Password;})) return 74;
+            const float start=b.time;
+            if(!spin([&]{return b.time>start+2.1f;})) return 75;
+            submit("unit-test");
+            if(!spin([&]{return b.console.remote.mode==Console::Mode::Admin;})) return 76;
+            b.DisconnectRoom();
+            if(b.console.remote.mode!=Console::Mode::Password || b.localAdmin) return 77;
+            std::puts("F2 authentication, private grant, logout, re-login and disconnect passed.");
+        }
         a.DisconnectRoom();
         b.DisconnectRoom();
         return 0;
@@ -318,10 +346,11 @@ int main(int argc,char**argv)
         std::ifstream input(std::filesystem::path(base)/L"Tee3D/Admin/RCON.txt");
         std::string auth,password;
         if(!(input>>auth>>password)) return 5;
-        a.SetConsole(true);
-        a.inputFrame.text=auth+" "+password;
+        a.SetConsole(true,true);
+        a.inputFrame.text=password;
         a.inputFrame.keysPressed[VK_RETURN]=true;
         a.UpdateInput(.01f);
+        if(!spin([&]{return a.console.remote.mode==Console::Mode::Admin;})) return 44;
         a.inputFrame.text="give all";
         a.inputFrame.keysPressed[VK_RETURN]=true;
         a.UpdateInput(.01f);

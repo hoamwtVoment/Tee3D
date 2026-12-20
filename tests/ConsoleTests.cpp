@@ -1,6 +1,7 @@
 #include "Game.h"
 
 #include <cstdio>
+#include <fstream>
 #include <cstdlib>
 
 // Exercise the normal input dispatcher without taking focus or opening a window.
@@ -8,16 +9,16 @@ void tee::App::DrawScene(bool) {}
 
 namespace tee {
 struct ConsoleTest {
-    static std::string Display(const Console &console) { return console.DisplayLine(); }
+    static std::string Display(const Console &console) { return console.Active().DisplayLine(); }
     static bool Logged(const Console &console,std::string_view value) {
-        for(const auto &entry:console.log)
+        for(const auto &entry:console.Active().log)
             if(entry.text.find(value)!=std::string::npos) return true;
         return false;
     }
     static bool Stored(const Console &console,std::string_view value) {
-        for(const auto &command:console.history)
+        for(const auto &command:console.Active().history)
             if(command.find(value)!=std::string::npos) return true;
-        return console.draft.find(value)!=std::string::npos || console.prefix.find(value)!=std::string::npos;
+        return console.Active().draft.find(value)!=std::string::npos || console.Active().prefix.find(value)!=std::string::npos;
     }
 };
 } // namespace tee
@@ -113,8 +114,10 @@ void Commands()
     Run(app,"fps 1");
     Run(app,"mute");
     Run(app,"tune gravity 0.25");
-    CHECK(app.rules.gravity==.5f && ConsoleTest::Logged(app.console,"Admin only"));
-    app.localAdmin=true;
+    CHECK(app.rules.gravity==.5f && ConsoleTest::Logged(app.console,"Unknown command: tune"));
+    Send(app,{},VK_F2);
+    Run(app,"unit-test");
+    CHECK(app.localAdmin && app.console.remote.mode==Console::Mode::Admin);
     Run(app,"tune gravity 0.25");
     Run(app,"tune gravity nan");
     CHECK(app.rules.gravity==.25f);
@@ -124,12 +127,14 @@ void Commands()
     CHECK(ConsoleTest::Logged(app.console,"hook_length = 380"));
     Run(app,"tune_reset");
     CHECK(app.rules==tuning::Rules{});
-    app.localAdmin=false;
     Run(app,"mute_chat 2 30");
     CHECK(ConsoleTest::Logged(app.console,"Join a room first.") && app.muted);
     Run(app,"mute_chat 1 3601");
     Run(app,"unmute_chat 2 5");
     CHECK(ConsoleTest::Logged(app.console,"Usage: mute_chat") && ConsoleTest::Logged(app.console,"Usage: unmute_chat"));
+    Run(app,"rcon_logout");
+    CHECK(!app.localAdmin && app.console.remote.Locked());
+    Send(app,{},VK_F1);
     Run(app,"sensitivity 1.5");
     Run(app,"weapon 4");
     for(const auto *bad:{"weapon 0","weapon 9","weapon 2x","volume -2","volume 101",
@@ -212,6 +217,21 @@ void Administration()
     CHECK(ConsoleTest::Display(app.console)=="volume 32");
     Send(app,{},VK_DOWN);
 
+    Run(app,"rcon_auth unit-test");
+    CHECK(!app.localAdmin && ConsoleTest::Logged(app.console,"Use F2"));
+    Send(app,{},VK_F2);
+    CHECK(app.console.remoteActive && app.console.open && app.console.remote.Locked());
+    Send(app,secret);
+    Send(app,{},VK_UP);
+    Send(app,{},VK_TAB);
+    CHECK(ConsoleTest::Display(app.console)==std::string(std::string_view(secret).size(),'*'));
+    Send(app,{},VK_F1);
+    CHECK(ConsoleTest::Display(app.console).empty() && !app.console.remoteActive);
+    Send(app,{},VK_F2);
+    CHECK(ConsoleTest::Display(app.console).empty());
+    Run(app,secret);
+    CHECK(!app.localAdmin && ConsoleTest::Logged(app.console,"RCON rejected."));
+    CHECK(!ConsoleTest::Logged(app.console,secret) && !ConsoleTest::Stored(app.console,secret));
     app.StartVote(Proposal::Map,int(ArenaId::DM1));
     CHECK(app.vote.active);
     Run(app,"force_vote yes");
@@ -221,9 +241,26 @@ void Administration()
     Run(app,"give all");
     CHECK(app.vote.active && app.arena.id==ArenaId::Baseplate);
     CHECK(!app.bots.front().kicked && app.bots.front().alive && app.armor==0);
-    Run(app,"rcon_logout");
+    Run(app,"rcon_auth unit-test");
+    CHECK(app.localAdmin && !ConsoleTest::Stored(app.console,"unit-test"));
+    Send(app,"ki",VK_TAB);
+    CHECK(ConsoleTest::Display(app.console)=="kick ");
+    Send(app,{},VK_F1);
+    CHECK(!ConsoleTest::Logged(app.console,"RCON rejected."));
+    Run(app,"give all");
+    CHECK(app.armor==0);
+    Send(app,"ki",VK_TAB);
+    CHECK(ConsoleTest::Display(app.console)=="ki");
+    Send(app,{},VK_F2);
+    Run(app,"give all");
+    CHECK(app.armor==10);
+    Run(app,"volume 75");
+    CHECK(ConsoleTest::Logged(app.console,"Unknown command: volume"));
+    Send(app,{},VK_UP);
+    CHECK(ConsoleTest::Display(app.console)=="volume 75");
+    Send(app,{},VK_DOWN);
     for(auto command:{"kick 0","kick 9","kick 105","kick 1; reset","force_vote true",
-                      "map invalid","reset extra","give all now","rcon_auth","rcon_logout now"}) {
+                      "map invalid","reset extra","give all now","rcon_logout now"}) {
         Run(app,"clear");
         Run(app,command);
         CHECK(ConsoleTest::Logged(app.console,"Usage: "));
@@ -235,15 +272,67 @@ void Administration()
     CHECK(ConsoleTest::Logged(app.console,"Player #7"));
     CHECK(!ConsoleTest::Logged(app.console,"Bot #101"));
     CHECK(ConsoleTest::Logged(app.console,"Bot #103"));
+    app.DisconnectRoom();
+    CHECK(!app.localAdmin && app.console.remote.Locked() && ConsoleTest::Display(app.console).empty());
+    CHECK(!ConsoleTest::Logged(app.console,"Bot #103") && !ConsoleTest::Stored(app.console,"status"));
+    app.console.remote.SetMode(Console::Mode::Pending);
+    Run(app,"do-not-record");
+    app.console.RemoteNotice("RCON authenticated.");
+    CHECK(!app.console.remote.Locked() && !ConsoleTest::Stored(app.console,"do-not-record"));
+    app.console.RemoteNotice("RCON logged out.");
+    CHECK(app.console.remote.Locked());
+    Send(app,{},VK_F2);
+    CHECK(!app.console.open);
+}
+
+void Graphics()
+{
+    App app;
+    app.InitWorld();
+    app.profile.name="Fixture";
+    Send(app,{},VK_F1);
+    auto rules=app.rules;
+    Run(app,"fov 105");
+    Run(app,"zoom 11");
+    Run(app,"fps 0");
+    for(auto command:{"fov 44","fov 106","fov nan","fov inf","zoom 3","fps 5","fov","zoom","fps"})
+        Run(app,command);
+    CHECK(app.r.fovDegrees==105 && app.cameraDistance==11 && !app.showFps);
+    CHECK(ConsoleTest::Logged(app.console,"fov = 105.00") && ConsoleTest::Logged(app.console,"default 6.75"));
+    app.SaveSettings();
+    App loaded;
+    loaded.InitWorld();
+    loaded.LoadSettings();
+    CHECK(loaded.r.fovDegrees==105 && loaded.cameraDistance==11 && !loaded.showFps);
+    Run(app,"volume 12");
+    Run(app,"gfx_reset");
+    CHECK(app.showFps && app.cameraDistance==6.75f && app.r.fovDegrees==56);
+    CHECK(app.volume==.12f && app.rules==rules);
+    app.SetSpectator(true);
+    Run(app,"zoom 4.65");
+    Run(app,"fov 45");
+    CHECK(app.cameraDistance==4.65f && app.r.fovDegrees==45);
 }
 
 } // namespace
 
 int main()
 {
+    namespace fs=std::filesystem;
+    const auto root=fs::temp_directory_path()/("Tee3D-Console-"+std::to_string(GetCurrentProcessId()));
+    CHECK(fs::create_directory(root));
+    CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA",root.c_str()));
+    CHECK(fs::create_directories(root/"Tee3D/Admin"));
+    std::ofstream(root/"Tee3D/Admin/rcon.sha256")<<"dd9b0a54b1bf516c3ea049610ed00ae8c03e311de3349e736282d5bc4b1fca59";
     Editing();
     Commands();
     ConnectionInput();
     Administration();
+    Graphics();
+    fs::remove(root/"Tee3D/client.cfg");
+    fs::remove(root/"Tee3D/Admin/rcon.sha256");
+    fs::remove(root/"Tee3D/Admin");
+    fs::remove(root/"Tee3D");
+    fs::remove(root);
     std::puts("Console checks passed");
 }

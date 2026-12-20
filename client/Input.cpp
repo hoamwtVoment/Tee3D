@@ -220,7 +220,7 @@ bool Input::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam,
 		}
 		if(message == WM_KEYDOWN || message == WM_KEYUP)
 		{
-			if(wParam != VK_ESCAPE && wParam != VK_F1 && wParam != 'T')
+			if(wParam != VK_ESCAPE && wParam != VK_F1 && wParam != VK_F2 && wParam != 'T')
 				return false;
 		}
 		if(message >= WM_MOUSEFIRST && message <= WM_MOUSELAST)

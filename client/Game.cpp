@@ -26,10 +26,10 @@ void App::UpdateCamera()
     r.View(camEye,camTarget,CameraUp());
 }
 
-void App::SetConsole(bool visible)
+void App::SetConsole(bool visible,bool remote)
 {
     if(visible) menu.address={};
-    if(visible && !console.open) console.Toggle();
+    if(visible) console.Show(remote);
     if(!visible && console.open) console.Close();
     emotes.Cancel();
     scoreboard=false;
@@ -60,15 +60,17 @@ void App::UpdateInput(float dt)
             if(!chat.open) input.SetGameplayCapture(true);
         }
     }
-    if(network.Connected() && (paused || console.open || inputFrame.keysPressed[VK_ESCAPE]
-                              || inputFrame.keysPressed[VK_F1]))
+    const bool remote=inputFrame.keysPressed[VK_F2];
+    const bool toggle=inputFrame.keysPressed[VK_F1] || remote;
+    if(network.Connected() && (paused || console.open || inputFrame.keysPressed[VK_ESCAPE] || toggle))
         network.Controls(*this,true);
-    if(inputFrame.keysPressed[VK_F1] || (console.open && inputFrame.keysPressed[VK_ESCAPE])) {
-        SetConsole(!console.open);
+    if(toggle || (console.open && inputFrame.keysPressed[VK_ESCAPE])) {
+        SetConsole(toggle && (!console.open || console.remoteActive!=remote),remote);
         return;
     }
     if(console.open) {
         console.Update(*this,inputFrame);
+        inputFrame={};
         if(!console.open) SetConsole(false);
         UpdateCamera();
         return;

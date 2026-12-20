@@ -102,11 +102,13 @@ add_library(tee_client STATIC
     client/Input.cpp
     client/Pause.cpp
     client/Console.cpp
+    client/ConsoleCommands.cpp
+    client/GraphicsCommands.cpp
     client/Emotes.cpp
     client/Vote.cpp
     client/Network.cpp
-    client/ServerBrowser.cpp
     client/ServerAddress.cpp
+    client/ServerBrowser.cpp
     client/Prediction.cpp
     client/Profile.cpp
     client/Nameplates.cpp
