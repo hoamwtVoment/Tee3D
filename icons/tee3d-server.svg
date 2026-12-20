@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Tee3D server</title>
+  <!-- Readable at 16px: a rack first, with a small Tee badge. -->
+  <g stroke="#181521" stroke-linejoin="round">
+    <path d="M24 54L49 39H221L239 53V211L214 227H24Z" fill="#4d5361" stroke-width="10"/>
+    <path d="M24 54L49 39H221L197 54Z" fill="#e9ecef" stroke-width="8"/>
+    <path d="M197 54L239 53V211L214 227V72Z" fill="#343b4b" stroke-width="8"/>
+    <rect x="24" y="54" width="174" height="157" rx="9" fill="#8b929d" stroke-width="9"/>
+    <path d="M24 133H198" stroke-width="9"/>
+    <g fill="#a9ec55" stroke-width="5">
+      <circle cx="49" cy="91" r="11"/><circle cx="49" cy="171" r="11"/>
+    </g>
+    <path d="M83 91H167M83 171H167" stroke-width="12" stroke-linecap="round"/>
+    <g transform="translate(41 70) scale(.39)" stroke="#181521" stroke-width="12">
+      <circle cx="128" cy="111" r="91" fill="#c7a466"/>
+      <g fill="#0c0910" stroke="none"><ellipse cx="108" cy="111" rx="14" ry="29"/><ellipse cx="148" cy="111" rx="14" ry="29"/></g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Tee3D client</title>
+  <defs>
+    <radialGradient id="body" cx="35%" cy="25%" r="78%">
+      <stop offset="0" stop-color="#e5c487"/>
+      <stop offset=".72" stop-color="#c7a466"/>
+      <stop offset="1" stop-color="#ad8449"/>
+    </radialGradient>
+  </defs>
+  <!-- Simple Tee silhouette, in the visual language of TWS/DDNet. -->
+  <g stroke="#181521" stroke-width="9" stroke-linejoin="round">
+    <ellipse cx="83" cy="205" rx="42" ry="25" fill="#a98136"/>
+    <ellipse cx="173" cy="205" rx="42" ry="25" fill="#a98136"/>
+    <circle cx="128" cy="111" r="94" fill="url(#body)"/>
+    <path d="M57 61Q70 38 98 31" fill="none" stroke="#f5dda5" stroke-width="11" stroke-linecap="round"/>
+    <g fill="#0c0910" stroke="none">
+      <ellipse cx="108" cy="111" rx="14" ry="29"/>
+      <ellipse cx="148" cy="111" rx="14" ry="29"/>
+    </g>
+  </g>
+</svg>

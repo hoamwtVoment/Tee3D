@@ -1,5 +1,6 @@
 #include "Game.h"
 #include "Preview.h"
+#include "Resource.h"
 #include "Version.h"
 
 namespace tee {
@@ -67,6 +68,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
 	windowClass.style = CS_HREDRAW | CS_VREDRAW;
 	windowClass.lpfnWndProc = WndProc;
 	windowClass.hInstance = instance;
+	auto loadIcon = [instance](int width, int height) {
+		return static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(IDI_TEE3D),
+			IMAGE_ICON, GetSystemMetrics(width), GetSystemMetrics(height), LR_SHARED));
+	};
+	windowClass.hIcon = loadIcon(SM_CXICON, SM_CYICON);
+	windowClass.hIconSm = loadIcon(SM_CXSMICON, SM_CYSMICON);
 	windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
 	windowClass.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
 	windowClass.lpszClassName = L"Tee3DWindow";

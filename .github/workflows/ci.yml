@@ -58,7 +58,11 @@ jobs:
       - name: Run offline tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Package executable and service unit
-        run: tar -czf Tee3D-Linux-x64.tar.gz -C build tee3d-server tee3d-master -C ../server tee3d.service tee3d-master.service server.cfg.example
+        run: >-
+          tar -czf Tee3D-Linux-x64.tar.gz
+          -C build tee3d-server tee3d-master
+          -C ../server tee3d.service tee3d-master.service server.cfg.example
+          -C ../icons tee3d-server.svg tee3d-server.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: Tee3D-Linux-x64.tar.gz

@@ -15,6 +15,14 @@
 
 CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动执行。
 
+## 图标
+
+客户端图标使用手绘的 Tee3D 中性 Tee，服务端图标使用同一 Tee 徽章与机柜组合：
+
+![Tee3D 客户端图标](icons/tee3d.png) ![Tee3D 服务端图标](icons/tee3d-server.png)
+
+SVG 源文件在 `icons/`；Windows 客户端的多尺寸 ICO 已嵌入 `tee3d.exe`，Linux 服务端包同时附带服务端 SVG/PNG。
+
 ## 源码目录
 
 旧版 `src/` 已拆到下列目录，入口分别为 `client/main.cpp` 和 `server/main.cpp`。
