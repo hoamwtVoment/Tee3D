@@ -60,9 +60,9 @@
 | Contributor | Role |
 | :--- | :--- |
 | [hoamwtvoment](https://github.com/hoamwtVoment) | Founder and developer |
-| 100123, 101024, kghlkjo, 假分身 | Playtesting |
-| bau | Playtesting and gameplay development: DDRace and hammerfly |
-| [ffs](https://github.com/CometOnOrbit) | Shared Tee3D with the Teeworlds community and contributed the [Ninslash prototype, 3D menu, and seeded arenas](https://github.com/hoamwtVoment/Tee3D/pull/2) |
+| [100123](https://github.com/1001230021), [101024](https://github.com/101024awa), [kghlkjo (kg)](https://github.com/kghlk), 假分身 | Playtesting |
+| [bau](https://github.com/bauy4u) | Playtesting and gameplay development: DDRace and hammerfly |
+| ffs ([CometOnOrbit](https://github.com/CometOnOrbit) / [ST-Chara](https://github.com/ST-Chara)) | Shared Tee3D with the Teeworlds community and contributed the [Ninslash prototype, 3D menu, and seeded arenas](https://github.com/hoamwtVoment/Tee3D/pull/2) |
 
 **AI-assisted development:** GPT-6.3 Astra.
 

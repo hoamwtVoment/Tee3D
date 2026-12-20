@@ -62,9 +62,9 @@
 | 贡献者 | 分工与贡献 |
 | :--- | :--- |
 | [hoamwtvoment](https://github.com/hoamwtVoment) | 项目创始人、开发者 |
-| 100123、101024、kghlkjo、假分身 | 游戏测试 |
-| bau | 游戏测试、玩法开发，加入 DDRace 和锤飞 |
-| [ffs](https://github.com/CometOnOrbit) | 在 Teeworlds 社区推广 Tee3D，贡献 [Ninslash 原型、3D 开始菜单和种子地图](https://github.com/hoamwtVoment/Tee3D/pull/2) |
+| [100123](https://github.com/1001230021)、[101024](https://github.com/101024awa)、[kghlkjo（kg）](https://github.com/kghlk)、假分身 | 游戏测试 |
+| [bau](https://github.com/bauy4u) | 游戏测试、玩法开发，加入 DDRace 和锤飞 |
+| ffs（[CometOnOrbit](https://github.com/CometOnOrbit) / [ST-Chara](https://github.com/ST-Chara)） | 在 Teeworlds 社区推广 Tee3D，贡献 [Ninslash 原型、3D 开始菜单和种子地图](https://github.com/hoamwtVoment/Tee3D/pull/2) |
 
 **AI 辅助开发**：GPT-6.3 Astra。
 
