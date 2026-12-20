@@ -85,7 +85,10 @@ struct Layout {
     explicit Layout(const Renderer &r)
     {
         s=std::min({std::clamp(r.height/900.f,.84f,1.6f),r.width/360.f,r.height/345.f});
-        height=std::min(.49f*r.height,std::max(.41f*r.height,194*s));
+        // F1 is an activity console first, not a one-line command prompt.
+        // Keep enough vertical history for chat and network events while
+        // retaining the input bar at the bottom on small windows.
+        height=std::min(.72f*r.height,std::max(.58f*r.height,360*s));
         row=25*s;
         rows=std::max(1,int((height-121*s)/row));
     }
