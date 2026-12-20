@@ -258,7 +258,11 @@ void KeepCharacterOnScreen()
                 const V3 up=Cross(s.Right(),s.aimDir);
                 const V3 center=s.player+s.BodyOffset-s.camEye;
                 CHECK(s.bodyOpacity>=0 && s.bodyOpacity<=1);
-                if(height==0 && std::abs(s.pitch)>1.56f) {
+                if(s.pitch<=0) {
+                    CHECK(std::abs(Dot(center,s.aimDir)-distance)<.0001f);
+                    if(s.pitch<=-PI/2) CHECK(s.bodyOpacity<.001f);
+                }
+                if(height==0 && s.pitch>1.56f) {
                     CHECK(Len(center)<s.BodyRadius && s.bodyOpacity==0);
                 }
                 if(s.bodyOpacity<.999f) continue;
@@ -274,6 +278,22 @@ void KeepCharacterOnScreen()
                 }
             }
         }
+    }
+    // Obstructions still shorten the arm; removing one restores the same
+    // zoom immediately, including the shoulder camera at steep angles.
+    for(int mode:{0,2}) {
+        s.InitWorld();
+        s.SetViewMode(mode);
+        s.arena.id=ArenaId::DM1;
+        s.pitch=-1.3f;
+        s.SyncCamera();
+        const auto original=s.camEye;
+        s.arena.solids={{{-10,3,-10},{10,4,10}}};
+        s.SyncCamera();
+        CHECK(s.camEye.y<2.83f && s.camEye.y>1.f);
+        s.arena.solids.clear();
+        s.SyncCamera();
+        CHECK(Len(s.camEye-original)<.0001f);
     }
     s.InitWorld();
     const float start=Len(s.camEye-s.BodyOffset);

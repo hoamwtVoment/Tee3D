@@ -8,8 +8,8 @@ constexpr float MinPitch = -PI/2;
 constexpr float MaxPitch = PI/2;
 constexpr float Clearance = .23f;
 
-// Shorten the arm, not the input pitch. At the poles the world ray
-// passes through the player rather than a point in front of their toes.
+// At the poles the world ray passes through the player rather than a
+// point in front of their toes. Change framing, not the requested zoom.
 float Rise(float boom)
 {
     return std::min(boom*.217f,1.46f);
@@ -34,14 +34,6 @@ float Shoulder(float distance,float angle)
     // below a touching body. Beyond that, aim smoothly towards our feet.
     const float start=angle<0 ? 1.04f : .95f;
     return lift*Smooth((MaxPitch-std::abs(angle))/(MaxPitch-start));
-}
-
-float Boom(float wanted,float angle)
-{
-    if(angle>=0) return wanted;
-    // A steep look at the feet transitions to an unobstructed centre ray.
-    const float tilt=.65f*(1-std::cos(angle))+.35f*(-angle/MaxPitch);
-    return std::lerp(wanted,.16f,tilt);
 }
 
 float OrbitRadius(float distance,bool side)
@@ -173,7 +165,7 @@ void Simulation::SyncCamera()
     }
     const V3 up = Cross(Right(), aimDir);
     const float orbit=OrbitRadius(cameraDistance,shoulderView);
-    const float boom=firstPerson ? 0.f : Boom(orbit,pitch);
+    const float boom=firstPerson ? 0.f : orbit;
     const float side=shoulderView ? SideOffset(orbit,pitch) : 0;
     const V3 offset=firstPerson ? EyeLift : up*CameraRise()+Right()*side;
     V3 normal{};
@@ -244,6 +236,12 @@ void Simulation::SyncCamera()
     // before the feet are cropped, using the actual view after collision.
     const float margin=depth*std::tan(28*PI/180)-std::abs(Dot(relative,Cross(Right(),aimDir)));
     bodyOpacity=firstPerson ? 1.f : Smooth(std::min((depth-1.48f)/3.14f,margin/1.4f));
+    // Looking down puts the local tee between the reticle and the ground.
+    // Reveal the target instead of pulling the camera through the body.
+    if(!firstPerson && pitch<0) {
+        const float axisGap=Len(relative-aimDir*depth);
+        bodyOpacity*=Smooth(axisGap/BodyRadius);
+    }
 }
 
 V3 Simulation::WorldAim() const
