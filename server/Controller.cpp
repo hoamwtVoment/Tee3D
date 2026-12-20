@@ -312,8 +312,10 @@ void Controller::Command(int id,std::string_view line)
     } else if(cmd=="name" && n==1) {
         const auto name=playertext::Name(playertext::Decode(arg,playertext::MaxBytes));
         if(name.empty() || p.name==name) return;
+        const auto old=Label(id);
         p.name=name;
-        AnnounceJoin(id);
+        if(p.announced) Announce(old+" 改名为「"+name+"」");
+        else AnnounceJoin(id);
         for(auto &user:players) user.nextRoster=0;
     } else if(cmd=="chat") {
         if(n!=1 || now<p.nextChat || playertext::Decode(arg,playertext::MaxChat).empty()) return;

@@ -199,7 +199,11 @@ void Social()
     for(int id:{1,2}) CHECK(Read(c,id).notice=="system 「小明」 #2 加入了游戏");
     c.Command(2,"name 42");
     for(int id:{1,2}) CHECK(Read(c,id).notice=="names 1:41 2:42");
+    for(int id:{1,2}) CHECK(Read(c,id).notice=="system 「小明」 #2 改名为「B」");
     c.Command(1,"rcon_auth unit-test");
+    c.Command(2,"name 42");
+    c.Command(2,"name 0A");
+    for(int id:{1,2}) CHECK(Read(c,id).notice.empty());
     CHECK(Read(c,1).notice=="RCON authenticated.");
     for(auto bad:{"mute_chat 1","mute_chat 9","mute_chat 2 0","mute_chat 2 3601","unmute_chat 2 1"}) {
         c.Command(1,bad);
