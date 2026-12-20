@@ -36,10 +36,21 @@ struct Simulation {
     int kills{}, weapon{Hammer};
     // -1 is unlimited; an empty owned slot (0) is not a missing slot.
     static constexpr int Missing=-2;
-    static constexpr std::array<int,WeaponCount> SpawnAmmo{-1,10,Missing,Missing,Missing};
+    static constexpr std::array<int,WeaponCount> SpawnAmmo{-1,10,Missing,Missing,Missing,Missing};
     std::array<int, WeaponCount> ammo=SpawnAmmo;
     bool Owns(int w) const { return w>=0 && w<WeaponCount && ammo[w]!=Missing; }
-    void GrantAll() { ammo={-1,10,10,10,10}; }
+    void GrantAll() { ammo={-1,10,10,10,10,ammo[Ninja]}; }
+    struct NinjaState {
+        static constexpr float Duration=15.f, Delay=.8f, Respawn=90.f;
+        // HandleNinja decrements the 200 ms counter before moving.
+        static constexpr float Dash=.2f-1.f/tuning::TickRate;
+        float remaining{},dash{},speed{};
+        V3 direction{};
+        int previous{Hammer};
+        uint32_t hits{};
+    } ninja;
+    void GiveNinja();
+    void EndNinja();
     HookLine hook;
 
     std::vector<Bot> bots;
@@ -80,7 +91,12 @@ private:
     // A room steps one view per player. Integrate the shared world once,
     // but allow every player to interact with its bodies and pickups.
     friend struct Room;
+    friend struct Controller;
     bool advanceWorld{true};
+    bool allowNinja{true};
+    void BeginDash();
+    void NinjaTick(float dt,bool predict);
+    void DashStep(float dt,bool predict);
     uint32_t heldTargets{};
 
     struct Contact {

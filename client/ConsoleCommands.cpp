@@ -65,7 +65,7 @@ void RegisterPlayer(Registry &local)
         [](App &app,ConsolePage &,std::string_view) { app.DisconnectRoom(); return true; }});
     local.push_back({"echo","echo <text>","Print text as-is.",
         [](App &,ConsolePage &out,std::string_view arg) { out.Notice(std::string(arg)); return true; }});
-    local.push_back({"weapon","weapon 1..5","1 Hammer, 2 Gun, 3 Shotgun, 4 Grenade, 5 Laser.",
+    local.push_back({"weapon","weapon 1..6","1 Hammer, 2 Gun, 3 Shotgun, 4 Grenade, 5 Laser, 6 Ninja (timed pickup).",
         [](App &app,ConsolePage &out,std::string_view arg) {
             const auto slot=Number<int>(arg,1,WeaponCount);
             if(!slot) return false;

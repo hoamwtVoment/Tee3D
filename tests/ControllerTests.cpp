@@ -304,6 +304,8 @@ void InstalledMaps()
         Controller c(Verify);
         CHECK(c.SetStartMap(cfg.map));
         CHECK(c.Join()==1 && c.Join()==2 && c.Map()==entry.id);
+        c.Command(1,"i ninja1");
+        c.Command(2,"i ninja1");
         c.Command(2,"i map1");
         const auto marker="map1 "+std::to_string(entry.checksum)+" ";
         CHECK(Read(c,2).notice.starts_with(marker));
@@ -342,6 +344,27 @@ void InstalledMaps()
             CHECK(frame.game.pickups.size()==entry.pickups.size());
         }
     }
+}
+
+void NinjaCapability()
+{
+    Controller c(Verify);
+    CHECK(c.Join()==1 && c.Join()==2);
+    c.Command(1,"i ninja1");
+    c.Command(1,"give ninja");
+    CHECK(!Read(c,1).game.Owns(Ninja));
+    c.Command(1,"rcon_auth unit-test");
+    c.Command(1,"give ninja");
+    CHECK(Read(c,1).game.weapon==Ninja);
+    c.Command(1,"i 512 0 0 -1 0 1.57 6.75");
+    c.Tick();
+    const auto game=Read(c,1).game;
+    CHECK(game.ninja.dash>0 && game.ninja.remaining<15);
+    const auto legacy=Read(c,2).game;
+    for(const auto &b:legacy.bots) CHECK(b.weapon!=Ninja);
+    for(const auto &item:legacy.pickups) CHECK(item.weapon!=Ninja);
+    c.Command(2,"i ninja1");
+    CHECK(Read(c,2).game.pickups.size()==game.pickups.size());
 }
 
 void SpectatorChat()
@@ -588,6 +611,7 @@ int main()
     ChatFeedback();
     ConfigAndLog();
     InstalledMaps();
+    NinjaCapability();
     SpectatorChat();
     VoteChat();
     RemoteJumps();

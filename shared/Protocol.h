@@ -44,7 +44,21 @@ template<class IO> void Transfer(IO &io,Simulation &s)
            s.hammerFromLeft,s.kills,s.weapon);
     if(s.weapon<0 || s.weapon>=WeaponCount) throw Reader::Invalid{};
     vec(s.player); vec(s.velocity); vec(s.arena.spawn); vec(s.spectatorEye);
-    for(auto &n:s.ammo) fields(n);
+    // Preserve the v1 five-slot layout unless the owner equipped Ninja.
+    for(int i=0;i<Ninja;++i) fields(s.ammo[i]);
+    if(s.weapon==Ninja) {
+        auto &n=s.ninja;
+        fields(n.remaining,n.dash,n.speed,n.previous);
+        vec(n.direction);
+        if(n.remaining<=0 || n.remaining>Simulation::NinjaState::Duration ||
+           n.dash<0 || n.dash>Simulation::NinjaState::Dash || n.speed<0 ||
+           n.previous<0 || n.previous>=Ninja || (n.dash>0 && std::abs(LenSq(n.direction)-1)>.001f))
+            throw Reader::Invalid{};
+        if constexpr(std::is_same_v<IO,Reader>) s.ammo[Ninja]=-1;
+    } else if constexpr(std::is_same_v<IO,Reader>) {
+        s.ninja={};
+        s.ammo[Ninja]=Simulation::Missing;
+    }
     fields(s.hook.stage,s.hook.anchor); vec(s.hook.point);
     list(s.bots,12,[&](Bot &b){
         vec(b.pos); vec(b.velocity);

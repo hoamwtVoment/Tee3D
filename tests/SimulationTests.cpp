@@ -114,7 +114,7 @@ void VerticalContacts()
             Simulation s;
             s.InitWorld();
             s.GrantAll();
-            s.Select(w);
+            if(w==Ninja) s.GiveNinja(); else s.Select(w);
             s.SetViewMode(mode);
             s.bots.resize(1);
             s.bots[0].pos={0,2*s.BodyRadius,0};
@@ -525,7 +525,7 @@ void CloseRangeAndPickups()
     {
         s.InitWorld();
         s.GrantAll();
-        s.Select(w);
+        if(w==Ninja) s.GiveNinja(); else s.Select(w);
         if(w == Hammer)
         {
             s.inputFrame.mouseDown[1] = true;

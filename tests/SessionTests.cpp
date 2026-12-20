@@ -247,6 +247,17 @@ int main()
     ZoomAudio();
     MovementPrediction();
     {
+        Simulation s;
+        s.InitWorld();
+        s.GiveNinja();
+        Prediction replay;
+        replay.Sent({2,512,0,0,6.75f,false});
+        replay.Sent({3,0,0,0,6.75f,false});
+        replay.Reconcile(s,1,s.player,0,false);
+        CHECK(s.ninja.dash>0 && s.player.z<-4 && s.fireCooldown>0);
+        CHECK(s.bots.front().health==10 && s.kills==0);
+    }
+    {
         App view;
         view.InitWorld();
         view.UpdateCamera();

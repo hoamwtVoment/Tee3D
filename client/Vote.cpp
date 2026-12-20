@@ -24,7 +24,7 @@ void App::SetSpectator(bool value,bool announce)
     attackAge=100;
     velocity={};
     respawn=0;
-    if(value) spectatorEye=camEye;
+    if(value) { EndNinja(); spectatorEye=camEye; }
     else {
         SpawnPlayer();
         yaw=arena.startYaw;

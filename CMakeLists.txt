@@ -18,6 +18,7 @@ add_library(tee_simulation STATIC
     shared/Impacts.cpp
     shared/TargetPhysics.cpp
     shared/Movement.cpp
+    shared/Ninja.cpp
     shared/Motion.cpp
     shared/PlayerText.cpp
     shared/Directory.cpp
@@ -72,7 +73,7 @@ if(BUILD_TESTING)
             set_tests_properties(directory_loopback PROPERTIES TIMEOUT 110 RUN_SERIAL TRUE)
         endif()
     endif()
-    foreach(suite Simulation Impact Motion Arena Room Controller Aim)
+    foreach(suite Simulation Impact Motion Arena Room Controller Aim Ninja)
         string(TOLOWER "${suite}" name)
         add_executable(${name}_tests tests/${suite}Tests.cpp)
         target_link_libraries(${name}_tests PRIVATE tee_room)

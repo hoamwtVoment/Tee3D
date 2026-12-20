@@ -35,7 +35,7 @@ void Simulation::PredictMovement(float dt)
     advanceWorld=false;
     if(inputFrame.mousePressed[1] && hook.stage==HookLine::Stage::Returning) hook={};
     if(inputFrame.mouseDown[1] && !hook.Visible()) SyncCamera();
-    MovePlayer(dt);
+    NinjaTick(dt,true);
     advanceWorld=advance;
     bots=std::move(targets);
     sounds=std::move(events);

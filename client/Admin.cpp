@@ -94,6 +94,10 @@ void App::AdminCommand(std::string_view command,std::string_view arg)
         else SpawnPlayer();
         UpdateCamera();
         console.remote.Notice("Respawned.");
+    } else if(command=="give" && arg=="ninja") {
+        if(respawn>0 || spectator) { console.remote.Notice("Join or respawn first.",true); return; }
+        GiveNinja();
+        console.remote.Notice("Ninja equipped.");
     } else if(command=="give" && arg=="all") {
         if(respawn>0 || spectator) { console.remote.Notice("Join or respawn first.",true); return; }
         health=armor=10;
@@ -123,10 +127,11 @@ void RegisterAdmin(Registry &remote)
         [](App &app,ConsolePage &,std::string_view) { app.AdminCommand("reset",{}); return true; }});
     remote.push_back({"respawn","respawn","Return to spawn.",
         [](App &app,ConsolePage &,std::string_view) { app.AdminCommand("respawn",{}); return true; }});
-    remote.push_back({"give","give all","Fill health, armor and ammo.",
+    remote.push_back({"give","give all|ninja","Refill inventory or equip Ninja for 15 seconds.",
         [](App &app,ConsolePage &,std::string_view arg) {
-            if(Lower(arg)!="all") return false;
-            app.AdminCommand("give","all");
+            const auto item=Lower(arg);
+            if(item!="all" && item!="ninja") return false;
+            app.AdminCommand("give",item);
             return true;
         }});
     remote.push_back({"map","map <name|id>","Load an installed map.",

@@ -56,6 +56,7 @@ void Simulation::SpawnPlayer()
     attackAge = 100;
     hammerFromLeft = false;
     weapon = Hammer;
+    ninja={};
     ammo=SpawnAmmo;
     grounded = doubleJump = true;
     effects.push_back({EffectKind::Spawn, player + BodyOffset});
@@ -135,7 +136,11 @@ void Simulation::UpdatePickups(float dt)
         }
         if(spectator || respawn > 0 || LenSq(player - item.pos) > 1.25f * 1.25f)
             continue;
-        if(item.type == PickupType::WeaponItem)
+        if(item.type==PickupType::WeaponItem && item.weapon==Ninja) {
+            if(!allowNinja) continue;
+            GiveNinja();
+        }
+        else if(item.type == PickupType::WeaponItem)
         {
             if(ammo[item.weapon] == 10)
                 continue;
@@ -158,7 +163,8 @@ void Simulation::UpdatePickups(float dt)
         }
         effects.push_back({EffectKind::Pickup, item.pos + V3{0, .78f, 0}});
         item.visible = false;
-        item.timer = item.type == PickupType::WeaponItem ? 10.f : 12.f;
+        item.timer = item.type!=PickupType::WeaponItem ? 12.f :
+                     item.weapon==Ninja ? NinjaState::Respawn : 10.f;
     }
 }
 
@@ -195,7 +201,7 @@ void Simulation::Step(float dt)
             hook = {};
         if(inputFrame.mouseDown[1] && !hook.Visible())
             SyncCamera();
-        MovePlayer(dt);
+        NinjaTick(dt,false);
     }
     else {
         if(spectator) MoveSpectator(dt);
@@ -208,7 +214,7 @@ void Simulation::Step(float dt)
     UpdatePickups(dt);
     // A moving player's rendered pose and input ray must use the same frame.
     SyncCamera();
-    if(!spectator && !respawn && !fireCooldown && (inputFrame.mouseDown[0] || inputFrame.mousePressed[0])) {
+    if(weapon!=Ninja && !spectator && !respawn && !fireCooldown && (inputFrame.mouseDown[0] || inputFrame.mousePressed[0])) {
         Fire();
         if(weapon==Gun) fireCooldown=std::max(0.f,fireCooldown-carry);
     }

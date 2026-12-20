@@ -399,6 +399,25 @@ int main(int argc,char**argv)
             submit("give all");
             if(!spin([&]{return b.armor==10 && b.Owns(Grenade);})) return 72;
             if(!a.console.remote.Locked()) return 73;
+            submit("give ninja");
+            if(!spin([&]{return b.weapon==Ninja && b.ninja.remaining>0;})) return 100;
+            b.SetConsole(false);
+            b.SetPaused(false);
+            const auto before=b.player;
+            b.pitch=PI/2;
+            b.inputFrame.mousePressed[0]=true;
+            b.UpdateInput(.01f);
+            b.inputFrame={};
+            if(!spin([&] {
+                for(const auto &peer:a.bots)
+                    if(peer.peerId==b.network.Id() && peer.weapon==Ninja && peer.attackAge<.5f &&
+                       peer.pos.y>before.y+1 && b.player.y>before.y+1) return true;
+                return false;
+            })) return 101;
+            std::puts("Ninja: local dash and authoritative peer movement passed.");
+            b.inputFrame.keysPressed[VK_F2]=true;
+            b.UpdateInput(.01f);
+            b.inputFrame={};
             submit("rcon_logout");
             if(!spin([&]{return b.console.remote.mode==Console::Mode::Password;})) return 74;
             const float start=b.time;

@@ -39,6 +39,11 @@ void KillFeed::Draw(Renderer &r,float scale,bool stats) const
         const float cx=x2-29*scale;
         if(entry.cause==Death::World)
             r.Label(cx-10*scale,y+6*scale,font,">",red);
+        else if(entry.cause==Ninja) {
+            r.RoundRect(cx-21*scale,y+16*scale,13*scale,5*scale,2*scale,red);
+            r.RoundRect(cx-8*scale,y+15*scale,30*scale,6*scale,3*scale,light);
+            r.RoundRect(cx-10*scale,y+10*scale,4*scale,16*scale,2*scale,gold);
+        }
         else if(const auto *sprite=tee3d::assets::FindSprite(icons[entry.cause])) {
             const auto &atlas=r.gameAtlas;
             const auto uv=tee3d::assets::Uv(*sprite,atlas.width,atlas.height);

@@ -43,6 +43,7 @@ void Prediction::Reconcile(Simulation &game,uint32_t ack,V3 previous,float previ
         f.keysDown['S']=(m.buttons&4)!=0;
         f.keysDown['D']=(m.buttons&8)!=0;
         f.keysPressed[VK_SPACE]=(m.buttons&64)!=0;
+        f.mousePressed[0]=(m.buttons&512)!=0;
         f.mouseDown[1]=(m.buttons&256)!=0;
         f.mousePressed[1]=(m.buttons&1024)!=0;
         game.PredictMovement(1.f/tuning::TickRate);
@@ -55,7 +56,7 @@ void Prediction::Reconcile(Simulation &game,uint32_t ack,V3 previous,float previ
     game.frontView=front;
     game.cameraDistance=zoom;
     const auto delta=previous-game.player;
-    if(LenSq(delta)<1.5f*1.5f) {
+    if(!game.ninja.dash && LenSq(delta)<1.5f*1.5f) {
         offset=delta;
         game.stride=previousStride;
         Display(game);
@@ -71,7 +72,7 @@ void Prediction::Advance(Simulation &game,float dt)
     game.player=game.player-offset;
     game.PredictMovement(dt);
     // 35 ms half-life, independent of snapshot and display refresh rates.
-    offset=offset*std::exp(-20.f*dt);
+    offset=game.ninja.dash ? V3{} : offset*std::exp(-20.f*dt);
     Display(game);
 }
 

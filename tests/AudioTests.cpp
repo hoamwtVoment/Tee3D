@@ -89,6 +89,7 @@ void CheckEvents()
     for(int w=Hammer;w<WeaponCount;++w) {
         s.InitWorld();
         s.GrantAll();
+        if(w==Ninja) s.GiveNinja();
         if(w==Hammer) s.bots.front().pos={0,0,-2.2f};
         s.inputFrame.keysPressed['1'+w]=true;
         s.inputFrame.mousePressed[0]=true;

@@ -140,7 +140,7 @@ void MigratedData()
     CHECK(s.arena.solids.size()==25 && s.arena.garden.size()==28);
     CHECK(s.arena.garden.front().kind==Decoration::Tree && s.arena.garden[12].kind==Decoration::Fence);
     CHECK(s.arena.garden.back().kind==Decoration::Shrub);
-    CHECK(s.bots.size()==4 && s.pickups.size()==23);
+    CHECK(s.bots.size()==4 && s.pickups.size()==24);
     constexpr V3 targets[]={{-25.6f,32.48f,-6},{24.32f,34.8f,-7},{17.92f,13.92f,8},{-12.8f,4.64f,10}};
     for(size_t i=0;i<s.bots.size();++i) {
         const auto &b=s.bots[i];
@@ -153,7 +153,7 @@ void MigratedData()
     CHECK(Len(s.arena.landings.back()-V3{-3,37.12f,-15})<Epsilon);
     CHECK(!s.arena.Load(ArenaId(300),s.bots,s.pickups));
     CHECK(!s.arena.error.empty() && s.arena.id==ArenaId::DM1);
-    CHECK(s.arena.solids.size()==25 && s.bots.size()==4 && s.pickups.size()==23);
+    CHECK(s.arena.solids.size()==25 && s.bots.size()==4 && s.pickups.size()==24);
 }
 
 void LayoutAndRespawn()

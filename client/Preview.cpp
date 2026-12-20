@@ -60,7 +60,7 @@ HRESULT Gallery(App &app, const std::filesystem::path &folder, bool full, std::o
     app.inputFrame = {};
     CAPTURE(shot("first-person.png"));
     for(int item=Gun;item<WeaponCount;++item) {
-        app.Select(item);
+        if(item==Ninja) app.GiveNinja(); else app.Select(item);
         const std::string file = "first-" + std::to_string(item+1) + ".png";
         CAPTURE(shot(file.c_str()));
     }
@@ -403,11 +403,12 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const bool motion=mode==L"--motion";
     const bool benchmark=mode==L"--benchmark";
     const bool browser=mode==L"--capture-browser";
+    const bool ninja=mode==L"--capture-ninja";
     const bool hammer=mode==L"--capture-hammer";
     const bool credits=mode==L"--capture-credits";
     const bool start=mode==L"--capture-start";
     const bool english=mode==L"--capture-english";
-    if(!full && !motion && !benchmark && !browser && !hammer && !credits && !start && !english && mode!=L"--capture") {
+    if(!full && !motion && !benchmark && !browser && !ninja && !hammer && !credits && !start && !english && mode!=L"--capture") {
         LocalFree(args);
         return std::nullopt;
     }
@@ -446,6 +447,25 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
             save("settings.png");
             app.menu.page=Menu::About;
             save("about.png");
+        }
+        else if(ninja) {
+            app.InitWorld(ArenaId::DM1);
+            app.pickups.back().visible=true;
+            auto save=[&](const char *file) {
+                if(FAILED(result)) return;
+                app.UpdateCamera();
+                app.DrawScene();
+                result=app.r.SaveFrame(folder/file);
+            };
+            save("pickup.png");
+            app.GiveNinja();
+            save("ninja.png");
+            app.SetViewMode(1);
+            save("first.png");
+            app.SetViewMode(0);
+            app.Fire();
+            for(int i=0;i<4;++i) app.Step(.02f);
+            save("dash.png");
         }
         else if(hammer) result=HammerPreview(app,folder);
         else if(credits) result=CreditsPreview(app,folder);

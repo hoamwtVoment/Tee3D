@@ -28,6 +28,7 @@ constexpr Sight sights[WeaponCount] = {
     {"weapon_shotgun_cursor", "weapon_shotgun_projectile", 34},
     {"weapon_grenade_cursor", "weapon_grenade_projectile", 23},
     {"weapon_laser_cursor",   "weapon_laser_projectile",   27},
+    {"weapon_hammer_cursor",  nullptr,                     0},
 };
 
 void Icon(Renderer& r, std::string_view name, float cx, float cy,
@@ -67,6 +68,17 @@ void Meters(App& app, float scale)
             Icon(app.r, "hud_armor_empty", x, y + step, 22 * scale, 26 * scale, empty);
         if(sight.ammo && i < app.ammo[app.weapon])
             Icon(app.r, sight.ammo, x, y + step * 2, sight.ammoSize * scale, sight.ammoSize * scale);
+    }
+    if(app.weapon==Ninja) {
+        constexpr float gold[]={1,.76f,.27f,1},ice[]={.42f,.92f,1,1};
+        const float top=y+step*2;
+        const auto label="NINJA  "+std::to_string(int(std::ceil(app.ninja.remaining)))+"s";
+        app.r.RoundRect(14*scale,top-14*scale,296*scale,29*scale,9*scale,ink);
+        app.r.Label(23*scale,top-10*scale,18*scale,label,white);
+        const float left=139*scale;
+        app.r.RoundRect(left,top-7*scale,160*scale*app.ninja.remaining/Simulation::NinjaState::Duration,7*scale,3*scale,gold);
+        const float ready=1-std::clamp(app.fireCooldown/Simulation::NinjaState::Delay,0.f,1.f);
+        if(ready>0) app.r.RoundRect(left,top+3*scale,160*scale*ready,4*scale,2*scale,ice);
     }
     if(sight.ammo && app.ammo[app.weapon] == 0)
     {

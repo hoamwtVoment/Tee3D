@@ -65,19 +65,23 @@ void Simulation::MoveTargets(float dt)
 void Simulation::ResolveBodies()
 {
     const bool local=!spectator && respawn<=0;
+    // A later seat must not push an earlier seat back mid-dash.
+    auto dashing=[](const Bot &b) {
+        return b.weapon==Ninja && b.attackAge<NinjaState::Dash-.00001f;
+    };
     // A chained group needs multiple passes to propagate contact instead
     // of projecting the first character through its next neighbour.
     for(int pass=0;rules.playerCollision && pass<8;++pass) {
         if(local) arena.Constrain(player,velocity);
         for(int i=0;i<int(bots.size());++i) {
             Bot &b=bots[i];
-            if(!b.alive) continue;
+            if(!b.alive || dashing(b)) continue;
             const Ball ball{b.pos,b.velocity};
             arena.Constrain(b.pos,b.velocity);
-            if(local) Separate({player,velocity},ball,arena);
+            if(local && ninja.dash<=0) Separate({player,velocity},ball,arena);
             for(int j=0;j<i;++j) {
                 Bot &other=bots[j];
-                if(other.alive) Separate({other.pos,other.velocity},ball,arena);
+                if(other.alive && !dashing(other)) Separate({other.pos,other.velocity},ball,arena);
             }
         }
     }

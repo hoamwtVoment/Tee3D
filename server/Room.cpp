@@ -133,6 +133,7 @@ void Room::Observe(int id,bool value)
     ReleaseTarget(int(world.bots.size())+id-1);
     seats[id].emote=-1;
     seats[id].emoteLeft=0;
+    s.EndNinja();
     s.spectatorEye=s.camEye;
     s.inputFrame={};
     s.hook={};
@@ -207,6 +208,7 @@ void Room::CommitView(int id)
         target.armor=b.armor;
         target.health=b.health;
         if(!b.alive) {
+            target.EndNinja();
             target.respawn=2.2f;
             target.hook={};
             target.SetMessage("RESPAWNING");

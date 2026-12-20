@@ -15,13 +15,13 @@ void ApplyDamage(float &health,float &armor,float damage)
 
 const char* Simulation::WeaponName(Weapon w)
 {
-    constexpr const char* names[WeaponCount] = {"HAMMER", "GUN", "SHOTGUN", "GRENADE", "LASER"};
+    constexpr const char* names[WeaponCount] = {"HAMMER", "GUN", "SHOTGUN", "GRENADE", "LASER", "NINJA"};
     return w >= 0 && w < WeaponCount ? names[w] : "";
 }
 
 void Simulation::Select(int w)
 {
-    if(!Owns(w) || w == weapon)
+    if(!Owns(w) || w == weapon || weapon==Ninja)
         return;
     weapon = w;
     Sound(Cue::Switch,player+BodyOffset,.55f);
@@ -65,6 +65,7 @@ void Simulation::TakeDamage(float amount,int cause)
     if(health <= 0)
     {
         deaths.push_back({Death::Self,cause});
+        EndNinja();
         respawn = 2.2f;
         hook = {};
         effects.push_back({EffectKind::Frag, player + BodyOffset});
@@ -101,6 +102,7 @@ void Simulation::Fire()
 {
     if(spectator || respawn > 0 || fireCooldown > 0 || !Owns(weapon))
         return;
+    if(weapon==Ninja) { BeginDash(); return; }
     if(ammo[weapon] == 0)
     {
         if(weapon != Gun)

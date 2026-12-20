@@ -27,6 +27,21 @@ struct Toy {
             Color::Hex(rgb),s*.017f,Paint::Satin);
     }
 
+    void blade() const {
+        round(-.32f,0,.62f,.15f,0x302940);
+        for(int i=0;i<4;++i) round(-.55f+i*.132f,0,.048f,.163f,0xd64a41);
+        round(-.63f,0,.075f,.185f,0xffbc45);
+        part(0,0,.1f,.49f,.27f,0x322943);
+        part(.042f,0,.055f,.42f,.255f,0xffbb3a,.011f);
+        part(.8f,0,1.52f,.192f,.097f,0x77bddd);
+        part(.8f,-.063f,1.52f,.068f,.111f,0xf4ffff,.004f);
+        for(int i=0;i<6;++i) {
+            const float h=.183f-i*.029f;
+            part(1.58f+.045f*i,.103f-h*.5f,.056f,h,.09f,0xdcfaff,.009f);
+        }
+        part(.13f,0,.126f,.212f,.128f,0xffbf48,.01f);
+    }
+
     void draw(Weapon kind, Color hand) const {
         constexpr uint32_t white = 0xe7e6df, steel = 0xa9b1be, dark = 0x44485b;
         V3 grasp = point(-.24f,-.155f);
@@ -95,6 +110,26 @@ void DrawHeldItem(Renderer &r, const Actor &actor, V3 center, Color hand)
     mount += (-ahead*.13f+vertical*.055f)*(kick*s);
     ahead = Normalize(ahead+vertical*(kick*.17f));
     vertical = Cross(right,ahead);
+    if(actor.held==Ninja) {
+        // Teeworlds swing key times in turns, remapped into the aim plane.
+        constexpr float times[]={0,.1f,.15f,.42f,.5f,1};
+        constexpr float turns[]={-.25f,-.05f,.35f,.40f,.35f,-.25f};
+        const float t=std::clamp(actor.attackAge*2,0.f,1.f);
+        int i=1;
+        while(i<5 && times[i]<t) ++i;
+        const float swing=std::lerp(turns[i-1],turns[i],(t-times[i-1])/(times[i]-times[i-1]));
+        const float angle=fp ? .52f-1.92f*swing : -.15f-2*PI*swing;
+        const V3 axis=ahead*std::cos(angle)+vertical*std::sin(angle);
+        const V3 grip=fp ? mount : center+right*1.02f+ahead*.36f;
+        Toy sword{r,grip+axis*(.28f*s),axis,Cross(right,axis),right,s};
+        sword.blade();
+        Oval(r,grip,V3{.38f,.35f,.38f}*s,hand,s*.036f);
+        if(t<.38f) {
+            const float glow=s*(.25f+.27f*std::sin(t*8));
+            r.Mark(Decal::Glint,sword.point(1.62f,0),r.cameraRight*glow,r.cameraUp*glow,Color::Hex(0xc2ffff));
+        }
+        return;
+    }
     const Toy toy{r,mount,ahead,vertical,right,s};
     toy.draw(actor.held,hand);
 
@@ -132,6 +167,15 @@ void DrawPickups(Renderer &r, const Simulation &game)
         V3 at = p.pos+Up*(.782f+.072f*std::sin(phase));
         const float distance = Dot(at-r.eye,r.cameraForward);
         if(distance < .75f || (game.firstPerson && distance < 1.48f) || !view.Contains(at,2.5f)) continue;
+        if(prop && p.weapon==Ninja) {
+            const V3 axis=Normalize(r.cameraRight+r.cameraUp*.38f);
+            Toy sword{r,at-axis*.52f,axis,Cross(axis,r.cameraForward),-r.cameraForward,.9f};
+            sword.blade();
+            const float shine=.22f+.13f*std::sin(phase*2);
+            r.Mark(Decal::Glint,sword.point(1.56f,0)-r.cameraForward*.066f,
+                   r.cameraRight*shine,r.cameraUp*shine,Color::Hex(0xfff2ae));
+            continue;
+        }
         const char *name = prop ? names[p.weapon] :
             (p.type==PickupType::HealthItem ? "pickup_health" : "pickup_armor");
         const auto &rect = tee3d::assets::FindSprite(name)->packed;

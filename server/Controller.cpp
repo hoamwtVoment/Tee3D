@@ -323,6 +323,7 @@ void Controller::Command(int id,std::string_view line)
     const size_t n=words.count-1;
     if(cmd=="i") {
         if(n==1 && arg=="kill1") { p.killFeed=true; return; }
+        if(n==1 && arg=="ninja1") { p.ninja=true; return; }
         if(n==1 && arg=="map1") { p.mapChecksum=true; return; }
         if(n==1 && arg=="social1") {
             p.social=true;
@@ -413,6 +414,13 @@ void Controller::Command(int id,std::string_view line)
             Log(mute ? "mute_chat" : "unmute_chat",id,who);
             if(!p.social) p.Notify(mute ? "Player muted." : "Player unmuted.");
         }
+    } else if(cmd=="give" && n==1 && arg=="ninja" && p.ninja) {
+        auto &game=room.seats[id].game;
+        if(game.respawn>0 || game.spectator) { p.Notify("Join or respawn first."); return; }
+        game.allowNinja=true;
+        game.GiveNinja();
+        Log("give_ninja",id);
+        p.Notify("Ninja equipped.");
     } else if(cmd=="give" && n==1 && arg=="all") {
         room.Give(id);
         Log("give_all",id);
@@ -465,7 +473,7 @@ void Controller::PublishDeaths()
             const auto line="frag "+std::to_string(++killSerial)+" "+std::to_string(killer)+" "+
                 std::to_string(victim)+" "+std::to_string(death.cause)+" "+name(killer)+" "+name(victim);
             for(auto &viewer:players)
-                if(viewer.occupied && !viewer.kicked && viewer.killFeed) viewer.Notify(line);
+                if(viewer.occupied && !viewer.kicked && viewer.killFeed && (death.cause!=Ninja || viewer.ninja)) viewer.Notify(line);
         }
     }
 }
@@ -477,6 +485,7 @@ void Controller::Tick()
     for(int id=1;id<=Room::MaxUsers;++id) {
         if(Kicked(id)) continue;
         const auto &p=players[id];
+        room.seats[id].game.allowNinja=p.ninja;
         const auto idle=now-p.lastInput;
         if(idle>8*Second) { Log("timeout",id); Remove(id); continue; }
         if(idle>Second/2) {
@@ -528,6 +537,10 @@ std::string Controller::Frame(int id,bool *notice)
     }
     header<<'\n';
     auto snapshot=room.Snapshot(id);
+    if(!viewer.ninja) {
+        std::erase_if(snapshot.pickups,[](const Pickup &item){ return item.weapon==Ninja; });
+        for(auto &b:snapshot.bots) if(b.weapon==Ninja) b.weapon=Hammer;
+    }
     wire::Writer frame{header.str()};
     try {
         wire::Transfer(frame,snapshot);

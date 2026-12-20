@@ -4,7 +4,7 @@
 
 namespace tee {
 
-enum Weapon { Hammer = 0, Gun, Shotgun, Grenade, Rifle, WeaponCount };
+enum Weapon { Hammer = 0, Gun, Shotgun, Grenade, Rifle, Ninja, WeaponCount };
 enum class PickupType { WeaponItem, HealthItem, ArmorItem };
 enum class EffectKind { Hit, Frag, Spawn, Burst, Pickup };
 

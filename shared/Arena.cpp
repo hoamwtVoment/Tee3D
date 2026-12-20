@@ -153,7 +153,7 @@ std::string Parse(ArenaEntry &entry,std::string_view payload)
             Bot b;
             int w;
             if(entry.bots.size()>=4 || !(row>>b.pos.x>>b.pos.y>>b.pos.z>>b.color>>w>>b.yaw) ||
-               b.color<0 || b.color>1 || w<0 || w>=WeaponCount || !Between(b.yaw,-PI,PI))
+               b.color<0 || b.color>1 || w<0 || w>=Ninja || !Between(b.yaw,-PI,PI))
                 return at("invalid bot");
             b.spawn=b.pos;
             b.weapon=Weapon(w);
@@ -168,6 +168,11 @@ std::string Parse(ArenaEntry &entry,std::string_view payload)
             if(type=="health") p.type=PickupType::HealthItem;
             else if(type=="armor") p.type=PickupType::ArmorItem;
             else if(type!="weapon") return at("unknown pickup type");
+            if(p.weapon==Ninja) {
+                if(p.type!=PickupType::WeaponItem) return at("invalid Ninja pickup");
+                p.visible=false;
+                p.timer=Simulation::NinjaState::Respawn;
+            }
             entry.pickups.push_back(p);
         } else if(kind=="tree" || kind=="fence" || kind=="shrub") {
             Decoration d;

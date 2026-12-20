@@ -1,5 +1,5 @@
 T3MAP 1
-checksum 25d0e1e8
+checksum d71d6012
 id 1
 name DM1
 bounds 34.3 21
@@ -63,6 +63,7 @@ pickup 2 -28.16 32.48 -9 weapon
 pickup 2 29.439999 25.519999 3 weapon
 pickup 3 -33.28 23.199999 6 weapon
 pickup 3 30.72 9.28 -12 weapon
+pickup 5 5.12 23.199999 -3 weapon
 tree -18 -16 50 1.27 -Z
 tree 23 -12 50 1.08 -Z
 tree 10 -19 50 0.94 -Z
