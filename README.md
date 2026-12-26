@@ -28,7 +28,9 @@
 
 **Joining friends?** Open **Esc → 服务器列表** (Servers) to browse public rooms. No setup is needed on a fresh install. You can also [choose another directory](docs/guide.md#server-browser) or enter the host's `IPv4:port` under **Esc → 游戏** (Game) and press **Enter**.
 
-**On Linux**, extract `Tee3D-Client-Linux-x64.tar.gz` and run `./tee3d` from the extracted directory. You need OpenGL 4.2 and a Chinese font. [Dependencies and source build](docs/guide.md#linux-client)
+**Hosting?** Run `tee3d-server.exe` from the same folder and leave it open. The bundle includes `server.cfg`. On the same PC, press F1 and enter `connect 127.0.0.1:21451`, then compare fingerprints. [Hosting guide](docs/guide.md#hosting)
+
+**On Linux**, extract `Tee3D-Linux-x64.tar.gz` and run `./tee3d` from the extracted directory. You need OpenGL 4.2 and a Chinese font. [Dependencies and source build](docs/guide.md#linux-client)
 
 ## Learn the ropes
 

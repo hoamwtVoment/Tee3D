@@ -5,7 +5,7 @@ namespace {
 
 constexpr ULONGLONG TimeoutMs=6000;
 
-bool Pinned(CtxtHandle &context,std::string_view pin)
+bool Pinned(CtxtHandle &context,std::string_view pin,std::string &peerPin)
 {
     PCCERT_CONTEXT cert=nullptr;
     if(QueryContextAttributesW(&context,SECPKG_ATTR_REMOTE_CERT_CONTEXT,&cert)!=SEC_E_OK ||
@@ -17,9 +17,11 @@ bool Pinned(CtxtHandle &context,std::string_view pin)
     CertFreeCertificateContext(cert);
     constexpr char hex[]="0123456789abcdef";
     if(!ok || size!=sizeof(digest) || pin.size()!=2*sizeof(digest)) return false;
-    for(size_t i=0;i<sizeof(digest);++i)
-        if(pin[i*2]!=hex[digest[i]>>4] || pin[i*2+1]!=hex[digest[i]&15]) return false;
-    return true;
+    for(auto byte:digest) {
+        peerPin+=hex[byte>>4];
+        peerPin+=hex[byte&15];
+    }
+    return peerPin==pin;
 }
 
 } // namespace
@@ -28,6 +30,7 @@ struct Transport::Stream {
     std::unique_ptr<RealtimeClient> live;
     sockaddr_in address{};
     Failure stage{Failure::Setup};
+    std::string peerPin;
     SOCKET socket=INVALID_SOCKET;
     bool winsock{};
     CredHandle credentials{};
@@ -170,7 +173,7 @@ struct Transport::Stream {
             first=false;
             KeepExtra(in[1].BufferType==SECBUFFER_EXTRA ? in[1].cbBuffer : 0);
             if(result==SEC_E_OK) {
-                if(!(attributes&ISC_RET_CONFIDENTIALITY) || !Pinned(context,pin)) {
+                if(!(attributes&ISC_RET_CONFIDENTIALITY) || !Pinned(context,pin,peerPin)) {
                     stage=Failure::Identity;
                     return false;
                 }

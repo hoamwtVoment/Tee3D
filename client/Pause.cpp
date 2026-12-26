@@ -509,6 +509,19 @@ public:
     void Run()
     {
         if(scale<=0) return;
+        const auto &pin=app.network.PendingPin();
+        if(!pin.empty()) {
+            Panel(96,338,"首次连接此房间");
+            RawText({32,148,1032,40},app.network.Address(),28,gold);
+            Text({32,199,1032,36},"请与房主核对服务器窗口中的 SHA-256 指纹，一致后再信任。",23);
+            RawText({32,245,1032,34},pin.substr(0,32),26);
+            RawText({32,279,1032,34},pin.substr(32),26);
+            if(Button({165,355,360,50},"取消连接"))
+                app.network.AnswerPin(app,false);
+            else if(Button({571,355,360,50},"信任并连接"))
+                app.network.AnswerPin(app,true);
+            return;
+        }
         if(app.start.AtHome()) {
             app.start.Panel(app,paint);
             return;
@@ -581,6 +594,11 @@ void App::SetPaused(bool value)
 
 void App::UpdatePause()
 {
+    if(!network.PendingPin().empty()) {
+        if(inputFrame.keysPressed[VK_ESCAPE]) network.AnswerPin(*this,false);
+        else if(inputFrame.mousePressed[0]) PauseMenu(*this,false).Run();
+        return;
+    }
     if(paused && menu.page==Menu::ConfirmCredits) {
         if(inputFrame.keysPressed[VK_ESCAPE]) menu.page=Menu::About;
         else if(inputFrame.mousePressed[0]) PauseMenu(*this,false).Run();

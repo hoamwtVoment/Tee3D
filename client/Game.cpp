@@ -46,6 +46,12 @@ void App::UpdateInput(float dt)
     }
     if(network.Connected() || (!paused && !console.open)) killFeed.Advance(dt);
     network.Poll(*this);
+    if(!network.PendingPin().empty()) {
+        if(console.open) SetConsole(false);
+        SetPaused(true);
+        UpdatePause();
+        return;
+    }
     if(start.SyncRoom(*this)) return;
     if(paused && menu.page==Menu::ConfirmCredits) {
         if(network.Connected()) network.Controls(*this,true);

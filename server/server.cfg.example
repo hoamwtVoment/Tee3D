@@ -1,4 +1,4 @@
-# Copy to server.cfg in the game server working directory.
+# Tee3D server.cfg - edit and restart tee3d-server to apply changes.
 sv_name "Tee3D"
 sv_port 21451
 sv_map dm1

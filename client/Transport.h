@@ -28,12 +28,14 @@ public:
     enum class Failure { None, Setup, Timeout, Network, Refused, Handshake, Identity, Welcome };
     Failure LastFailure() const { return failure; }
     const char *Error() const;
+    const std::string &UntrustedPin() const { return untrustedPin; }
     int Ping() const;
 
 private:
     struct Stream;
     std::unique_ptr<Stream> stream;
     Failure failure{};
+    std::string untrustedPin;
 };
 
 } // namespace tee

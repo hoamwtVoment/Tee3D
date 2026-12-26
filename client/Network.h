@@ -23,6 +23,8 @@ public:
     const std::string &Address() const { return address; }
     std::string_view RoomTitle() const { return roomTitle; }
     bool Connect(std::string_view target);
+    const std::string &PendingPin() const { return pendingPin; }
+    void AnswerPin(App &app,bool accept);
     void Disconnect();
     bool Command(std::string line);
     void Controls(App &app,bool blocked,int emote=-1);
@@ -39,7 +41,7 @@ private:
     bool udp{},social{};
     std::string address=ServerAddress::Load().Text();
     std::string roomTitle="Tee 3D";
-    std::string status;
+    std::string status,pendingPin;
 };
 
 } // namespace tee

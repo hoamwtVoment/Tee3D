@@ -14,6 +14,8 @@ public:
     static std::string Master();
     void Save() const;
     std::string TrustedPin() const;
+    bool CanRememberPin() const;
+    bool RememberPin(std::string_view digest) const;
     std::string Text() const { return host+":"+std::to_string(port); }
     const char *Host() const { return host.c_str(); }
     unsigned Port() const { return port; }

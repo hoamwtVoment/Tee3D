@@ -30,7 +30,9 @@
 
 **想和朋友联机？** 按 **Esc → 服务器列表** 浏览公开房间，新安装无需配置。也可以[切换列表服](docs/guide.zh-CN.md#server-browser)，或按 **Esc → 游戏**，在 **服务器地址** 填入房主提供的 `IPv4:端口`，按 **Enter** 直连。
 
-**Linux 玩家**：完整解压 `Tee3D-Client-Linux-x64.tar.gz`，在解压目录执行 `./tee3d`。需要 OpenGL 4.2 和中文字体。[依赖与源码构建](docs/guide.zh-CN.md#linux-client)
+**自己开房？** 同一个包里双击 `tee3d-server.exe`，保持窗口打开。默认配置已放在 `server.cfg`。本机按 F1 输入 `connect 127.0.0.1:21451`，核对指纹后连接。[开服说明](docs/guide.zh-CN.md#hosting)
+
+**Linux 玩家**：完整解压 `Tee3D-Linux-x64.tar.gz`，在解压目录执行 `./tee3d`。需要 OpenGL 4.2 和中文字体。[依赖与源码构建](docs/guide.zh-CN.md#linux-client)
 
 ## 基本操作
 

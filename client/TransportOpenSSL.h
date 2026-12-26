@@ -9,6 +9,7 @@ struct Transport::Stream {
     std::unique_ptr<RealtimeClient> live;
     sockaddr_in address{};
     Failure stage{Failure::Setup};
+    std::string peerPin;
     int socket{-1};
     SSL *ssl{};
     Clock::time_point deadline{};
@@ -85,9 +86,11 @@ struct Transport::Stream {
         unsigned size{};
         if(!peer || !X509_digest(peer.get(),EVP_sha256(),digest,&size) || size!=32) return false;
         constexpr char hex[]="0123456789abcdef";
-        for(unsigned i=0;i<size;++i)
-            if(pin[2*i]!=hex[digest[i]>>4] || pin[2*i+1]!=hex[digest[i]&15]) return false;
-        return true;
+        for(unsigned i=0;i<size;++i) {
+            peerPin+=hex[digest[i]>>4];
+            peerPin+=hex[digest[i]&15];
+        }
+        return peerPin==pin;
     }
 
     bool WriteFrame(std::string_view message)

@@ -62,7 +62,13 @@ bool Transport::Connect(const ServerAddress &target)
     stream.reset();
     failure=Failure::Setup;
     auto candidate=std::make_unique<Stream>();
-    if(!candidate->Open(target)) { failure=candidate->stage; return false; }
+    untrustedPin.clear();
+    if(!candidate->Open(target)) {
+        failure=candidate->stage;
+        if(failure==Failure::Identity && candidate->peerPin.size()==64 && target.CanRememberPin())
+            untrustedPin=candidate->peerPin;
+        return false;
+    }
     // Neither Send nor Receive can see an unverified stream.
     stream=std::move(candidate);
     failure=Failure::None;

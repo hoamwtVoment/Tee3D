@@ -68,23 +68,18 @@ Both programs read UTF-8 settings, one per line. Double-quote values containing 
 
 ## Hosting
 
-Extract `Tee3D-Linux-x64.tar.gz` from a [main build](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml?query=branch%3Amain) on Linux x64 or [build from source](#building-from-source). Direct connections require only the room server. A directory is optional.
-
-1. Run as an unprivileged user. In the working directory, provide `room.pem` (certificate chain and matching private key) and `rcon.sha256` (the 64-digit hexadecimal SHA-256 digest of a high-entropy admin password). Neither file is packaged. Keep both out of the repository.
-2. Copy [`server.cfg.example`](../server/server.cfg.example) to `server.cfg` and edit it. The default map is DM1. Rooms are unlisted by default.
-3. Run `./tee3d-server` from that directory. The game uses **TCP and UDP on the same port**, by default `21451`. Share the address and [certificate fingerprint](#certificate-fingerprint) with players.
+1. Extract the entire platform bundle to a writable folder. Double-click `tee3d-server.exe` on Windows or run `./tee3d-server` there as an unprivileged user in a Linux terminal. No directory daemon is required.
+2. First launch creates `room.pem` (certificate and private key) and `rcon.sha256` (admin password verifier). **Save the RCON password shown once in the terminal**. Redirected output omits it. To reset it, stop the room, move only `rcon.sha256` aside and restart in a terminal. Keep both files private.
+3. Edit the bundled `server.cfg` and restart to apply changes. Rooms start unlisted on DM1. When upgrading, preserve your settings and credentials. For a source build, copy the [example](../server/server.cfg.example).
+4. Keep the window open. Share the address and [certificate fingerprint](#certificate-fingerprint) with players. The default port is `21451` for both TCP and UDP. On the same PC, press F1 and enter `connect 127.0.0.1:21451`.
 
 For systemd, see the [room](../server/tee3d.service) and [directory](../mastersrv/tee3d-master.service) units. The room logs startup, joins, departures, map changes, admin actions, and errors to stderr. Use `journalctl -u tee3d.service -f` to follow it. Logs omit raw commands, passwords, and chat text.
 
 ### Certificate fingerprint
 
-If the room uses a different certificate from the one pinned by the client, the host can print its fingerprint with:
+If no fingerprint has been saved for this address and the built-in pin does not match, the client asks before joining. Compare both rows (64 hex digits) with the SHA-256 fingerprint shown in the host’s terminal. Accept only an exact match. Esc cancels without saving. The client verifies the saved fingerprint in a new handshake before exchanging game data.
 
-```sh
-openssl x509 -in room.pem -outform DER | sha256sum
-```
-
-After confirming it with the host, save only the 64 hexadecimal digits in `%LOCALAPPDATA%\Tee3D\trusted\IP_PORT.sha256` on the client. For example, a local room uses `127.0.0.1_21451.sha256`. Each address has its own pin. Without a file, the client checks its built-in pin. Players never need the private key.
+Pins are stored per address in `%LOCALAPPDATA%\Tee3D\trusted\IP_PORT.sha256`. A changed pin blocks the connection. If the host actually replaced the certificate, independently confirm the change before moving that address’s file aside and checking the new fingerprint.
 
 ### Optional directory
 
@@ -118,7 +113,7 @@ For a local test, start these in **separate terminals**. The room still needs th
 
 ## Building from source
 
-Use CMake 3.20+ and C++20 from the repository root. [CI](../.github/workflows/ci.yml) builds and runs offline tests for both platforms. [Sign in to GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) and open a successful run for the Windows ZIP or Linux tarball under **Artifacts**. Retention is 14 days. All four archives include `tee3d-mapcheck`. CI checks map round trips and compares packaged binaries and assets against the build and checkout before upload. CI doesn't deploy servers or run live-room tests.
+Use CMake 3.20+ and C++20 from the repository root. [CI](../.github/workflows/ci.yml) builds and runs offline tests for both platforms. [Sign in to GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) and open a successful run for the Windows ZIP or Linux tarball under **Artifacts**. Retention is 14 days. Each archive contains one folder with the client, room server, directory, `tee3d-mapcheck`, shared assets, `server.cfg` and quick start instructions. CI checks every file against the build and checkout, then extracts the package to test first launch, certificate confirmation, loopback joining and restart. CI doesn't deploy servers or run live-room tests.
 
 The default targets are the client on Windows and both servers on Linux. Enable both `TEE_BUILD_CLIENT` and `TEE_BUILD_SERVER` to build all three locally.
 
@@ -134,7 +129,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Linux client
 
-Extract `Tee3D-Client-Linux-x64.tar.gz`, keep `resources/` next to the executable and run `./tee3d`. The [Linux client](../client/MainSDL.cpp) uses SDL2, OpenGL 4.2, GLEW, libpng, FreeType and OpenSSL 3. Install DejaVu and WenQuanYi Zen Hei or set `TEE3D_FONT` to a Chinese font file. The optional profile file picker uses `zenity`. For all paths in this guide, replace `%LOCALAPPDATA%\Tee3D` with `$XDG_CONFIG_HOME/Tee3D` (default `~/.config/Tee3D`), including certificate pins and offline admin settings.
+Extract `Tee3D-Linux-x64.tar.gz`, keep `resources/` next to the executable and run `./tee3d`. The [Linux client](../client/MainSDL.cpp) uses SDL2, OpenGL 4.2, GLEW, libpng, FreeType and OpenSSL 3. Install DejaVu and WenQuanYi Zen Hei or set `TEE3D_FONT` to a Chinese font file. The optional profile file picker uses `zenity`. For all paths in this guide, replace `%LOCALAPPDATA%\Tee3D` with `$XDG_CONFIG_HOME/Tee3D` (default `~/.config/Tee3D`), including certificate pins and offline admin settings.
 
 Build and test on Ubuntu as follows. Xvfb, xauth and Pillow are only needed for automated checks of real menu and DM1 frames.
 
@@ -151,7 +146,7 @@ ctest --test-dir build-client --output-on-failure
 
 ### Windows server
 
-Extract `Tee3D-Server-Win64.zip` and keep `resources/maps/`. Prepare the files in [Hosting](#hosting) and run `tee3d-server.exe` from that working directory. The directory, `tee3d-master.exe`, runs independently. For a source build, use Visual Studio 2022 and set `VCPKG_ROOT` to the vcpkg installation. The loopback test also needs Python 3 and `openssl.exe` on PATH.
+Extract `Tee3D-Win64.zip` and keep `resources/maps/`. Double-click `tee3d-server.exe` and follow [Hosting](#hosting). The directory, `tee3d-master.exe`, runs independently. For a source build, use Visual Studio 2022 and set `VCPKG_ROOT` to the vcpkg installation. The loopback test also needs Python 3 and `openssl.exe` on PATH.
 
 ```powershell
 vcpkg install openssl:x64-windows-static-md

@@ -290,3 +290,7 @@ Tab  补全      F2  RCON      F1  关闭	Tab  Complete      F2  RCON      F1  C
   输入命令…	  Enter a command...
 选择 DDNet 或 Teeworlds 配置	Select a DDNet or Teeworlds configuration
 配置文件 (*.cfg)	Configuration files (*.cfg)
+首次连接此房间	First connection to this room
+请与房主核对服务器窗口中的 SHA-256 指纹，一致后再信任。	Compare this SHA-256 fingerprint with the host's server window before trusting it.
+信任并连接	Trust and connect
+无法保存房间指纹，请检查配置目录	Could not save the room fingerprint. Check the settings directory.

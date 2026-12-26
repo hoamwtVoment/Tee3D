@@ -42,7 +42,7 @@ struct NetworkClient::Session {
     std::deque<MoveSample> sent;
     wire::ControlsState input;
     bool haveInput{},predictionReady{},udp{};
-    std::string retrying;
+    std::string retrying,untrustedPin;
 
     void Run() {
         Transport transport;
@@ -50,6 +50,11 @@ struct NetworkClient::Session {
         for(int attempt=0;!stop;++attempt) {
             if(transport.Connect(endpoint) && !stop && transport.Receive(packet)) break;
             if(stop) return;
+            if(!transport.UntrustedPin().empty()) {
+                std::scoped_lock guard(mutex);
+                untrustedPin=transport.UntrustedPin();
+                return; // No application data is exchanged on the unverified stream.
+            }
             if(attempt || transport.LastFailure()==Transport::Failure::Identity ||
                transport.LastFailure()==Transport::Failure::Setup) {
                 Fail(transport.Error());
@@ -178,10 +183,25 @@ bool NetworkClient::Connect(std::string_view target)
     return true;
 }
 
+void NetworkClient::AnswerPin(App &app,bool accept)
+{
+    if(!link || pendingPin.empty()) return;
+    const auto endpoint=link->endpoint;
+    const bool saved=accept && endpoint.RememberPin(pendingPin);
+    Disconnect();
+    if(saved) {
+        app.ConnectRoom(endpoint.Text()); // New TLS handshake checks the saved fingerprint.
+    } else if(accept) {
+        status="无法保存房间指纹，请检查配置目录";
+        app.console.Notice(i18n::Text(status),true);
+    }
+}
+
 void NetworkClient::Disconnect()
 {
     if(link) link->stop=true;
     link.reset();
+    pendingPin.clear();
     id=0;
     pingMs=-1;
     udp=false;
@@ -251,6 +271,10 @@ void NetworkClient::Poll(App &app)
         udp=link->udp;
         if(!id && !link->retrying.empty()) status=i18n::Format("{0}，正在重试",{i18n::Tr(link->retrying)});
         error=link->error;
+        if(!link->untrustedPin.empty()) {
+            pendingPin.swap(link->untrustedPin);
+            app.inputFrame={}; // Ignore clicks made before the dialog appeared.
+        }
     }
     auto failure=[&](std::string_view text){
         app.DisconnectRoom(text);

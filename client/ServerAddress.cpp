@@ -5,6 +5,7 @@
 #include <charconv>
 #include <filesystem>
 #include <fstream>
+#include <cstdio>
 #include "UserDirectory.h"
 
 namespace tee {
@@ -87,6 +88,36 @@ void ServerAddress::Save() const
     std::error_code ec;
     fs::create_directories(dir,ec);
     if(!ec) std::ofstream(dir/L"server.txt")<<Text()<<'\n';
+}
+
+bool ServerAddress::CanRememberPin() const
+{
+    const auto dir=UserDir();
+    if(dir.empty()) return false;
+    std::error_code error;
+    const auto file=dir/"trusted"/(host+"_"+std::to_string(port)+".sha256");
+    return !fs::exists(file,error) && !error;
+}
+
+bool ServerAddress::RememberPin(std::string_view digest) const
+{
+    if(digest.size()!=64 || digest.find_first_not_of("0123456789abcdef")!=digest.npos ||
+       !CanRememberPin()) return false;
+    const auto folder=UserDir()/"trusted";
+    std::error_code error;
+    fs::create_directories(folder,error);
+    if(error) return false;
+    const auto path=folder/(host+"_"+std::to_string(port)+".sha256");
+    // Never replace a saved fingerprint, even if another client just accepted it.
+#ifdef _WIN32
+    std::FILE *file=nullptr;
+    if(_wfopen_s(&file,path.c_str(),L"wbx")!=0) return false;
+#else
+    auto *file=std::fopen(path.c_str(),"wbx");
+#endif
+    if(!file) return false;
+    const bool ok=std::fwrite(digest.data(),1,digest.size(),file)==digest.size();
+    return std::fclose(file)==0 && ok;
 }
 
 std::string ServerAddress::TrustedPin() const

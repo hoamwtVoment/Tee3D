@@ -69,6 +69,13 @@ int main()
     const auto otherIp=ServerAddress::Parse("192.0.2.2:65535");
     CHECK(otherPort && otherPort->TrustedPin()==tee::CertificatePin);
     CHECK(otherIp && otherIp->TrustedPin()==tee::CertificatePin);
+    CHECK(!room->CanRememberPin() && !room->RememberPin(std::string(64,'c')));
+    CHECK(room->TrustedPin()==std::string(64,'b'));
+    fs::remove(pin);
+    CHECK(room->CanRememberPin());
+    CHECK(!room->RememberPin("wrong") && !room->RememberPin(std::string(64,'z')));
+    CHECK(room->RememberPin(std::string(64,'a')));
+    CHECK(!room->RememberPin(std::string(64,'b')) && room->TrustedPin()==std::string(64,'a'));
     fs::remove(pin);
     fs::remove(dir/"trusted");
     fs::remove(dir/"server.txt");

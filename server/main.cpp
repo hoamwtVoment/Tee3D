@@ -2,6 +2,7 @@
 #include "DatagramRoom.h"
 #include "ServerSocket.h"
 #include "RoomConfig.h"
+#include "RoomIdentity.h"
 #include <openssl/ssl.h>
 #include <openssl/sha.h>
 #include <atomic>
@@ -192,7 +193,7 @@ void SimulationLoop()
 }
 }
 
-int main(int argc,char **argv)
+static int Run(int argc,char **argv)
 {
     if(!net::Start()) return 1;
     bool localCheck=false;
@@ -240,14 +241,12 @@ int main(int argc,char **argv)
 #ifndef _WIN32
     std::signal(SIGPIPE,SIG_IGN);
 #endif
-    std::ifstream("rcon.sha256")>>verifier;
+    std::string fingerprint;
     SSL_CTX *ctx=SSL_CTX_new(TLS_server_method());
-    if(!ctx || verifier.size()!=64 ||
-       SSL_CTX_set_min_proto_version(ctx,TLS1_2_VERSION)!=1 ||
-       SSL_CTX_use_certificate_chain_file(ctx,"room.pem")!=1 ||
-       SSL_CTX_use_PrivateKey_file(ctx,"room.pem",SSL_FILETYPE_PEM)!=1 ||
-       SSL_CTX_check_private_key(ctx)!=1) {
-        std::fputs("Missing room certificate, private key or RCON verifier.\n",stderr);
+    if(!ctx || SSL_CTX_set_min_proto_version(ctx,TLS1_2_VERSION)!=1 ||
+       !tee::PrepareRoomIdentity(ctx,verifier,fingerprint)) {
+        std::fputs("Room identity initialization failed. Existing files were not replaced.\n",stderr);
+        SSL_CTX_free(ctx);
         return 1;
     }
     const auto server=socket(AF_INET,SOCK_STREAM,0);
@@ -262,12 +261,14 @@ int main(int argc,char **argv)
     addr.sin_addr.s_addr=htonl(localCheck?INADDR_LOOPBACK:INADDR_ANY);
     addr.sin_port=htons(static_cast<uint16_t>(localCheck ? 21452 : settings.port));
     if(bind(server,reinterpret_cast<sockaddr*>(&addr),sizeof(addr)) || listen(server,16)) {
-        std::perror("Tee3D listen");
+        std::fprintf(stderr,"Cannot listen on TCP port %u. Check sv_port or another running room.\n",unsigned(ntohs(addr.sin_port)));
         return 2;
     }
     const bool udp=realtime.Bind(addr);
     if(udp && master) realtime.Advertise(*master,settings.name);
     std::printf("%s %s %d\n",settings.name.c_str(),udp ? "TCP+UDP" : "TCP",int(ntohs(addr.sin_port)));
+    std::printf("Local connection: 127.0.0.1:%u\nCertificate SHA-256: %s\n",
+                unsigned(ntohs(addr.sin_port)),fingerprint.c_str());
     std::fflush(stdout);
     std::fprintf(stderr,"event=start port=%u udp=%d listed=%d\n",
                  unsigned(ntohs(addr.sin_port)),int(udp),int(udp && master));
@@ -281,4 +282,35 @@ int main(int argc,char **argv)
         try { std::thread(Client,ctx,fd).detach(); }
         catch(...) { --sockets; net::Close(fd); std::fputs("event=thread_failed\n",stderr); }
     }
+}
+
+int main(int argc,char **argv)
+{
+#ifdef _WIN32
+    DWORD processes[2]{},mode{};
+    const bool ownConsole=argc==1 && GetConsoleProcessList(processes,2)==1 &&
+        GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE),&mode);
+    if(ownConsole) {
+        SetConsoleOutputCP(CP_UTF8);
+        wchar_t path[32768]{};
+        const DWORD n=GetModuleFileNameW(nullptr,path,DWORD(std::size(path)));
+        if(n && n<std::size(path)) {
+            std::error_code ec;
+            std::filesystem::current_path(std::filesystem::path(path).parent_path(),ec);
+            if(ec) {
+                std::fputs("Cannot open the server directory. Press Enter to close.\n",stderr);
+                std::getchar();
+                return 2;
+            }
+        }
+    }
+#endif
+    const int result=Run(argc,argv);
+#ifdef _WIN32
+    if(result && ownConsole) {
+        std::fputs("Tee3D server could not start. Press Enter to close.\n",stderr);
+        std::getchar();
+    }
+#endif
+    return result;
 }

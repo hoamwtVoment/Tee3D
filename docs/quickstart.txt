@@ -1,0 +1,22 @@
+Tee3D  /  快速开始  /  Quick start
+
+Windows
+  玩游戏：双击 tee3d.exe。开房：双击 tee3d-server.exe，保持窗口打开。
+  Play: tee3d.exe. Host: tee3d-server.exe. Keep the server window open.
+Linux
+  在解压目录中运行 ./tee3d 或 ./tee3d-server。首次开服请使用普通用户的交互终端。
+  From this directory, run ./tee3d or ./tee3d-server in an unprivileged terminal.
+
+首次开服 / First launch
+  修改 server.cfg 后重启生效。默认不在公共列表中展示，开启列表注册使用 sv_register 1。
+  Edit server.cfg and restart to apply changes. Public listing is opt-in (sv_register 1).
+  首次在终端启动会显示一次 RCON 密码。保存好它，不要分享 room.pem 或 rcon.sha256。
+  Save the RCON password shown once in the terminal. Keep room.pem and rcon.sha256 private.
+  如需重置，停服后移走 rcon.sha256，再从终端启动。保留 room.pem。
+  To reset RCON, stop the server, move rcon.sha256 aside and restart in a terminal. Keep room.pem.
+  首次连接先核对服务端显示的 SHA-256 指纹，确认一致后再信任。默认端口 21451 (TCP + UDP)。
+  Check the server's SHA-256 fingerprint with the host before trusting it. Port: 21451 (TCP + UDP).
+  本机连接 / Same computer: F1 -> connect 127.0.0.1:21451
+  朋友连接 / Friends: use the host's IPv4 address, not 127.0.0.1.
+  普通开房无需运行 tee3d-master 或 tee3d-mapcheck。
+  Normal hosting does not need tee3d-master or tee3d-mapcheck.

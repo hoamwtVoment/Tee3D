@@ -64,11 +64,10 @@
 
 ## 开服
 
-在 Linux x64 上解压 [Actions 构建](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml?query=branch%3Amain) 中的 `Tee3D-Linux-x64.tar.gz`，或[从源码构建](#building-from-source)。直连只需要游戏服；要让玩家浏览房间才需要列表服。
-
-1. 用普通用户运行。在游戏服的工作目录准备 `room.pem`（证书链和匹配的私钥）和 `rcon.sha256`（高熵管理口令的 64 位十六进制 SHA-256 校验值）。这两个文件不随包分发，也不要放进仓库。
-2. 将 [`server.cfg.example`](../server/server.cfg.example) 复制为 `server.cfg`，按需要调整。默认地图为 DM1，不向列表服注册。
-3. 在此目录运行 `./tee3d-server`，给玩家提供地址和[证书指纹](#certificate-fingerprint)。默认游戏端口为 TCP 和 UDP `21451`。可参考 [游戏服](../server/tee3d.service)和[列表服](../mastersrv/tee3d-master.service)的 systemd 单元。
+1. 将对应平台的完整压缩包解压到可写的新目录。Windows 双击 `tee3d-server.exe`；Linux 在该目录用普通用户从终端运行 `./tee3d-server`。开房不需要启动列表服。
+2. 首次启动自动创建 `room.pem`（证书和私钥）及 `rcon.sha256`（管理密码校验值）。**立即保存终端里只显示一次的 RCON 密码**。重定向输出不会显示密码；如需重置，停服、移走 `rcon.sha256`，保留 `room.pem`，然后在终端重启。不要分享这两个文件。
+3. 直接编辑随包的 `server.cfg`，重启生效。默认地图 DM1，不公开列出。升级旧房间请保留原配置和凭据，不要用新包覆盖它们。源码构建可从示例复制配置。
+4. 保持窗口打开，向朋友提供地址和[证书指纹](#certificate-fingerprint)。默认端口为 TCP 和 UDP `21451`。同机按 F1 输入 `connect 127.0.0.1:21451`。Linux 可参考[游戏服](../server/tee3d.service)和[列表服](../mastersrv/tee3d-master.service)的 systemd 单元。
 
 - [server.cfg 示例](../server/server.cfg.example)：放在游戏服工作目录，或用 `--config 文件路径` 指定。可配 `sv_name`、`sv_port`、`sv_map`（已安装的地图名或编号）、`sv_register` 和 `master_server`。默认不公开，设 `sv_register 1` 后重启生效。命令行 `--master` 优先并启用注册。无效配置会在启动时提示错误行并停止。
 - 服务器把启动、进入、离开、换图、管理员操作和错误事件写入标准错误。使用 systemd 时可通过 `journalctl -u tee3d.service -f` 查看。事件只记录动作和座位编号等必要信息，不打印命令原文、口令或聊天正文。
@@ -77,13 +76,15 @@
 
 ### 证书指纹
 
-自建房间使用不同证书时，房主可在服务端用 `openssl x509 -in room.pem -outform DER | sha256sum` 获取证书指纹。玩家从房主处核对指纹后，在 `%LOCALAPPDATA%\Tee3D\trusted\` 下创建 `IP_端口.sha256`（例如 `127.0.0.1_21451.sha256`），只写入 64 位十六进制指纹。每个地址独立校验；无此文件则使用客户端内置的证书指纹，不自动信任新证书。无需传输私钥或重新编译。
+若房间未匹配内置指纹且该地址还没有保存的指纹，客户端会显示首次连接确认框。向房主核对服务端窗口的 SHA-256 指纹，两行共 64 位完全一致后再点「信任并连接」。按 Esc 取消，不保存。客户端会重新握手验证，再发送游戏数据。
+
+信任记录按地址保存在 `%LOCALAPPDATA%\Tee3D\trusted\IP_端口.sha256`。已保存的指纹不匹配时会拒绝连接。若房主确实更换了证书，先独立确认，再移走对应文件并重新核对。
 
 ### 可选的列表服
 
 [列表服入口](../mastersrv/Master.cpp)和[房间注册表](../mastersrv/DirectoryRegistry.cpp)位于 `mastersrv/`。在 Linux 上单独构建列表服，先执行 `cmake -S . -B build-master -DBUILD_TESTING=OFF`，再执行 `cmake --build build-master --target tee3d-master`。列表服无需地图、游戏服证书或 RCON 校验文件。
 
-**本机联调**（Linux，在两个终端运行；游戏服仍需上文所述证书和配置）：
+**本机联调**（Linux，在两个终端运行）：
 
 ```sh
 ./tee3d-master --bind 127.0.0.1:21453
@@ -116,12 +117,10 @@
 
 推送到 `main`、推送 `v*` 标签或提交 PR 时，[GitHub Actions](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml) 会在 Windows 和 Linux 上分别构建客户端与服务端，分别运行离线测试。也可以点 **Run workflow** 手动构建。[登录 GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) 后打开成功的运行记录，在 **Artifacts** 下载对应平台的包（保留 14 天）：
 
-- `Tee3D-Win64.zip`：完整解压后运行 `tee3d.exe`，保留同目录的 `resources/`。
-- `Tee3D-Client-Linux-x64.tar.gz`：解压后运行 `./tee3d`，保留 `resources/`。见 [Linux 客户端](#linux-client)。
-- `Tee3D-Server-Win64.zip`：`tee3d-server.exe`、`tee3d-master.exe`、地图和配置示例，使用静态链接的 OpenSSL。
-- `Tee3D-Linux-x64.tar.gz`：Ubuntu 24.04 x64 构建的游戏服 `tee3d-server`、独立列表服 `tee3d-master` 和各自的 systemd 单元。不带服务器证书、私钥或管理口令。
+- Windows：`Tee3D-Win64.zip`，在 `Tee3D-Win64/` 下运行 `tee3d.exe` 或 `tee3d-server.exe`。服务端静态链接 OpenSSL。
+- Linux：`Tee3D-Linux-x64.tar.gz`，在 `Tee3D-Linux-x64/` 下运行 `./tee3d` 或 `./tee3d-server`，另附两个 systemd 单元。见 [Linux 客户端](#linux-client)。
 
-四个包都附带 `tee3d-mapcheck`（Windows 为 `.exe`），用于检查单张地图。CI 分别运行地图往返测试，并在上传前逐文件核对压缩包、构建结果和仓库资源；缺图、旧图和多余文件都会导致检查失败。
+每包共用一份 `resources/`，另含列表服、地图检查器、`server.cfg` 和快速说明。CI 逐文件核对构建结果与仓库资源，再解压到临时目录，验证首次启动、指纹确认、回环入房和重启。
 
 CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动执行。
 
@@ -145,7 +144,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Linux 客户端
 
-解压 `Tee3D-Client-Linux-x64.tar.gz` 后运行 `./tee3d`。[客户端入口](../client/MainSDL.cpp) 使用 SDL2、OpenGL 4.2、GLEW、libpng、FreeType 和 OpenSSL 3。安装 DejaVu 和文泉驿正黑，或用 `TEE3D_FONT` 指定中文字体文件。手动选择昵称配置文件需要可选的 `zenity`。文中 Windows 的 `%LOCALAPPDATA%\Tee3D` 在 Linux 对应 `$XDG_CONFIG_HOME/Tee3D`，未设置时为 `~/.config/Tee3D`（含证书指纹与本地管理配置）。
+解压 `Tee3D-Linux-x64.tar.gz` 后运行 `./tee3d`。[客户端入口](../client/MainSDL.cpp) 使用 SDL2、OpenGL 4.2、GLEW、libpng、FreeType 和 OpenSSL 3。安装 DejaVu 和文泉驿正黑，或用 `TEE3D_FONT` 指定中文字体文件。手动选择昵称配置文件需要可选的 `zenity`。文中 Windows 的 `%LOCALAPPDATA%\Tee3D` 在 Linux 对应 `$XDG_CONFIG_HOME/Tee3D`，未设置时为 `~/.config/Tee3D`（含证书指纹与本地管理配置）。
 
 Ubuntu 源码构建和离线测试如下。Xvfb、xauth 和 Pillow 用于自动检查菜单与 DM1 实际画面，正常游玩无需这些工具。
 
@@ -162,7 +161,7 @@ ctest --test-dir build-client --output-on-failure
 
 ### Windows 服务端
 
-解压 `Tee3D-Server-Win64.zip`，保留 `resources/maps/`。按[开服](#hosting)准备配置、证书和校验文件，在该工作目录运行 `tee3d-server.exe`。列表服 `tee3d-master.exe` 可单独运行。源码构建使用 Visual Studio 2022，设置 `VCPKG_ROOT` 指向 vcpkg 根目录。回环测试另需 PATH 中的 Python 3 和 `openssl.exe`。
+解压 `Tee3D-Win64.zip`，保留 `resources/`，按[开服](#hosting)说明启动。源码构建使用 Visual Studio 2022，设置 `VCPKG_ROOT` 指向 vcpkg 根目录。回环测试另需 PATH 中的 Python 3 和 `openssl.exe`。
 
 ```powershell
 vcpkg install openssl:x64-windows-static-md
