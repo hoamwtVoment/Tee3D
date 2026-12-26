@@ -30,6 +30,7 @@ constexpr int PageSize=8;
 constexpr int PacketLimit=1200;
 constexpr int TokenSize=16;
 constexpr int DefaultPort=21453;
+inline constexpr char DefaultMaster[]="43.248.3.158:21453";
 constexpr std::string_view Heartbeat="T3H1";
 constexpr std::string_view Challenge="T3C1";
 constexpr std::string_view Register="T3R1";

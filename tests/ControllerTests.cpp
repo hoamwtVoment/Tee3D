@@ -267,8 +267,10 @@ void ConfigAndLog()
 {
     RoomConfig cfg;
     CHECK(!cfg.advertise && cfg.port==21451);
+    CHECK(cfg.master=="43.248.3.158:21453");
     CHECK(cfg.Set("sv_name","测试 房间") && cfg.Set("sv_map","baseplate"));
     CHECK(cfg.Set("sv_register","1") && cfg.Set("master_server","localhost:21453"));
+    CHECK(cfg.advertise && cfg.master=="localhost:21453");
     CHECK(cfg.Set("sv_port","22000") && cfg.port==22000);
     CHECK(!cfg.Set("sv_port","99999") && !cfg.Set("sv_port","-1") && cfg.port==22000);
     CHECK(!cfg.Set("sv_register","true") && !cfg.Set("sv_map","bad/map") && !cfg.Set("sv_name",""));

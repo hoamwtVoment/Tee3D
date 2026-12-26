@@ -55,7 +55,7 @@ You can also press **F1** and enter `connect 127.0.0.1:21451`, replacing the exa
 
 Open **Esc → 服务器列表**. **刷新** refreshes the list, **加入** joins, and **手动直连** opens direct connect. The list shows the room name, mode, map, player count, and measured ping to the game server. A dash means the ping didn't return; you can still try joining.
 
-**Empty list?** The client queries only `127.0.0.1:21453` by default. Close the game and set `master_server` in `%LOCALAPPDATA%\Tee3D\client.cfg` to your community's directory hostname or IPv4 address, optionally followed by a port. This doesn't change the last direct connection. Both join methods check the room certificate.
+The browser defaults to the public directory at `43.248.3.158:21453` (UDP). Existing settings take precedence. If an older client saved `127.0.0.1:21453`, close the game and remove the `master_server` line from `%LOCALAPPDATA%\Tee3D\client.cfg` to use the public list. To use another directory, set that key to a hostname or IPv4 address with an optional port. This doesn't change the last direct connection. Both join methods check the room certificate.
 
 ### Configuration
 

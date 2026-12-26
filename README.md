@@ -26,7 +26,7 @@
 2. Extract the **whole archive** and run `tee3d.exe` on Windows 10 or 11 (x64). Keep `resources/` beside the executable.
 3. Pick a nickname and click **进入游戏** (Play). You start offline on DM1 with a hammer and pistol. Pick up a shotgun or grenade launcher on the outer islands. To practice laser bounces, vote for **Baseplate**.
 
-**Joining friends?** The menus are currently in Chinese. Press **Esc → 游戏** (Game), enter the host's `IPv4:port` in **服务器地址**, then press **Enter**. If your community runs a directory, [configure it](docs/guide.md#server-browser) and open **Esc → 服务器列表** (Servers). The browser defaults to localhost.
+**Joining friends?** Open **Esc → 服务器列表** (Servers) to browse public rooms. No setup is needed on a fresh install. You can also [choose another directory](docs/guide.md#server-browser) or enter the host's `IPv4:port` under **Esc → 游戏** (Game) and press **Enter**.
 
 ## Learn the ropes
 

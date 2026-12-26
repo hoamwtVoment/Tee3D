@@ -34,6 +34,8 @@ int main()
     room->Save();
     CHECK(ServerAddress::Load().Text()==room->Text());
     const auto dir=root/"Tee3D";
+    CHECK(ServerAddress::Master()=="43.248.3.158:21453");
+    std::ofstream(dir/"client.cfg")<<"master_server 127.0.0.1:21453\n";
     CHECK(ServerAddress::Master()=="127.0.0.1:21453");
     std::ofstream(dir/"client.cfg")<<"master_server test.example:12345\n";
     CHECK(ServerAddress::Master()=="test.example:12345");

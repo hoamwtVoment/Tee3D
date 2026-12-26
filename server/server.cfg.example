@@ -4,4 +4,4 @@ sv_port 21451
 sv_map dm1
 # Register on the master only when explicitly enabled.
 sv_register 0
-master_server "127.0.0.1:21453"
+master_server "43.248.3.158:21453"

@@ -8,4 +8,4 @@ sensitivity 1
 volume 1
 mute 0
 fps 1
-master_server "127.0.0.1:21453"
+master_server "43.248.3.158:21453"

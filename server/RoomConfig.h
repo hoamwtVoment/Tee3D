@@ -1,13 +1,14 @@
 #pragma once
 #include "Arena.h"
 #include "Config.h"
+#include "Directory.h"
 #include "PlayerText.h"
 
 namespace tee {
 struct RoomConfig {
     std::string name="3d测试啦啦啦咯咯咯";
     int port=21451;
-    std::string master="127.0.0.1:21453";
+    std::string master=directory::DefaultMaster;
     bool advertise=false;
     ArenaId map{ArenaId::DM1};
 
