@@ -151,7 +151,10 @@ if(TEE_BUILD_CLIENT OR (BUILD_TESTING AND TARGET SDL2::SDL2))
             find_program(XVFB_RUN xvfb-run)
             if(XVFB_RUN)
                 add_test(NAME input_sdl COMMAND "${XVFB_RUN}" -a $<TARGET_FILE:input_sdl_tests>)
-                set_tests_properties(input_sdl PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=x11")
+                # Xvfb can still probe a host GPU through GLX (notably WSL).
+                # Keep the input test independent of hardware and vendor driver lifetimes.
+                set_tests_properties(input_sdl PROPERTIES ENVIRONMENT
+                    "SDL_VIDEODRIVER=x11;LIBGL_ALWAYS_SOFTWARE=1;LP_NUM_THREADS=1")
             elseif(DEFINED ENV{DISPLAY} OR DEFINED ENV{WAYLAND_DISPLAY})
                 add_test(NAME input_sdl COMMAND input_sdl_tests)
             endif()
