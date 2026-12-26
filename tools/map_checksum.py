@@ -1,4 +1,4 @@
-"""Verify one T3MAP 1 checksum. Never changes the payload."""
+"""Legacy text maps only (T3MAP 1). For DATA v4 use maptool.py inspect. Never changes the payload."""
 
 import argparse
 from pathlib import Path

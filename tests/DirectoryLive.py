@@ -107,7 +107,9 @@ with tempfile.TemporaryDirectory() as root:
                 raise RuntimeError(f"expected {error!r}: {failure.stderr!r}")
 
         expect_map_error(b"Unknown sv_map")
-        (maps / fixture.name).write_bytes(fixture.read_bytes() + b" ")
+        damaged = bytearray(fixture.read_bytes())
+        damaged[-1] ^= 1
+        (maps / fixture.name).write_bytes(damaged)
         expect_map_error(b"courtyard.map: map checksum mismatch")
         shutil.copy(fixture, maps)
         with run(root, *args):

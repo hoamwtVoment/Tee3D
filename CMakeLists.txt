@@ -11,6 +11,9 @@ endif()
 
 add_library(tee_simulation STATIC
     shared/Arena.cpp
+    shared/map/DataFile.cpp
+    shared/map/MapLoader.cpp
+    shared/map/Legacy.cpp
     shared/Terrain.cpp
     shared/Tuning.cpp
     shared/Camera.cpp
@@ -33,6 +36,8 @@ add_custom_target(tee_maps
         "$<TARGET_FILE_DIR:tee_simulation>/resources/maps"
     VERBATIM)
 add_dependencies(tee_simulation tee_maps)
+add_executable(tee3d-mapcheck tools/MapCheck.cpp)
+target_link_libraries(tee3d-mapcheck PRIVATE tee_simulation)
 
 if(UNIX OR BUILD_TESTING)
     add_library(tee_directory STATIC server/DirectoryRegistry.cpp)
@@ -50,6 +55,11 @@ if(UNIX)
     target_link_libraries(tee3d-server PRIVATE tee_room OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
 if(BUILD_TESTING)
+    find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME map_format COMMAND "${Python3_EXECUTABLE}" -B
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/MapTests.py" $<TARGET_FILE:tee3d-mapcheck>)
+    endif()
     add_executable(killfeed_tests tests/KillFeedTests.cpp client/KillFeed.cpp)
     target_include_directories(killfeed_tests PRIVATE client)
     target_link_libraries(killfeed_tests PRIVATE tee_room)

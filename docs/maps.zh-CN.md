@@ -1,81 +1,55 @@
-# 给 Tee3D 加一张地图
+# Tee3D 地图：编辑工程，运行二进制
 
-Tee3D 的 `.map` 是 **T3MAP 1 文本**，不是 Teeworlds 或 DDNet 的二进制地图。
-新增普通地图不需要重新编译。客户端与游戏服都从**各自可执行文件旁**的
-`resources/maps/` 读取地图，而不是从启动命令所在的工作目录读取。
+游戏和房间只安装 `resources/maps/*.map`。新地图是小端 **DATA v4** 容器，使用 Tee3D 的 **T3DM/1** 三维图层。参考的是 DDNet 的 [DataFile 索引](https://github.com/ddnet/ddnet/blob/176fc2f9ab85ace703c6ec10da0249b01995ba94/src/engine/shared/datafile.cpp) 和 [组、层、版本](https://github.com/ddnet/ddnet/blob/176fc2f9ab85ace703c6ec10da0249b01995ba94/src/game/mapitems.h) 设计。不是二维游戏图层，不能直接把 DDNet 的地图放进游戏，也不能用原版编辑器覆盖保存。
 
-## 先跑通 Courtyard
+## 做一张新地图
 
-[Courtyard](../tests/fixtures/maps/courtyard.map) 是一张不随正式包安装的教学图。
-从场地中线出发，左右能拿到霰弹枪、榴弹炮；四角有台地，两侧各有一条较低的通道。
-没有机器人。单人出生点和七个联机落点都写在文件里。
+1. 复制 [Courtyard 工程](../tests/fixtures/maps/courtyard.json)，设置未占用的编号（2–255）和名称（1–12 个 ASCII 字母、数字、`_ - .` 中的字符，至少一个字母）。编号和名称分别唯一，名称不区分大小写。0 和 1 留给 [Baseplate](../maps/baseplate.json) 和 [DM1](../maps/dm1.json)。
+2. 在工程中编辑 `groups` 和 `layers`。坐标为 X、Y、Z，Y 向上。地形使用最小角与最大角，不是中心与尺寸。允许非整格。下面两块平台可以在同一 BOX3 层，也可以分属两个不同的层：
 
-1. 在仓库根目录执行 `python tools/map_checksum.py tests/fixtures/maps/courtyard.map`。
-   原样例应打印 `checksum d4a1f7b7` 并正常退出。
-2. 把该文件复制到测试客户端和测试游戏服的 `resources/maps/` 下。
-   保留 [baseplate.map](../resources/maps/baseplate.map) 和 [dm1.map](../resources/maps/dm1.map)。
-3. 重启测试客户端、游戏服。选择换图投票里的 **Courtyard**，或通过认证后的
-   F2 管理控制台输入 `map courtyard` 或 `map 42`。房主也可在 `server.cfg` 中
-   写 `sv_map Courtyard` 指定初始地图。
-4. 确认双方看到相同的台地、拾取物，并在不同的位置出生。只改本机文件不会把修改
-   发送给其他玩家。更新地图时要给每个参与者分发相同文件，替换旧文件后重启。
+```json
+{"id": 2, "group": 0, "type": "BOX3", "version": 1, "records": [
+  {"min": [-18, -2, -14], "max": [18, 0, 14]},
+  {"min": [-15, 0, -11], "max": [-7, 2.5, -5]}
+]}
+```
 
-## 从样例改出自己的图
+3. 在仓库根目录运行（Python 3.9+，只用标准库；下例直接用教学图）：
 
-复制样例，修改第二行之后的内容。建议用 UTF-8 无 BOM、LF 换行。每条记录独占一行，
-字段以空格分隔，数字用英文小数点，空行可以保留，不写行内注释。坐标顺序是
-`x y z`，Y 向上；朝向角为弧度，偏航 0 表示看向 −Z，正俯仰表示抬头。
+```powershell
+python tools/maptool.py pack tests/fixtures/maps/courtyard.json build/courtyard.map
+python tools/maptool.py inspect build/courtyard.map
+.\build\Release\tee3d-mapcheck.exe build/courtyard.map
+python tools/maptool.py unpack build/courtyard.map build/editable.json
+```
 
-| 记录 | 数量 | 用途 |
+Linux 运行对应构建目录下的 `tee3d-mapcheck`。打包器处理结构、字段和校验；**最后要跑 mapcheck**，它与游戏共用解码和场景检查，能查出悬空、卡墙、落点重叠和地形超预算。解包会展开 float32 的十进制表示，重新打包的字节应完全相同。
+
+4. 将验证后的同一份二进制复制到客户端和房间**可执行文件旁**的 `resources/maps/`，重启后用换图投票、F2 `map Courtyard` 或 `sv_map Courtyard` 选择。目录只扫描第一层小写 `.map` 普通文件，最多 256 张；不要在其中放同编号备份。缺图或校验值不同会拒绝进入。无需改代码或重编译。
+5. 改内置地图时同时提交工程和二进制。运行 `ctest --test-dir build -C Release -R map_format --output-on-failure` 检查它们是否同步。旧 T3MAP 1 自制图仍可读取；旧工具 `map_checksum.py` 仅供旧图使用。新图不需要手填校验值。旧客户端无法读取新图，更新客户端和房间时要同时更新地图。
+
+## 图层约定
+
+每个组有独立编号和名称（1–16 字节 UTF-8）。层有唯一编号、所属组、四字节类型、版本和记录。编号范围 0–65535。按层编号从小到大处理，同类层依次合并，限制按全图累计。组用于组织工程，不变换坐标。所有方向角以弧度表示。
+
+| 类型 | 字段（按二进制顺序） | 全图限制 |
 | --- | --- | --- |
-| `id 42` | 1 | 0 给 Baseplate，1 给 DM1；新增地图用 2–255 中的空号。允许跳号。 |
-| `name Courtyard` | 1 | 1–12 个英文字母、数字、`_`、`-` 或 `.`，至少含一个英文字母。名称不区分大小写，不能重名。 |
-| `bounds 17 13` | 1 | X、Z 的半宽和半深，各 1–198。这里只限制活动范围，**不会生成地面**。 |
-| `spawn 0 0 9 0 -0.10` | 1 | 单人及一号玩家的脚底坐标、偏航、俯仰。偏航范围 ±π，俯仰范围 ±π/2。 |
-| `landing 0 -9` | 7 | 依次是 2–8 号玩家的 X、Z，自动取该点最高台面，朝向一号出生点。先后次序有意义。 |
-| `solid -18 -2 -14 18 0 14` | 1–64 | 长方体的最小 XYZ、最大 XYZ；同一份数据决定可见表面与碰撞。Baseplate 是无实体的平地例外。 |
-| `bot -4 0 2 0 1 1.57` | 0–4 | 脚底 XYZ、颜色 0 或 1、武器编号、偏航。 |
-| `pickup 2 -4 0 0 weapon` | 0–64 | 武器编号、XYZ、类型 `weapon` / `health` / `armor`。生命与护甲也要填合法编号，惯例用 1。 |
-| `tree -16 -12 10 1.1 -X` | 可选 | X、Z、找地面的最高 Y、大小（0.1–4）、伸出方向。 |
-| `fence 4 13 10 Z` | 可选 | X、Z、最高 Y、朝向。栏杆垂直于朝向。 |
-| `shrub 16 -12 10` | 可选 | X、Z、最高 Y。装饰物使用该高度以下的表面，可在桥下种灌木。 |
+| SPAW | position XYZ、yaw、pitch | 一个主出生点 |
+| LAND | xz，自动落到最高表面 | 7 个，依次对应 2–8 号位 |
+| BOX3 | min XYZ、max XYZ | 64 个；除 Baseplate 必须有地形 |
+| BOTS | position XYZ、color、weapon、yaw | 4 个；颜色 0/1，不能持 Ninja |
+| PICK | position XYZ、weapon、kind | 64 个；weapon / health / armor |
+| DECO | position XYZ、kind、axis、scale | 128 个；tree / fence / shrub |
 
-武器编号：0 木锤、1 手枪、2 霰弹枪、3 榴弹炮、4 激光枪、5 Ninja（仅 `pickup ... weapon`，首次出现和刷新均为 90 秒）。
-装饰朝向可填 `X`、`-X`、`Z` 或 `-Z`。三类装饰总计最多 128 处，不产生碰撞。
+- 武器：hammer、gun、shotgun、grenade、laser、ninja，依次编码 0–5。Ninja 只可用作武器拾取，首次和刷新均等待 90 秒。生命和护甲的 weapon 惯例填 gun。
+- 装饰位置的 Y 是向下找地面的起始高度。灌木轴填 none，树和栅栏填 X、-X、Z 或 -Z；缩放 0.1–4。
+- 半宽和半深各 1–198，坐标 X/Z ±256、Y ±128。角色净空半径 0.86、高 1.90；拾取物半径 0.4、高 1.5。出生点和拾取物脚底须落在支撑面上。所有盒子的向上取整宽度乘向上取整深度之和不超过 32768。
 
-**让出生点站得住。** 例如台面高 2.5，就把 `spawn`、`bot` 或 `pickup` 的 Y 写成
-2.5，而不是角色中心高度。位置须在可活动区内，脚底在平台内部，头顶和两侧留出空间。
-角色半径 0.86、高 1.90；拾取物检查半径 0.4、高 1.5。八个出生点之间不能重叠。
-地图实体的 X/Z 范围为 ±256，Y 为 ±128；所有实体的
-`ceil(X 宽度) × ceil(Z 深度)` 累加不超过 32768。建议像样例一样铺一个完整底面。
+## 扩展与兼容
 
-## 更新校验行
+[DataFile.cpp](../shared/map/DataFile.cpp) 只管容器目录、偏移、边界和唯一键；[MapLoader.cpp](../shared/map/MapLoader.cpp) 通过图层解码表构建临时场景，验证后才交给 [Arena.cpp](../shared/Arena.cpp) 目录。碰撞、渲染和网络都不解析地图字节。旧文本兼容在单独的 Legacy.cpp 中。
 
-文件第一行固定为 `T3MAP 1`，第二行形如 `checksum 00000000`。改完先运行：
-
-```sh
-python tools/map_checksum.py mymap.map
-```
-
-工具只打印计算得到的第二行。退出码 0 表示匹配，1 表示不匹配（未修改），
-2 表示格式或文件错误。核实内容后可手动替换第二行，或显式写入：
-
-```sh
-python tools/map_checksum.py --write mymap.map
-python tools/map_checksum.py mymap.map
-```
-
-工具需要 Python 3.9 或更高版本。第二行之后的全部字节参与 32 位 FNV-1a，
-先把 CRLF 归一为 LF；空行、空格以及文件末尾的换行都会影响结果。
-初值 2166136261，逐字节异或后乘 16777619，保留低 32 位，输出 8 位小写十六进制。
-工具只校验内容是否匹配，不检查场景几何；完整校验由游戏和服务端启动时执行。
-
-## 加载失败时
-
-- 检查可执行文件旁的 `resources/maps/`，而不是仓库里的同名目录。目录只扫描
-  第一层的小写 `.map` 普通文件，最多 256 张，每张不超过 64 KiB，每行不超过 256 字节。
-- 缺少默认地图、校验错误、记录不完整、编号或名称冲突都会使整个目录加载失败。
-  按报错中的文件名和行号排查。备份文件请移出目录，不要另存一份 `.map` 留在原处。
-- 目录在进程内只读一次。改完重启，不需要重编译，也不通过游戏控制台执行地图文本。
-- 联机时提示「未安装服务器地图 ID」：按编号向房主索取对应的地图文件，安装到客户端后重启。换图投票只列出本机安装的地图，房间没有相应地图时会拒绝提案。
-- 提示「地图校验不一致」：同一编号的文件内容不同，请用房主提供的同一份文件替换本机副本。只在本机重新计算校验值不能消除两端的内容差异。旧版房间不发送地图校验值。
+- 使用 DATA v4 的纯 item 子集（无 raw 数据块），最大 64 KiB、512 个 item。按 (type, id) 严格递增。header 为 DATA 和 8 个 uint32：4、文件长度减 16、同值、类型数、item 数、0、item 区字节数、0。随后为类型表、相对 item 区的偏移表、item 区。每个 item 头为 type<<16 | id 和 payload 字节数。
+- 0x3300/0：T3DM、版本、校验值、地图 ID、半宽、半深、12 字节地图名。校验为全文件 FNV-1a 32，校验字段自身按 4 个零计算，用于发现文件差异。
+- 0x3301：版本和 16 字节组名。0x3302：组 ID、四字节 tag、记录版本、flags、记录数、紧排记录。名称右补零，坐标、角度、缩放为 float32，编号及枚举为 uint32。字段顺序与枚举表见 [maptool.py](../tools/maptool.py)。
+- 新增类型时注册独立解码器与工具字段表，补往返和非法数据测试。未知必需图层拒绝加载；纯编辑信息可设 `optional: true`（flags=1），旧游戏忽略，工具用 `count` 和 `hex` 无损保留。例如 `{"id":30,"group":0,"type":"NOTE","version":1,"optional":true,"count":1,"hex":"01020304"}`。已知层的未知版本一律拒绝，不能因为标为可选就绕过碰撞或出生点校验。

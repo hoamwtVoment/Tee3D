@@ -139,7 +139,7 @@ ctest --test-dir build-linux --output-on-failure
 
 The binaries are in `build-linux/`. See [Hosting](#hosting) before starting a room. [read_dm1.py](../tools/read_dm1.py) analyzes the source map offline. Tee3D's DM1 adapts the layout in 3D; the tool isn't a general Teeworlds map loader.
 
-Install matching `.map` files in `resources/maps/` next to the client and the room executable. Restart both after edits. Use `python tools/map_checksum.py --write path/to/map.map` to refresh an edited file. See the [map format and example (Chinese)](maps.zh-CN.md).
+Install matching `.map` files in `resources/maps/` next to the client and the room executable. Restart both after edits. Edit the JSON projects in `maps/`, run `python tools/maptool.py pack maps/dm1.json build/dm1.map`, then validate the DATA v4 output with `tee3d-mapcheck` before installation. See the [map format and example (Chinese)](maps.zh-CN.md).
 
 ## Networking
 
