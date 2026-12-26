@@ -12,6 +12,9 @@
 *.obj
 *.log
 CMakeUserPresets.json
+# Local project notes
+/TASKS.md
+
 # Local tool dependencies / render captures
 /node_modules/
 __pycache__/
