@@ -9,6 +9,12 @@ if(MSVC)
     add_compile_definitions(UNICODE _UNICODE)
 endif()
 
+# The standalone directory needs only the directory protocol and name validation.
+add_library(tee_player_text STATIC shared/PlayerText.cpp)
+target_include_directories(tee_player_text PUBLIC shared)
+add_library(tee_directory_protocol STATIC shared/Directory.cpp)
+target_link_libraries(tee_directory_protocol PUBLIC tee_player_text)
+
 add_library(tee_simulation STATIC
     shared/Arena.cpp
     shared/map/DataFile.cpp
@@ -23,13 +29,11 @@ add_library(tee_simulation STATIC
     shared/Movement.cpp
     shared/Ninja.cpp
     shared/Motion.cpp
-    shared/PlayerText.cpp
     shared/SystemNotice.cpp
-    shared/Directory.cpp
     shared/Simulation.cpp
     shared/SimulationCombat.cpp
 )
-target_include_directories(tee_simulation PUBLIC shared)
+target_link_libraries(tee_simulation PUBLIC tee_player_text)
 # Tests, the room server and the client all resolve maps beside their executable.
 add_custom_target(tee_maps
     COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -41,19 +45,19 @@ add_executable(tee3d-mapcheck tools/MapCheck.cpp)
 target_link_libraries(tee3d-mapcheck PRIVATE tee_simulation)
 
 if(UNIX OR BUILD_TESTING)
-    add_library(tee_directory STATIC server/DirectoryRegistry.cpp)
-    target_link_libraries(tee_directory PUBLIC tee_simulation)
-    target_include_directories(tee_directory PUBLIC server)
+    add_library(tee_directory STATIC mastersrv/DirectoryRegistry.cpp)
+    target_link_libraries(tee_directory PUBLIC tee_directory_protocol)
+    target_include_directories(tee_directory PUBLIC mastersrv)
     add_library(tee_room STATIC server/Room.cpp server/Controller.cpp)
     target_link_libraries(tee_room PUBLIC tee_simulation)
 endif()
 if(UNIX)
     find_package(OpenSSL REQUIRED)
     find_package(Threads REQUIRED)
-    add_executable(tee3d-master server/Master.cpp)
+    add_executable(tee3d-master mastersrv/Master.cpp)
     target_link_libraries(tee3d-master PRIVATE tee_directory OpenSSL::Crypto)
     add_executable(tee3d-server server/main.cpp server/DatagramRoom.cpp shared/Datagram.cpp)
-    target_link_libraries(tee3d-server PRIVATE tee_room OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+    target_link_libraries(tee3d-server PRIVATE tee_room tee_directory_protocol OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
 endif()
 if(BUILD_TESTING)
     find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
@@ -74,7 +78,7 @@ if(BUILD_TESTING)
     if(UNIX)
         add_executable(browser_probe tests/BrowserProbe.cpp client/ServerBrowser.cpp)
         target_include_directories(browser_probe PRIVATE client)
-        target_link_libraries(browser_probe PRIVATE tee_simulation Threads::Threads)
+        target_link_libraries(browser_probe PRIVATE tee_directory_protocol Threads::Threads)
         find_package(Python3 COMPONENTS Interpreter QUIET)
         find_program(OPENSSL_CLI openssl)
         if(Python3_Interpreter_FOUND AND OPENSSL_CLI)
@@ -152,7 +156,7 @@ add_library(tee_client STATIC
     client/Spectate.cpp
 )
 target_include_directories(tee_client PUBLIC client "${CMAKE_CURRENT_BINARY_DIR}/generated")
-target_link_libraries(tee_client PUBLIC tee_simulation tee_renderer tee_audio ws2_32 secur32 crypt32 bcrypt comdlg32)
+target_link_libraries(tee_client PUBLIC tee_simulation tee_directory_protocol tee_renderer tee_audio ws2_32 secur32 crypt32 bcrypt comdlg32)
 if(BUILD_TESTING)
     foreach(suite Pause Console Session Profile ServerAddress)
         string(TOLOWER "${suite}" name)

@@ -58,6 +58,12 @@ jobs:
           sudo apt-get install -y --no-install-recommends libssl-dev
       - name: Configure GCC
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build standalone directory without the game or maps
+        run: |
+          cmake --build build --target tee3d-master --parallel 2
+          test -x build/tee3d-master
+          test ! -e build/libtee_simulation.a
+          test ! -e build/resources/maps
       - name: Build server and tests
         run: cmake --build build --parallel 3
       - name: Verify DATA maps and binary round trips
@@ -68,7 +74,8 @@ jobs:
         run: >-
           tar -czf Tee3D-Linux-x64.tar.gz
           -C build tee3d-server tee3d-master tee3d-mapcheck
-          -C ../server tee3d.service tee3d-master.service server.cfg.example
+          -C ../server tee3d.service server.cfg.example
+          -C ../mastersrv tee3d-master.service
           -C ../icons tee3d-server.svg tee3d-server.png
           -C .. resources/maps
       - name: Check packaged Linux server

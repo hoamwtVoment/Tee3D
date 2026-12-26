@@ -25,4 +25,4 @@ jobs:
       - name: Check source and documentation
         uses: crate-ci/typos@530a344fe896d73d3051f14d9985d10463c95fba # v1.53.0
         with:
-          files: README.md docs/guide.md client shared server tests tools
+          files: README.md docs/guide.md client shared server mastersrv tests tools

@@ -74,7 +74,7 @@ Extract `Tee3D-Linux-x64.tar.gz` from a [main build](https://github.com/hoamwtVo
 2. Copy [`server.cfg.example`](../server/server.cfg.example) to `server.cfg` and edit it. The default map is DM1. Rooms are unlisted by default.
 3. Run `./tee3d-server` from that directory. The game uses **TCP and UDP on the same port**, by default `21451`. Share the address and [certificate fingerprint](#certificate-fingerprint) with players.
 
-For systemd, see the [room](../server/tee3d.service) and [directory](../server/tee3d-master.service) units. The room logs startup, joins, departures, map changes, admin actions, and errors to stderr. Use `journalctl -u tee3d.service -f` to follow it. Logs omit raw commands, passwords, and chat text.
+For systemd, see the [room](../server/tee3d.service) and [directory](../mastersrv/tee3d-master.service) units. The room logs startup, joins, departures, map changes, admin actions, and errors to stderr. Use `journalctl -u tee3d.service -f` to follow it. Logs omit raw commands, passwords, and chat text.
 
 ### Certificate fingerprint
 
@@ -87,6 +87,8 @@ openssl x509 -in room.pem -outform DER | sha256sum
 After confirming it with the host, save only the 64 hexadecimal digits in `%LOCALAPPDATA%\Tee3D\trusted\IP_PORT.sha256` on the client. For example, a local room uses `127.0.0.1_21451.sha256`. Each address has its own pin. Without a file, the client checks its built-in pin. Players never need the private key.
 
 ### Optional directory
+
+The [directory daemon](../mastersrv/Master.cpp) and [room registry](../mastersrv/DirectoryRegistry.cpp) live in `mastersrv/`. To build only the directory on Linux, run `cmake -S . -B build-master -DBUILD_TESTING=OFF` followed by `cmake --build build-master --target tee3d-master`. It needs no game maps, room certificate or RCON verifier.
 
 For a local test, start these in **separate terminals**. The room still needs the files above.
 

@@ -17,7 +17,7 @@ def expected_files(target, build):
     else:
         directory = "resources/maps"
         programs = ("tee3d-server", "tee3d-master", "tee3d-mapcheck")
-        extras = ("server/tee3d.service", "server/tee3d-master.service", "server/server.cfg.example",
+        extras = ("server/tee3d.service", "mastersrv/tee3d-master.service", "server/server.cfg.example",
                   "icons/tee3d-server.svg", "icons/tee3d-server.png")
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", directory], cwd=ROOT)
     expected = {name: ROOT / name for name in tracked.decode().split("\0") if name}
