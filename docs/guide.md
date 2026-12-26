@@ -118,7 +118,9 @@ For a local test, start these in **separate terminals**. The room still needs th
 
 ## Building from source
 
-Use CMake 3.20+ and C++20 from the repository root. [CI](../.github/workflows/ci.yml) builds and runs offline tests for both platforms. [Sign in to GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) and open a successful run for the Windows ZIP or Linux tarball under **Artifacts**. Retention is 14 days. Both archives include `tee3d-mapcheck`. CI checks map round trips and compares packaged binaries and assets against the build and checkout before upload. CI doesn't deploy servers or run live-room tests.
+Use CMake 3.20+ and C++20 from the repository root. [CI](../.github/workflows/ci.yml) builds and runs offline tests for both platforms. [Sign in to GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) and open a successful run for the Windows ZIP or Linux tarball under **Artifacts**. Retention is 14 days. All four archives include `tee3d-mapcheck`. CI checks map round trips and compares packaged binaries and assets against the build and checkout before upload. CI doesn't deploy servers or run live-room tests.
+
+The default targets are the client on Windows and both servers on Linux. Enable both `TEE_BUILD_CLIENT` and `TEE_BUILD_SERVER` to build all three locally.
 
 ### Windows client
 
@@ -128,6 +130,36 @@ Use Windows 10/11 x64 and Visual Studio 2022 with **Desktop development with C++
 .\build.bat
 ctest --test-dir build -C Release --output-on-failure
 .\build\Release\tee3d.exe
+```
+
+### Linux client
+
+Extract `Tee3D-Client-Linux-x64.tar.gz`, keep `resources/` next to the executable and run `./tee3d`. The [Linux client](../client/MainSDL.cpp) uses SDL2, OpenGL 4.2, GLEW, libpng, FreeType and OpenSSL 3. Install DejaVu and WenQuanYi Zen Hei or set `TEE3D_FONT` to a Chinese font file. The optional profile file picker uses `zenity`. For all paths in this guide, replace `%LOCALAPPDATA%\Tee3D` with `$XDG_CONFIG_HOME/Tee3D` (default `~/.config/Tee3D`), including certificate pins and offline admin settings.
+
+Build and test on Ubuntu as follows. Xvfb, xauth and Pillow are only needed for automated checks of real menu and DM1 frames.
+
+```sh
+sudo apt-get install cmake g++ libsdl2-dev libglew-dev libgl-dev libpng-dev libfreetype-dev \
+  libssl-dev glslang-tools spirv-cross fonts-wqy-zenhei fonts-dejavu-core \
+  libgl1-mesa-dri xvfb xauth python3-pil
+cmake -S . -B build-client -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+  -DTEE_BUILD_CLIENT=ON -DTEE_BUILD_SERVER=OFF -DPython3_EXECUTABLE=/usr/bin/python3
+cmake --build build-client --parallel 1
+ctest --test-dir build-client --output-on-failure
+./build-client/tee3d
+```
+
+### Windows server
+
+Extract `Tee3D-Server-Win64.zip` and keep `resources/maps/`. Prepare the files in [Hosting](#hosting) and run `tee3d-server.exe` from that working directory. The directory, `tee3d-master.exe`, runs independently. For a source build, use Visual Studio 2022 and set `VCPKG_ROOT` to the vcpkg installation. The loopback test also needs Python 3 and `openssl.exe` on PATH.
+
+```powershell
+vcpkg install openssl:x64-windows-static-md
+cmake -S . -B build-server -A x64 -DBUILD_TESTING=ON -DTEE_BUILD_CLIENT=OFF -DTEE_BUILD_SERVER=ON `
+  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+cmake --build build-server --config Release --parallel 1
+ctest --test-dir build-server -C Release --output-on-failure
 ```
 
 ### Linux server

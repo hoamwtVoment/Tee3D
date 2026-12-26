@@ -1,33 +1,42 @@
 #include "Game.h"
 #include "ConsoleCommands.h"
+#include "UserDirectory.h"
+#include "ClearMemory.h"
+#ifdef _WIN32
 #include <bcrypt.h>
+#else
+#include <openssl/sha.h>
+#endif
 #include <charconv>
 #include <fstream>
 
 namespace tee {
 namespace {
 
-// Only this Windows account has an offline verifier. It is deliberately
+// The offline verifier belongs to the current user. It is deliberately
 // absent from the binary, source tree and redistributable client assets.
 bool LocalPassword(std::string_view password)
 {
-    wchar_t base[MAX_PATH]{};
-    const auto size=GetEnvironmentVariableW(L"LOCALAPPDATA",base,MAX_PATH);
-    if(!size || size>=MAX_PATH || password.empty() || password.size()>192) return false;
+    const auto dir=UserDir();
+    if(dir.empty() || password.empty() || password.size()>192) return false;
     std::string expected;
-    std::ifstream(std::filesystem::path(base)/L"Tee3D/Admin/rcon.sha256")>>expected;
+    std::ifstream(dir/"Admin"/"rcon.sha256")>>expected;
     if(expected.size()!=64) return false;
-    BYTE bytes[32]{};
+    unsigned char bytes[32]{};
+#ifdef _WIN32
     if(BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,
          reinterpret_cast<PUCHAR>(const_cast<char*>(password.data())),
          ULONG(password.size()),bytes,sizeof(bytes))!=0) return false;
+#else
+    if(!SHA256(reinterpret_cast<const unsigned char *>(password.data()),password.size(),bytes)) return false;
+#endif
     constexpr char hex[]="0123456789abcdef";
     int diff=0;
     for(int i=0;i<32;++i) {
         diff|=expected[2*i]^hex[bytes[i]>>4];
         diff|=expected[2*i+1]^hex[bytes[i]&15];
     }
-    SecureZeroMemory(bytes,sizeof(bytes));
+    ClearMemory(bytes,sizeof(bytes));
     return !diff;
 }
 

@@ -2,16 +2,19 @@
 #include "Config.h"
 #include "Localization.h"
 #include "PlayerText.h"
+#include "UserDirectory.h"
 #include <fstream>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 namespace tee {
 namespace {
 std::filesystem::path Preferences()
 {
-    wchar_t base[MAX_PATH]{};
-    const auto size=GetEnvironmentVariableW(L"LOCALAPPDATA",base,MAX_PATH);
-    if(!size || size>=MAX_PATH) return {};
-    return std::filesystem::path(base)/L"Tee3D/settings.txt";
+    const auto dir=UserDir();
+    if(dir.empty()) return {};
+    return dir/"settings.txt";
 }
 }
 
@@ -75,8 +78,13 @@ void App::SaveSettings() const
     std::error_code error;
     std::filesystem::create_directories(path.parent_path(),error);
     if(error) return;
-    const auto file=path.parent_path()/L"client.cfg";
-    const auto tmp=path.parent_path()/(L"client.cfg."+std::to_wstring(GetCurrentProcessId())+L".tmp");
+    const auto file=path.parent_path()/"client.cfg";
+#ifdef _WIN32
+    const auto pid=GetCurrentProcessId();
+#else
+    const auto pid=getpid();
+#endif
+    const auto tmp=path.parent_path()/("client.cfg."+std::to_string(pid)+".tmp");
     std::ofstream out(tmp);
     out.imbue(std::locale::classic());
     out<<std::setprecision(9)
@@ -87,7 +95,14 @@ void App::SaveSettings() const
        <<"\nmute "<<muted<<"\nfps "<<showFps
        <<"\nmaster_server "<<std::quoted(ServerAddress::Master())<<'\n';
     out.close();
+#ifdef _WIN32
     if(out && MoveFileExW(tmp.c_str(),file.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)) return;
+#else
+    if(out) {
+        std::filesystem::rename(tmp,file,error);
+        if(!error) return;
+    }
+#endif
     std::filesystem::remove(tmp,error);
 }
 } // namespace tee

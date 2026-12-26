@@ -48,6 +48,7 @@ void FrozenScene()
     CHECK(app.time>time && app.yaw==yaw && !app.inputFrame.mouseDown[0]);
 }
 
+#ifdef _WIN32
 void PointerMenu()
 {
     tee::App app;
@@ -115,6 +116,8 @@ void PointerMenu()
     app.input.Shutdown();
     DestroyWindow(app.hwnd);
 }
+
+#endif
 
 void AddressInput()
 {
@@ -350,7 +353,12 @@ void LaunchMenu()
 {
     // Last fixture in this process: first-run profile without touching the
     // user's settings. Keep the browser test off all configured networks.
+#ifdef _WIN32
     SetEnvironmentVariableW(L"LOCALAPPDATA",nullptr);
+#else
+    unsetenv("XDG_CONFIG_HOME");
+    unsetenv("HOME");
+#endif
     tee::App app;
     app.InitWorld();
     app.LoadSettings();
@@ -440,7 +448,9 @@ void LaunchMenu()
 int main()
 {
     FrozenScene();
-    PointerMenu();
+#ifdef _WIN32
+    PointerMenu(); // SDL focus and capture are covered by input_sdl.
+#endif
     AddressInput();
     MenuActions();
     CreditsWalk();

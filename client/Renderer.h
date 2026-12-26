@@ -4,10 +4,23 @@
 #include "assets/AssetPack.h"
 #include <filesystem>
 #include <span>
+#include "Window.h"
+#ifdef _WIN32
 #include <wrl/client.h>
+#endif
 
 namespace tee {
+#ifdef _WIN32
 using Microsoft::WRL::ComPtr;
+using TextureView=ID3D11ShaderResourceView *;
+#else
+using HRESULT=int;
+constexpr int S_OK=0, E_FAIL=-1;
+inline bool SUCCEEDED(int result) { return result>=0; }
+inline bool FAILED(int result) { return result<0; }
+using TextureView=unsigned;
+struct GlBuffer;
+#endif
 
 struct Color {
     float r{1}, g{1}, b{1}, a{1};
@@ -24,12 +37,22 @@ struct Vertex {
 };
 
 struct Mesh {
+#ifdef _WIN32
     ComPtr<ID3D11Buffer> vertices;
-    UINT count{};
+#else
+    std::shared_ptr<GlBuffer> vertices;
+#endif
+    unsigned count{};
 };
 
 struct Texture {
+#ifdef _WIN32
     ComPtr<ID3D11ShaderResourceView> srv;
+    TextureView View() const { return srv.Get(); }
+#else
+    unsigned srv{};
+    TextureView View() const { return srv; }
+#endif
     int width{}, height{};
 };
 
@@ -60,7 +83,7 @@ public:
     std::filesystem::path resourceRoot;
     std::string error;
 
-    HRESULT Init(HWND hwnd, int w, int h, bool software = false);
+    HRESULT Init(NativeWindow hwnd, int w, int h, bool software = false);
     HRESULT Resize(int w, int h);
     void Shutdown();
     void View(V3 from, V3 to, V3 up={0,1,0});
@@ -90,8 +113,8 @@ private:
     enum class Shader { Solid, Sky, Plate, Sprite, Decal, Font, Round, Count };
     struct UiRun {
         Shader shader;
-        ID3D11ShaderResourceView *texture;
-        UINT offset{}, count{};
+        TextureView texture;
+        unsigned offset{}, count{};
     };
     struct Glyph {
         float advance{}, u{}, v{};
@@ -114,18 +137,29 @@ private:
     HRESULT CreateFontAtlas();
     int ChatGlyph(wchar_t ch);
     HRESULT CreateEmoteAtlas();
+#ifndef _WIN32
+    HRESULT UploadTexture(unsigned w,unsigned h,bool single,const uint8_t *data,Texture &out);
+#else
     HRESULT UploadTexture(UINT w, UINT h, DXGI_FORMAT format, const uint8_t *data,
                           UINT stride, Texture &out);
     HRESULT CreateTargets();
     void Resolve();
+#endif
     void Bind(const Mesh &mesh);
-    void SetTexture(ID3D11ShaderResourceView *texture);
+    void SetTexture(TextureView texture);
     void Use(Shader shader);
     void SetConstants(const M4 &world, Color color, float x = 0, float y = 0,
                       float z = 0, float w = 0, const std::array<float,4> &uv = {0,0,1,1});
-    void UiQuad(Shader shader, ID3D11ShaderResourceView *texture, float x, float y,
+    void UiQuad(Shader shader, TextureView texture, float x, float y,
                 float w, float h, Color color, V3 params, const std::array<float,4> &uv);
 
+#ifndef _WIN32
+    NativeWindow window{};
+    void *context{};
+    std::array<unsigned,size_t(Shader::Count)> programs{};
+    unsigned spriteUI{},vao{},cb{},uiVB{};
+    std::vector<unsigned> textures;
+#else
     ComPtr<ID3D11Device> dev;
     ComPtr<ID3D11DeviceContext> ctx;
     ComPtr<IDXGISwapChain> swap;
@@ -140,12 +174,13 @@ private:
     std::array<ComPtr<ID3D11PixelShader>, size_t(Shader::Count)> shaders;
     ComPtr<ID3D11InputLayout> layout;
     ComPtr<ID3D11SamplerState> sampler;
+#endif
     Mesh quad;
     Texture font;
     std::vector<Glyph> glyphs;
     std::wstring cachedLetters;
     float glyphHeight{}, glyphPad{}, glyphWidth{};
-    UINT uiCapacity{}, samples{1};
+    unsigned uiCapacity{}, samples{1};
     float time_{};
     float actorAlpha{1.f};
     bool comInitialized{};

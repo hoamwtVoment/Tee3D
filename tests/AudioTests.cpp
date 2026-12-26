@@ -5,6 +5,11 @@
 #include <cstdlib>
 #include <limits>
 #include <set>
+#ifndef _WIN32
+#include <chrono>
+#include <fstream>
+#include <thread>
+#endif
 
 namespace {
 using namespace tee;
@@ -209,12 +214,17 @@ void CheckBank(const std::filesystem::path &dir, int expected)
 
 } // namespace
 
+#ifdef _WIN32
 int wmain(int argc, wchar_t **argv)
+#else
+int main(int argc,char **argv)
+#endif
 {
     CheckDecoder();
     CheckMixer();
     CheckEvents();
     if(argc>=2) CheckBank(argv[1],argc>=3 ? std::stoi(argv[2]) : -1);
+#ifdef _WIN32
     if(argc>3 && std::wstring_view(argv[3])==L"--device") {
         const auto hr=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
         Audio output;
@@ -226,6 +236,41 @@ int wmain(int argc, wchar_t **argv)
         if(SUCCEEDED(hr)) CoUninitialize();
         std::puts("XAudio2 output initialized, paused and stopped (muted)");
     }
+#else
+    if(argc>3 && std::string_view(argv[3])=="--device") {
+        using namespace std::chrono_literals;
+        CHECK(std::getenv("SDL_AUDIODRIVER") && std::string_view(std::getenv("SDL_AUDIODRIVER"))=="disk");
+        const auto *path=std::getenv("SDL_DISKAUDIOFILE");
+        CHECK(path);
+        Audio output;
+        CHECK(output.Init(argv[1]));
+        output.TraceCue(Cue::Jump);
+        output.SetMuted(true);
+        output.Play(Cue::Jump);
+        CHECK(!output.ReadTrace().submitted);
+        output.SetPaused(true);
+        output.SetMuted(false);
+        output.Play(Cue::Jump);
+        CHECK(!output.ReadTrace().submitted);
+        output.SetPaused(false);
+        output.Play(Cue::Jump,.8f,1.f);
+        for(int i=0;i<100 && !output.ReadTrace().consumed;++i)
+            std::this_thread::sleep_for(10ms);
+        CHECK(output.ReadTrace().consumed);
+        std::this_thread::sleep_for(150ms);
+        output.Shutdown();
+        // Check the actual samples delivered to SDL, not just the requested gains.
+        std::ifstream raw(path,std::ios::binary);
+        float stereo[2];
+        size_t audible=0;
+        while(raw.read(reinterpret_cast<char*>(stereo),sizeof(stereo))) {
+            CHECK(stereo[0]==0.f && std::abs(stereo[1])<=.8f);
+            if(stereo[1]!=0.f) ++audible;
+        }
+        CHECK(audible>100);
+        std::printf("SDL delivered %zu nonzero right-channel samples.\n",audible);
+    }
+#endif
     std::puts("Audio checks passed");
     return 0;
 }

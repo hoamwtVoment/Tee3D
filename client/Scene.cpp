@@ -11,7 +11,7 @@ void StartMenu::DrawBackground(App &app) const
     using namespace art;
     auto &r=app.r;
     const float scale=std::min(r.width/1160.f,r.height/720.f);
-    const float clock=float(GetTickCount64()%60000)/1000.f;
+    const float clock=float(ClockMillis()%60000)/1000.f;
     const float fov=r.fovDegrees;
     const V3 eye=r.eye,look=r.cameraForward,up=r.cameraUp;
     const V3 feet=app.arena.spawn;

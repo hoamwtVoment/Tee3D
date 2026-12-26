@@ -113,7 +113,7 @@ void StartMenu::Panel(App &app,bool draw)
     if(key[VK_RETURN]) hit=choice;
     if(hit<0) return;
     if(hit==Quit) {
-        if(app.hwnd) PostMessageW(app.hwnd,WM_CLOSE,0,0);
+        if(app.hwnd) RequestClose(app.hwnd);
         return;
     }
     if(hit==Local) {

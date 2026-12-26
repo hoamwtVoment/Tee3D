@@ -1,17 +1,18 @@
 #pragma once
-#include <winsock2.h>
+#include "DirectorySocket.h"
 #include "Realtime.h"
 #include <deque>
 #include <chrono>
 
 namespace tee {
 struct RealtimeClient {
-    SOCKET fd=INVALID_SOCKET;
+    directory::Socket fd=directory::InvalidSocket;
     int seat{};
     sockaddr_in address{};
-    ULONGLONG lastPacket{},nextProbe{};
+    using Clock=std::chrono::steady_clock;
+    Clock::time_point lastPacket{},nextProbe{};
     size_t udpFrames{},bytes{};
-    std::chrono::steady_clock::time_point probeSent{};
+    Clock::time_point probeSent{};
     int ping{-1};
     wire::Datagram cipher;
     wire::History history;

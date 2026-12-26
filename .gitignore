@@ -41,4 +41,6 @@ server.txt
 
 # Standalone CI archives
 /Tee3D-Win64.zip
+/Tee3D-Server-Win64.zip
 /Tee3D-Linux-x64.tar.gz
+/Tee3D-Client-Linux-x64.tar.gz

@@ -1,5 +1,10 @@
 #include "Renderer.h"
 #include "GlyphSet.h"
+#ifndef _WIN32
+#include <GL/glew.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#endif
 
 namespace tee {
 namespace {
@@ -79,6 +84,7 @@ int NextGlyph(std::string_view &text)
 }
 }
 
+#ifdef _WIN32
 HRESULT Renderer::CreateFontAtlas()
 {
     BITMAPINFO info{};
@@ -132,12 +138,15 @@ HRESULT Renderer::CreateFontAtlas()
     return hr;
 }
 
-void Renderer::UiQuad(Shader shader, ID3D11ShaderResourceView *texture, float x, float y,
+#else
+#include "FontFreeType.inl"
+#endif
+void Renderer::UiQuad(Shader shader, TextureView texture, float x, float y,
                       float w, float h, Color color, V3 params, const std::array<float,4> &uv)
 {
     if(w<=0 || h<=0 || color.a<=0) return;
     if(uiRuns.empty() || uiRuns.back().shader!=shader || uiRuns.back().texture!=texture)
-        uiRuns.push_back({shader,texture,UINT(uiVertices.size()),0});
+        uiRuns.push_back({shader,texture,unsigned(uiVertices.size()),0});
     const float x0 = x*2/width-1, x1 = (x+w)*2/width-1;
     const float y0 = 1-y*2/height, y1 = 1-(y+h)*2/height;
     const Vertex v[] = {
@@ -157,17 +166,18 @@ void Renderer::Rect(float x, float y, float w, float h, float r, float g, float 
 void Renderer::RoundRect(float x, float y, float w, float h, float radius, const float color[4])
 {
     const float r = std::min(radius,.5f*std::min(w,h));
-    UiQuad(Shader::Round,nullptr,x,y,w,h,Rgba(color),{w*.5f,h*.5f,r},{0,0,1,1});
+    UiQuad(Shader::Round,{},x,y,w,h,Rgba(color),{w*.5f,h*.5f,r},{0,0,1,1});
 }
 
 void Renderer::SpriteUI(const Texture &tex, float x, float y, float w, float h,
                         float u0, float v0, float u1, float v1, const float color[4])
 {
-    UiQuad(Shader::Sprite,tex.srv.Get(),x,y,w,h,Rgba(color),{},{u0,v0,u1,v1});
+    UiQuad(Shader::Sprite,tex.View(),x,y,w,h,Rgba(color),{},{u0,v0,u1,v1});
 }
 
 // Chat can contain characters not present in the compiled menu. Populate
 // reserved atlas cells on first use, without building a full CJK texture.
+#ifdef _WIN32
 int Renderer::ChatGlyph(wchar_t ch)
 {
     const auto found=cachedLetters.find(ch);
@@ -206,6 +216,7 @@ int Renderer::ChatGlyph(wchar_t ch)
     return i<letters.count+int(cachedLetters.size()) ? i : '?'-32;
 }
 
+#endif
 float Renderer::MeasureText(std::string_view text, float size) const
 {
     float widthPx = 0;
@@ -226,7 +237,7 @@ void Renderer::Label(float x, float y, float size, std::string_view text,
         if(index<0) index=ChatGlyph(wchar_t(-index));
         const Glyph &g = glyphs[index];
         if(index!=0) {
-            UiQuad(Shader::Font,font.srv.Get(),x-glyphPad*size,y-glyphPad*size,
+            UiQuad(Shader::Font,font.View(),x-glyphPad*size,y-glyphPad*size,
                    glyphWidth*size,glyphWidth*size,Rgba(color),{outline,0,0},
                    {g.u,g.v,g.u+1.f/Cols,g.v+1.f/Rows});
         }
@@ -234,12 +245,13 @@ void Renderer::Label(float x, float y, float size, std::string_view text,
     }
 }
 
+#ifdef _WIN32
 void Renderer::FlushUI()
 {
     if(uiVertices.empty()) return;
     // Preserve submission order across sprites and type. A single discard-map
     // covers the whole HUD, even when the scoreboard is visible.
-    const UINT count = UINT(uiVertices.size());
+    const UINT count = unsigned(uiVertices.size());
     if(count>uiCapacity) {
         D3D11_BUFFER_DESC bd{};
         bd.Usage = D3D11_USAGE_DYNAMIC;
@@ -273,4 +285,5 @@ void Renderer::FlushUI()
     uiRuns.clear();
     if(cachedLetters.size()>220) cachedLetters.clear();
 }
+#endif
 } // namespace tee

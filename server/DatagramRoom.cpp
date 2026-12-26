@@ -3,22 +3,22 @@
 #include <openssl/crypto.h>
 #include <openssl/rand.h>
 #include <charconv>
-#include <unistd.h>
+
 
 namespace tee {
 bool DatagramRoom::Bind(sockaddr_in address)
 {
-    fd=socket(AF_INET,SOCK_DGRAM|SOCK_NONBLOCK,0);
-    if(fd<0) return false;
+    fd=net::OpenDatagram();
+    if(fd==net::InvalidSocket) return false;
     if(bind(fd,reinterpret_cast<const sockaddr*>(&address),sizeof(address))==0) return true;
-    close(fd);
-    fd=-1;
+    net::Close(fd);
+    fd=net::InvalidSocket;
     return false;
 }
 
 std::string DatagramRoom::Offer(int id)
 {
-    if(fd<0 || peers[id]) return {};
+    if(fd==net::InvalidSocket || peers[id]) return {};
     auto lane=std::make_unique<Lane>();
     auto &key=lane->cipher.key;
     if(RAND_bytes(key.data(),int(key.size()))!=1) return {};
@@ -41,8 +41,8 @@ bool DatagramRoom::Send(int id,Lane &lane,std::string_view message)
 {
     std::string packet;
     if(!lane.cipher.Seal(id,true,message,packet)) return false;
-    return sendto(fd,packet.data(),packet.size(),MSG_DONTWAIT,
-        reinterpret_cast<sockaddr*>(&lane.peer),sizeof(lane.peer))==ssize_t(packet.size());
+    return sendto(fd,packet.data(),int(packet.size()),0,
+        reinterpret_cast<sockaddr*>(&lane.peer),sizeof(lane.peer))==int(packet.size());
 }
 
 void DatagramRoom::Advertise(directory::Endpoint endpoint,std::string_view name)
@@ -53,7 +53,7 @@ void DatagramRoom::Advertise(directory::Endpoint endpoint,std::string_view name)
 
 void DatagramRoom::Read(Controller &room,uint64_t frame,int users)
 {
-    if(fd<0) return;
+    if(fd==net::InvalidSocket) return;
     if(!master && !users) return;
     if(master) {
         using namespace std::chrono_literals;
@@ -71,8 +71,8 @@ void DatagramRoom::Read(Controller &room,uint64_t frame,int users)
     for(int budget=0;budget<48;++budget) {
         char buffer[wire::Datagram::Limit+1];
         sockaddr_in from{};
-        socklen_t size=sizeof(from);
-        const auto n=recvfrom(fd,buffer,sizeof(buffer),MSG_DONTWAIT,reinterpret_cast<sockaddr*>(&from),&size);
+        net::AddressLength size=sizeof(from);
+        const auto n=recvfrom(fd,buffer,sizeof(buffer),0,reinterpret_cast<sockaddr*>(&from),&size);
         if(n<0) return;
         if(n<=0 || size!=sizeof(from)) continue;
         // Browser traffic never enters a session or consumes a player slot.

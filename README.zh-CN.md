@@ -30,6 +30,8 @@
 
 **想和朋友联机？** 按 **Esc → 服务器列表** 浏览公开房间，新安装无需配置。也可以[切换列表服](docs/guide.zh-CN.md#server-browser)，或按 **Esc → 游戏**，在 **服务器地址** 填入房主提供的 `IPv4:端口`，按 **Enter** 直连。
 
+**Linux 玩家**：完整解压 `Tee3D-Client-Linux-x64.tar.gz`，在解压目录执行 `./tee3d`。需要 OpenGL 4.2 和中文字体。[依赖与源码构建](docs/guide.zh-CN.md#linux-client)
+
 ## 基本操作
 
 | 想做什么 | 怎么操作 |
@@ -52,8 +54,8 @@
 
 [![CI](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml)
 
-- **Windows 客户端** — [完整操作与旁观](docs/guide.zh-CN.md#controls) · [客户端配置](client/client.cfg.example) · [F1 和 F2 控制台](docs/guide.zh-CN.md#consoles)
-- **Linux 服务端** — [开服与证书配置](docs/guide.zh-CN.md#hosting) · [服务端配置](server/server.cfg.example) · [房间管理与物理调节](docs/guide.zh-CN.md#administration-and-tuning)
+- **客户端** — [完整操作与旁观](docs/guide.zh-CN.md#controls) · [客户端配置](client/client.cfg.example) · [F1 和 F2 控制台](docs/guide.zh-CN.md#consoles)
+- **服务端** — [开服与证书配置](docs/guide.zh-CN.md#hosting) · [服务端配置](server/server.cfg.example) · [房间管理与物理调节](docs/guide.zh-CN.md#administration-and-tuning)
 - **开发** — [C++20 编译与测试](docs/guide.zh-CN.md#building-from-source) · [联机协议](docs/guide.zh-CN.md#networking) · [渲染性能对照](docs/guide.zh-CN.md#rendering-benchmark)
 
 ## 社区与鸣谢

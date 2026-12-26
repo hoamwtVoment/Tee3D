@@ -1,8 +1,12 @@
 #include "Console.h"
 #include "Game.h"
+#include "ClearMemory.h"
 #include "Localization.h"
 
 #include "ConsoleCommands.h"
+#ifndef _WIN32
+#include <SDL.h>
+#endif
 
 namespace tee {
 namespace {
@@ -57,8 +61,9 @@ bool HasAddress(std::string_view text)
     return Lower(Trim(text).substr(0,prefix.size()))==prefix;
 }
 
-void PasteLine(HWND hwnd,std::string &line,size_t &cursor)
+void PasteLine(NativeWindow hwnd,std::string &line,size_t &cursor)
 {
+#ifdef _WIN32
     if(!hwnd || !OpenClipboard(hwnd)) return;
     if(HANDLE data=GetClipboardData(CF_UNICODETEXT)) {
         const size_t capacity=GlobalSize(data)/sizeof(wchar_t);
@@ -72,6 +77,14 @@ void PasteLine(HWND hwnd,std::string &line,size_t &cursor)
         }
     }
     CloseClipboard();
+#else
+    if(!hwnd) return;
+    if(char *text=SDL_GetClipboardText()) {
+        for(const char *c=text;*c>=32 && *c<=126 && line.size()<MaxLine;++c)
+            line.insert(cursor++,1,*c);
+        SDL_free(text);
+    }
+#endif
 }
 
 const Command *Find(ConsolePage::Mode mode,std::string_view name)
@@ -185,7 +198,7 @@ void ConsolePage::SetMode(Mode value)
 
 void ConsolePage::Edit(std::string text)
 {
-    if(!line.empty()) SecureZeroMemory(line.data(),line.size());
+    if(!line.empty()) ClearMemory(line.data(),line.size());
     line=std::move(text);
     cursor=line.size();
     completion=-1;

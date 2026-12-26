@@ -114,12 +114,14 @@
 
 ## 自动构建与下载
 
-推送到 `main`、推送 `v*` 标签或提交 PR 时，[GitHub Actions](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml) 会并行构建 Windows 客户端与 Linux 服务端，分别运行离线测试。也可以点 **Run workflow** 手动构建。[登录 GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) 后打开成功的运行记录，在 **Artifacts** 下载对应平台的包（保留 14 天）：
+推送到 `main`、推送 `v*` 标签或提交 PR 时，[GitHub Actions](https://github.com/hoamwtVoment/Tee3D/actions/workflows/ci.yml) 会在 Windows 和 Linux 上分别构建客户端与服务端，分别运行离线测试。也可以点 **Run workflow** 手动构建。[登录 GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) 后打开成功的运行记录，在 **Artifacts** 下载对应平台的包（保留 14 天）：
 
 - `Tee3D-Win64.zip`：完整解压后运行 `tee3d.exe`，保留同目录的 `resources/`。
+- `Tee3D-Client-Linux-x64.tar.gz`：解压后运行 `./tee3d`，保留 `resources/`。见 [Linux 客户端](#linux-client)。
+- `Tee3D-Server-Win64.zip`：`tee3d-server.exe`、`tee3d-master.exe`、地图和配置示例，使用静态链接的 OpenSSL。
 - `Tee3D-Linux-x64.tar.gz`：Ubuntu 24.04 x64 构建的游戏服 `tee3d-server`、独立列表服 `tee3d-master` 和各自的 systemd 单元。不带服务器证书、私钥或管理口令。
 
-两个包都附带 `tee3d-mapcheck`（Windows 为 `.exe`），用于检查单张地图。CI 分别运行地图往返测试，并在上传前逐文件核对压缩包、构建结果和仓库资源；缺图、旧图和多余文件都会导致检查失败。
+四个包都附带 `tee3d-mapcheck`（Windows 为 `.exe`），用于检查单张地图。CI 分别运行地图往返测试，并在上传前逐文件核对压缩包、构建结果和仓库资源；缺图、旧图和多余文件都会导致检查失败。
 
 CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动执行。
 
@@ -127,7 +129,7 @@ CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动�
 
 ## 从源码构建
 
-在仓库根目录执行，使用 CMake 3.20+ 和 C++20。当前平台组合为 Windows 客户端与 Linux 游戏服、列表服。
+在仓库根目录执行，使用 CMake 3.20+ 和 C++20。默认在 Windows 构建客户端，在 Linux 构建游戏服和列表服。可在同一次配置中同时启用 `TEE_BUILD_CLIENT` 和 `TEE_BUILD_SERVER`。
 
 ### Windows 客户端
 
@@ -137,6 +139,38 @@ Windows 10/11 x64，Visual Studio 2022 安装“使用 C++ 的桌面开发”。
 .\build.bat
 ctest --test-dir build -C Release --output-on-failure
 .\build\Release\tee3d.exe
+```
+
+<a id="linux-client"></a>
+
+### Linux 客户端
+
+解压 `Tee3D-Client-Linux-x64.tar.gz` 后运行 `./tee3d`。[客户端入口](../client/MainSDL.cpp) 使用 SDL2、OpenGL 4.2、GLEW、libpng、FreeType 和 OpenSSL 3。安装 DejaVu 和文泉驿正黑，或用 `TEE3D_FONT` 指定中文字体文件。手动选择昵称配置文件需要可选的 `zenity`。文中 Windows 的 `%LOCALAPPDATA%\Tee3D` 在 Linux 对应 `$XDG_CONFIG_HOME/Tee3D`，未设置时为 `~/.config/Tee3D`（含证书指纹与本地管理配置）。
+
+Ubuntu 源码构建和离线测试如下。Xvfb、xauth 和 Pillow 用于自动检查菜单与 DM1 实际画面，正常游玩无需这些工具。
+
+```sh
+sudo apt-get install cmake g++ libsdl2-dev libglew-dev libgl-dev libpng-dev libfreetype-dev \
+  libssl-dev glslang-tools spirv-cross fonts-wqy-zenhei fonts-dejavu-core \
+  libgl1-mesa-dri xvfb xauth python3-pil
+cmake -S . -B build-client -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+  -DTEE_BUILD_CLIENT=ON -DTEE_BUILD_SERVER=OFF -DPython3_EXECUTABLE=/usr/bin/python3
+cmake --build build-client --parallel 1
+ctest --test-dir build-client --output-on-failure
+./build-client/tee3d
+```
+
+### Windows 服务端
+
+解压 `Tee3D-Server-Win64.zip`，保留 `resources/maps/`。按[开服](#hosting)准备配置、证书和校验文件，在该工作目录运行 `tee3d-server.exe`。列表服 `tee3d-master.exe` 可单独运行。源码构建使用 Visual Studio 2022，设置 `VCPKG_ROOT` 指向 vcpkg 根目录。回环测试另需 PATH 中的 Python 3 和 `openssl.exe`。
+
+```powershell
+vcpkg install openssl:x64-windows-static-md
+cmake -S . -B build-server -A x64 -DBUILD_TESTING=ON -DTEE_BUILD_CLIENT=OFF -DTEE_BUILD_SERVER=ON `
+  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+cmake --build build-server --config Release --parallel 1
+ctest --test-dir build-server -C Release --output-on-failure
 ```
 
 ### Linux 服务端

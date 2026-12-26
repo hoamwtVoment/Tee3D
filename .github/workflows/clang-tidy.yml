@@ -25,7 +25,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libssl-dev ninja-build clang-tidy
+          sudo apt-get install -y --no-install-recommends libssl-dev libsdl2-dev ninja-build clang-tidy
       - name: Configure C++ checks
         run: >-
           cmake -S . -B build -G Ninja -DBUILD_TESTING=ON

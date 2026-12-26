@@ -68,4 +68,28 @@ private:
 	int m_Wheel{};
 	std::string m_Text;
 };
+#else
+struct SDL_Window;
+union SDL_Event;
+class Input final
+{
+public:
+    Input()=default;
+    ~Input();
+    Input(const Input &)=delete;
+    Input &operator=(const Input &)=delete;
+    bool Initialize(SDL_Window *window);
+    void Shutdown();
+    void SetGameplayCapture(bool enabled);
+    bool ReadyForFrame() const;
+    bool IsActive() const { return captured && ReadyForFrame(); }
+    void HandleEvent(const SDL_Event &event);
+    InputFrame ConsumeFrame();
+
+private:
+    SDL_Window *window{};
+    unsigned id{};
+    bool captured{},focused{};
+    InputFrame pending;
+};
 #endif

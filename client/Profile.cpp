@@ -4,7 +4,12 @@
 #include "TextEntry.h"
 #include "Version.h"
 
+#ifdef _WIN32
 #include <commdlg.h>
+#else
+#include <cstdlib>
+#include <cstdio>
+#endif
 #include <fstream>
 #include <sstream>
 
@@ -14,10 +19,31 @@ namespace fs=std::filesystem;
 
 std::string Discover(bool ddnet)
 {
+#ifdef _WIN32
     wchar_t root[MAX_PATH]{};
     DWORD n=GetEnvironmentVariableW(L"APPDATA",root,MAX_PATH);
     if(!n || n>=MAX_PATH) return {};
     const fs::path appdata(root);
+#else
+    std::vector<fs::path> roots;
+    if(const auto *data=std::getenv("XDG_DATA_HOME");data && fs::path(data).is_absolute())
+        roots.emplace_back(data);
+    if(const auto *home=std::getenv("HOME");home && fs::path(home).is_absolute()) {
+        roots.emplace_back(fs::path(home)/".local/share");
+        roots.emplace_back(home);
+    }
+    for(const auto &root:roots) {
+        for(const auto *dir:{"ddnet","teeworlds",".teeworlds"}) {
+            for(const auto *file:{"settings_ddnet.cfg","settings.cfg","settings07.cfg","settings_07.cfg"}) {
+                if(ddnet!=(std::string_view(file)=="settings_ddnet.cfg")) continue;
+                auto name=Profile::ReadConfig(root/dir/file);
+                if(!name.empty()) return name;
+            }
+        }
+    }
+    return {};
+#endif
+#ifdef _WIN32
     if(ddnet) {
         for(auto dir:{L"DDNet",L"Teeworlds"}) {
             auto name=Profile::ReadConfig(appdata/dir/L"settings_ddnet.cfg");
@@ -30,10 +56,12 @@ std::string Discover(bool ddnet)
         }
     }
     return {};
+#endif
 }
 
-fs::path Browse(HWND owner)
+fs::path Browse(NativeWindow owner)
 {
+#ifdef _WIN32
     auto label=[](std::string_view source) {
         const auto text=i18n::Tr(source);
         std::wstring wide(text.size(),L'\0');
@@ -54,6 +82,19 @@ fs::path Browse(HWND owner)
     dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_DONTADDTORECENT;
     if(!GetOpenFileNameW(&dialog)) return {};
     return fs::path(file);
+#else
+    if(!owner) return {};
+    // No paths or player-controlled values are interpolated into the command.
+    FILE *dialog=popen("zenity --file-selection --file-filter='*.cfg'","r");
+    if(!dialog) return {};
+    char path[4096]{};
+    const bool selected=fgets(path,sizeof(path),dialog)!=nullptr;
+    if(pclose(dialog)!=0 || !selected) return {};
+    const auto length=std::strlen(path);
+    if(!length || path[length-1]!='\n') return {};
+    path[length-1]=0;
+    return fs::path(path);
+#endif
 }
 }
 
@@ -165,7 +206,7 @@ void Profile::Panel(App &app,bool draw)
     const float width=r.MeasureText(draft,27*s);
     if(draw && selected) r.RoundRect(left+49*s,top+133*s,width+9*s,35*s,4*s,hot);
     text(53,137,27,draft.empty() ? i18n::Tr("输入你的昵称") : std::string_view(draft),draft.empty() ? light : white);
-    if(draw && !selected && (GetTickCount64()/540)%2==0)
+    if(draw && !selected && (ClockMillis()/540)%2==0)
         r.RoundRect(left+53*s+width,top+137*s,2*s,27*s,s,accent);
     if(!draw && over(36,120,578,62)) selected=false;
     text(37,207,20,i18n::Tr("从已有配置导入昵称"),light);

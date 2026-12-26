@@ -1,12 +1,13 @@
-#include "DirectorySocket.h"
+#include "ServerSocket.h"
 #include "DirectoryRegistry.h"
 #include <openssl/rand.h>
-#include <poll.h>
 #include <cstdio>
-#include <cerrno>
+
+namespace net=tee::net;
 
 int main(int argc,char **argv)
 {
+    if(!net::Start()) return 1;
     using namespace tee::directory;
     Endpoint bindTo{0,DefaultPort};
     uint32_t localIp=0;
@@ -25,9 +26,9 @@ int main(int argc,char **argv)
             return 2;
         }
     }
-    const int fd=socket(AF_INET,SOCK_DGRAM|SOCK_NONBLOCK,0);
+    const auto fd=net::OpenDatagram();
     const auto addr=Native(bindTo);
-    if(fd<0 || bind(fd,reinterpret_cast<const sockaddr*>(&addr),sizeof(addr))!=0) {
+    if(fd==net::InvalidSocket || bind(fd,reinterpret_cast<const sockaddr*>(&addr),sizeof(addr))!=0) {
         std::perror("Tee3D master bind");
         return 1;
     }
@@ -37,8 +38,8 @@ int main(int argc,char **argv)
     auto nextExpiry=Registry::Clock::now();
     for(;;) {
         pollfd ready{fd,POLLIN,0};
-        const int pending=poll(&ready,1,1000);
-        if(pending<0 && errno!=EINTR) return 1;
+        const int pending=net::Poll(ready,1000);
+        if(pending<0 && !net::Interrupted()) return 1;
         const auto now=Registry::Clock::now();
         if(now>=nextExpiry) {
             registry.Expire(now);

@@ -129,7 +129,7 @@ class PauseMenu {
         if(overflow) label=Tr("地址过长，请重新输入");
         if(label.empty()) label=Tr("请输入 IPv4 或 IPv4:端口");
         RawText({211,196,585,42},label,23,field.selected ? ink : white,0);
-        if(field.focused && !field.selected && !overflow && (GetTickCount64()/500)%2==0)
+        if(field.focused && !field.selected && !overflow && (ClockMillis()/500)%2==0)
             Fill({211+length/scale,205,2,24},gold,1);
     }
 
@@ -147,7 +147,7 @@ class PauseMenu {
             return;
         }
         if(Button({659,102,179,30},"继续游戏")) app.SetPaused(false);
-        if(Button({913,102,179,30},"退出游戏") && app.hwnd) PostMessageW(app.hwnd,WM_CLOSE,0,0);
+        if(Button({913,102,179,30},"退出游戏") && app.hwnd) RequestClose(app.hwnd);
 
         ConnectionPage();
     }

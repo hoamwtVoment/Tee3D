@@ -44,6 +44,81 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  linux-client:
+    name: Linux client (x64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install graphics, audio and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libsdl2-dev libglew-dev libgl-dev \
+            libpng-dev libfreetype-dev libssl-dev glslang-tools spirv-cross libgl1-mesa-dri \
+            fonts-wqy-zenhei fonts-dejavu-core xvfb xauth python3-pil
+      - name: Configure GCC
+        run: >-
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          -DTEE_BUILD_CLIENT=ON -DTEE_BUILD_SERVER=OFF -DPython3_EXECUTABLE=/usr/bin/python3
+      - name: Build client and tests
+        run: cmake --build build --parallel 3
+      - name: Check SDL input, sound and actual rendered frames
+        run: |
+          for test in input_sdl audio_device render_sdl; do
+            ctest --test-dir build -R "^${test}$" --output-on-failure --no-tests=error
+          done
+      - name: Run remaining offline tests
+        run: ctest --test-dir build -E "^(input_sdl|audio_device|render_sdl)$" --output-on-failure --no-tests=error
+      - name: Package and check Linux client
+        run: |
+          tar -czf Tee3D-Client-Linux-x64.tar.gz -C build tee3d tee3d-mapcheck resources -C ../client client.cfg.example
+          python3 -B tests/CheckPackage.py linux-client Tee3D-Client-Linux-x64.tar.gz build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: Tee3D-Client-Linux-x64.tar.gz
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-server:
+    name: Windows server (x64)
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install static OpenSSL
+        run: vcpkg install openssl:x64-windows-static-md
+      - name: Configure MSVC
+        run: |
+          $openssl = (Get-Command openssl.exe -ErrorAction Stop).Source
+          cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DTEE_BUILD_CLIENT=OFF -DTEE_BUILD_SERVER=ON `
+            "-DOPENSSL_CLI=$openssl" "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+      - name: Build server, directory and tests
+        run: cmake --build build --config Release --parallel 3
+      - name: Verify binary maps
+        run: ctest --test-dir build -C Release -R "^map_format$" --output-on-failure --no-tests=error
+      - name: Verify room registration, TLS connection and expiry
+        run: ctest --test-dir build -C Release -R "^directory_loopback$" --output-on-failure --no-tests=error
+      - name: Run remaining tests
+        run: ctest --test-dir build -C Release -E "^(map_format|directory_loopback)$" --output-on-failure --no-tests=error
+      - name: Package Windows server
+        run: |
+          Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows-static-md/share/openssl/copyright" build/Release/OpenSSL-LICENSE.txt
+          Compress-Archive -LiteralPath 'build/Release/tee3d-server.exe','build/Release/tee3d-master.exe','build/Release/tee3d-mapcheck.exe','build/Release/resources','build/Release/OpenSSL-LICENSE.txt','server/server.cfg.example' -DestinationPath Tee3D-Server-Win64.zip
+      - name: Check packaged Windows server
+        run: python -B tests/CheckPackage.py windows-server Tee3D-Server-Win64.zip build/Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: Tee3D-Server-Win64.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
+
   server:
     name: Linux server (x64)
     runs-on: ubuntu-24.04

@@ -3,7 +3,7 @@
 #include "Realtime.h"
 #include "Directory.h"
 #include <chrono>
-#include <netinet/in.h>
+#include "ServerSocket.h"
 #include <memory>
 
 namespace tee {
@@ -18,7 +18,7 @@ class DatagramRoom {
         uint64_t heard{},progress{};
     };
     std::array<std::unique_ptr<Lane>,Room::MaxUsers+1> peers{};
-    int fd{-1};
+    net::Socket fd{net::InvalidSocket};
     std::optional<directory::Endpoint> master;
     std::chrono::steady_clock::time_point lastHeartbeat{};
     int announcedUsers{-1};

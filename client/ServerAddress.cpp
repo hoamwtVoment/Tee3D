@@ -5,19 +5,11 @@
 #include <charconv>
 #include <filesystem>
 #include <fstream>
-#include <windows.h>
+#include "UserDirectory.h"
 
 namespace tee {
 namespace {
 namespace fs=std::filesystem;
-
-fs::path UserDir()
-{
-    wchar_t base[MAX_PATH]{};
-    const auto size=GetEnvironmentVariableW(L"LOCALAPPDATA",base,MAX_PATH);
-    if(!size || size>=MAX_PATH) return {};
-    return fs::path(base)/L"Tee3D";
-}
 
 std::string_view Trim(std::string_view text)
 {

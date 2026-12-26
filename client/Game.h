@@ -19,7 +19,7 @@
 namespace tee {
 
 struct App : Simulation {
-    HWND hwnd{};
+    NativeWindow hwnd{};
     Renderer r;
     Input input;
     Audio audio;

@@ -1,4 +1,7 @@
 #include "Game.h"
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 #include "Localization.h"
 #include "PlayerText.h"
 #include <fstream>
@@ -15,10 +18,21 @@ int main()
 {
     namespace fs=std::filesystem;
     using namespace playertext;
-    const auto root=fs::temp_directory_path()/("Tee3D-Profile-"+std::to_string(GetCurrentProcessId()));
+#ifdef _WIN32
+    const auto pid=GetCurrentProcessId();
+#else
+    const auto pid=getpid();
+#endif
+    const auto root=fs::temp_directory_path()/("Tee3D-Profile-"+std::to_string(pid));
     CHECK(fs::create_directory(root));
+#ifdef _WIN32
     CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA",root.c_str()));
     CHECK(SetEnvironmentVariableW(L"APPDATA",root.c_str()));
+#else
+    CHECK(setenv("XDG_CONFIG_HOME",root.c_str(),1)==0);
+    CHECK(setenv("XDG_DATA_HOME",root.c_str(),1)==0);
+    CHECK(setenv("HOME",root.c_str(),1)==0);
+#endif
     CHECK(Name("  小明  A  ")=="小明  A");
     CHECK(Name("　 \u200b").empty() && Name("bad\nname").empty());
     CHECK(Decode("ff",48).empty() && Decode("e1",48).empty() && Decode("c080",48).empty());

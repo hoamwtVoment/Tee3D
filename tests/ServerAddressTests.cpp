@@ -4,7 +4,10 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <windows.h>
+#include "UserDirectory.h"
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #define CHECK(condition) do { if(!(condition)) { \
     std::fprintf(stderr,"ServerAddressTests line %d: %s\n",__LINE__,#condition); std::exit(1); \
@@ -14,9 +17,21 @@ int main()
 {
     using tee::ServerAddress;
     namespace fs=std::filesystem;
+#ifdef _WIN32
     const auto root=fs::temp_directory_path()/("Tee3D-Address-"+std::to_string(GetCurrentProcessId()));
     CHECK(fs::create_directory(root));
     CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA",root.c_str()));
+#else
+    const auto root=fs::absolute(fs::temp_directory_path())/("Tee3D-Address-"+std::to_string(getpid()));
+    CHECK(fs::create_directory(root));
+    CHECK(setenv("XDG_CONFIG_HOME","relative",1)==0);
+    CHECK(unsetenv("HOME")==0);
+    CHECK(tee::UserDir().empty());
+    CHECK(setenv("HOME",root.c_str(),1)==0);
+    CHECK(tee::UserDir()==root/".config"/"Tee3D");
+    CHECK(setenv("XDG_CONFIG_HOME",root.c_str(),1)==0);
+    CHECK(tee::UserDir()==root/"Tee3D");
+#endif
     CHECK(ServerAddress::Load().Text()=="127.0.0.1:21451");
     const auto local=ServerAddress::Parse(" 127.0.0.1 \t");
     CHECK(local && local->Port()==21451 && local->Text()=="127.0.0.1:21451");

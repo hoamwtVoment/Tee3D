@@ -1,13 +1,9 @@
 #include "Controller.h"
 #include "DatagramRoom.h"
-#include "DirectorySocket.h"
+#include "ServerSocket.h"
 #include "RoomConfig.h"
 #include <openssl/ssl.h>
 #include <openssl/sha.h>
-#include <arpa/inet.h>
-#include <netinet/tcp.h>
-#include <poll.h>
-#include <unistd.h>
 #include <atomic>
 #include <chrono>
 #include <csignal>
@@ -18,6 +14,7 @@
 #include <thread>
 
 namespace {
+namespace net=tee::net;
 using namespace std::chrono_literals;
 tee::RoomConfig settings;
 std::string verifier;
@@ -89,7 +86,7 @@ bool Send(SSL *session,std::string_view data)
     return SSL_write(session,packet.data(),int(packet.size()))==int(packet.size());
 }
 
-void Play(SSL *session,int fd,int id)
+void Play(SSL *session,net::Socket fd,int id)
 {
     if(!id) { Send(session,"full"); return; }
     if(!Send(session,"hello "+std::to_string(id)+" "+settings.name)) return;
@@ -110,7 +107,7 @@ void Play(SSL *session,int fd,int id)
         if(!packet.empty() && !Send(session,packet)) return;
         pollfd wait{fd,POLLIN,0};
         if(!SSL_pending(session)) {
-            const int ready=poll(&wait,1,5);
+            const int ready=net::Poll(wait,5);
             if(ready<0 || (wait.revents&(POLLERR|POLLHUP|POLLNVAL))) return;
             if(!ready) continue;
         }
@@ -135,15 +132,19 @@ void Play(SSL *session,int fd,int id)
     }
 }
 
-void Client(SSL_CTX *context,int fd)
+void Client(SSL_CTX *context,net::Socket fd)
 {
+#ifdef _WIN32
+    DWORD timeout=5000;
+#else
     timeval timeout{5,0};
+#endif
     int yes=1;
-    setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
-    setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
-    setsockopt(fd,IPPROTO_TCP,TCP_NODELAY,&yes,sizeof(yes));
+    net::Option(fd,SOL_SOCKET,SO_RCVTIMEO,timeout);
+    net::Option(fd,SOL_SOCKET,SO_SNDTIMEO,timeout);
+    net::Option(fd,IPPROTO_TCP,TCP_NODELAY,yes);
     SSL *session=SSL_new(context);
-    if(session && SSL_set_fd(session,fd) && SSL_accept(session)==1) {
+    if(session && SSL_set_fd(session,static_cast<int>(fd)) && SSL_accept(session)==1) {
         int id=0;
         try {
             {
@@ -169,7 +170,7 @@ void Client(SSL_CTX *context,int fd)
         Record("event=handshake_failed");
     }
     SSL_free(session);
-    close(fd);
+    net::Close(fd);
     --sockets;
 }
 
@@ -193,6 +194,7 @@ void SimulationLoop()
 
 int main(int argc,char **argv)
 {
+    if(!net::Start()) return 1;
     bool localCheck=false;
     std::optional<tee::directory::Endpoint> master;
     std::string path="server.cfg";
@@ -235,7 +237,9 @@ int main(int argc,char **argv)
         std::fputs("Cannot load the configured start map.\n",stderr);
         return 2;
     }
+#ifndef _WIN32
     std::signal(SIGPIPE,SIG_IGN);
+#endif
     std::ifstream("rcon.sha256")>>verifier;
     SSL_CTX *ctx=SSL_CTX_new(TLS_server_method());
     if(!ctx || verifier.size()!=64 ||
@@ -246,13 +250,17 @@ int main(int argc,char **argv)
         std::fputs("Missing room certificate, private key or RCON verifier.\n",stderr);
         return 1;
     }
-    const int server=socket(AF_INET,SOCK_STREAM,0);
-    int reuse=1;
-    setsockopt(server,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof(reuse));
+    const auto server=socket(AF_INET,SOCK_STREAM,0);
+    if(server==net::InvalidSocket) return 2;
+#ifdef _WIN32
+    if(!net::Option(server,SOL_SOCKET,SO_EXCLUSIVEADDRUSE,1)) return 2;
+#else
+    net::Option(server,SOL_SOCKET,SO_REUSEADDR,1);
+#endif
     sockaddr_in addr{};
     addr.sin_family=AF_INET;
     addr.sin_addr.s_addr=htonl(localCheck?INADDR_LOOPBACK:INADDR_ANY);
-    addr.sin_port=htons(localCheck?21452:settings.port);
+    addr.sin_port=htons(static_cast<uint16_t>(localCheck ? 21452 : settings.port));
     if(bind(server,reinterpret_cast<sockaddr*>(&addr),sizeof(addr)) || listen(server,16)) {
         std::perror("Tee3D listen");
         return 2;
@@ -266,11 +274,11 @@ int main(int argc,char **argv)
     std::thread(LogLoop).detach();
     std::thread(SimulationLoop).detach();
     for(;;) {
-        const int fd=accept(server,nullptr,nullptr);
-        if(fd<0) { if(errno==EINTR) continue; std::perror("Tee3D accept"); return 3; }
-        if(sockets>=16) { close(fd); continue; }
+        const net::Socket fd=accept(server,nullptr,nullptr);
+        if(fd==net::InvalidSocket) { if(net::Interrupted()) continue; std::perror("Tee3D accept"); return 3; }
+        if(sockets>=16) { net::Close(fd); continue; }
         ++sockets;
         try { std::thread(Client,ctx,fd).detach(); }
-        catch(...) { --sockets; close(fd); std::fputs("event=thread_failed\n",stderr); }
+        catch(...) { --sockets; net::Close(fd); std::fputs("event=thread_failed\n",stderr); }
     }
 }

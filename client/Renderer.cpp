@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#ifdef _WIN32
 #include "Shaders.h"
 #include "Backdrop.h"
 
@@ -208,6 +209,11 @@ HRESULT Renderer::Resize(int w, int h)
     return S_OK;
 }
 
+#else
+#include <GL/glew.h>
+namespace tee {
+#endif
+
 void Renderer::SetFov(float degrees)
 {
     fovDegrees=std::clamp(degrees,45.f,105.f);
@@ -223,6 +229,7 @@ void Renderer::View(V3 from, V3 to, V3 up)
     view = LookAt(from,to,up);
 }
 
+#ifdef _WIN32
 void Renderer::Begin(float time)
 {
     time_ = time;
@@ -260,6 +267,7 @@ void Renderer::SetTexture(ID3D11ShaderResourceView *texture)
     ctx->PSSetShaderResources(0,1,&texture);
 }
 
+#endif
 void Renderer::SetConstants(const M4 &world, Color color, float x, float y, float z,
                             float w, const std::array<float,4> &uv)
 {
@@ -281,13 +289,19 @@ void Renderer::SetConstants(const M4 &world, Color color, float x, float y, floa
     sc.screen[0] = float(width);
     sc.screen[1] = float(height);
     sc.screen[2] = 2.f / (proj.m[1][1]*height);
+#ifndef _WIN32
+    glBindBuffer(GL_UNIFORM_BUFFER,cb);
+    glBufferData(GL_UNIFORM_BUFFER,sizeof(sc),&sc,GL_STREAM_DRAW);
+#else
     D3D11_MAPPED_SUBRESOURCE map{};
     if(SUCCEEDED(ctx->Map(cb.Get(),0,D3D11_MAP_WRITE_DISCARD,0,&map))) {
         std::memcpy(map.pData,&sc,sizeof(sc));
         ctx->Unmap(cb.Get(),0);
     }
+#endif
 }
 
+#ifdef _WIN32
 void Renderer::DrawBackdrop(bool plate)
 {
     Bind(quad);
@@ -360,12 +374,14 @@ void Renderer::Mark(Decal kind, V3 center, V3 across, V3 up, Color color, float 
     ctx->OMSetBlendState(nullptr,nullptr,0xffffffff);
 }
 
+#endif
 void Renderer::Shadow(V3 center, float rx, float rz, float opacity, float softness)
 {
     Mark(Decal::Shadow,{center.x,center.y+.009f,center.z},{rx*2,0,0},{0,0,-rz*2},
          Color::Hex(0x192843,opacity),softness);
 }
 
+#ifdef _WIN32
 void Renderer::Resolve()
 {
     if(samples > 1) ctx->ResolveSubresource(backbuffer.Get(),0,colorTarget.Get(),0,kTargetFormat);
@@ -400,4 +416,5 @@ void Renderer::Shutdown()
     }
 }
 #undef CHECK_HR
+#endif
 } // namespace tee

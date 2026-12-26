@@ -33,15 +33,16 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libssl-dev ninja-build
+          sudo apt-get install -y --no-install-recommends libssl-dev ninja-build libsdl2-dev \
+            libgl-dev libglew-dev libpng-dev libfreetype-dev glslang-tools spirv-cross
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: c-cpp
           build-mode: manual
-      - name: Trace Linux server and tests
+      - name: Trace Linux client, servers and tests
         if: runner.os == 'Linux'
         run: |
-          cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
+          cmake -S . -B build -G Ninja -DBUILD_TESTING=ON -DTEE_BUILD_CLIENT=ON
           cmake --build build --parallel 2
       - name: Trace Windows client and tests
         if: runner.os == 'Windows'

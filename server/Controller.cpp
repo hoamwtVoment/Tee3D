@@ -271,7 +271,7 @@ void Controller::Propose(int id,int kind,int target)
         const Bot bot=room.Snapshot(id).bots[target];
         if(bot.kicked || (type==Proposal::Spectate && bot.spectator)) return;
     }
-    Ballot &b=ballot.emplace();
+    Ballot &b=ballot.emplace(Ballot{});
     b.type=type;
     b.target=target;
     b.deadline=now+15*Second;

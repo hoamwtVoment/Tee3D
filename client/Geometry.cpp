@@ -121,6 +121,7 @@ std::vector<Vertex> MakeBlock()
 
 } // namespace
 
+#ifdef _WIN32
 HRESULT Renderer::CreateMesh(Mesh &mesh, std::span<const Vertex> vertices)
 {
     D3D11_BUFFER_DESC bd{};
@@ -132,6 +133,7 @@ HRESULT Renderer::CreateMesh(Mesh &mesh, std::span<const Vertex> vertices)
     return dev->CreateBuffer(&bd,&data,&mesh.vertices);
 }
 
+#endif
 HRESULT Renderer::CreateGeometry()
 {
     constexpr Ring mallet[] = {

@@ -1,6 +1,6 @@
 [default]
-# Benchmark order, Direct3D sampler member, and intentional console correction test.
-extend-ignore-re = ['AB and BA', 'sm\.MaxLOD', '!wepon 51']
+# Benchmark order, graphics sampler limits, and intentional console correction test.
+extend-ignore-re = ['AB and BA', 'sm\.MaxLOD', 'GL_TEXTURE_MAX_LOD', '!wepon 51']
 
 [default.extend-words]
 # Four-byte spawn chunk ID in the binary map format.

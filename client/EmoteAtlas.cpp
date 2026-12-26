@@ -177,7 +177,11 @@ HRESULT Renderer::CreateEmoteAtlas()
 {
     Canvas canvas;
     for(int i=0;i<16;++i) canvas.Paint(i);
+#ifdef _WIN32
     return UploadTexture(Side,Side,DXGI_FORMAT_R8G8B8A8_UNORM,canvas.pixels.data(),Side*4,emoteAtlas);
+#else
+    return UploadTexture(Side,Side,false,canvas.pixels.data(),emoteAtlas);
+#endif
 }
 
 } // namespace tee

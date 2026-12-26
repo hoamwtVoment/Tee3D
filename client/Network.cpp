@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "ClearMemory.h"
 #include "Localization.h"
 #include "SystemNotice.h"
 #include "PlayerText.h"
@@ -135,7 +136,7 @@ struct NetworkClient::Session {
             for(auto &line:outgoing) {
                 if(stop) return;
                 const bool ok=transport.Send(line);
-                SecureZeroMemory(line.data(),line.size());
+                ClearMemory(line.data(),line.size());
                 if(!ok) { Fail("连接已断开"); return; }
             }
             if(!movement.empty() && !stop && !transport.SendInput(movement)) {

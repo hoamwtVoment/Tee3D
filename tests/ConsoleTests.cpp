@@ -1,4 +1,7 @@
 #include "Game.h"
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #include <cstdio>
 #include <fstream>
@@ -342,9 +345,20 @@ void ActivityLog()
 int main()
 {
     namespace fs=std::filesystem;
-    const auto root=fs::temp_directory_path()/("Tee3D-Console-"+std::to_string(GetCurrentProcessId()));
+#ifdef _WIN32
+    const auto pid=GetCurrentProcessId();
+#else
+    const auto pid=getpid();
+#endif
+    const auto root=fs::temp_directory_path()/("Tee3D-Console-"+std::to_string(pid));
     CHECK(fs::create_directory(root));
+#ifdef _WIN32
     CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA",root.c_str()));
+#else
+    CHECK(setenv("XDG_CONFIG_HOME",root.c_str(),1)==0);
+    CHECK(setenv("XDG_DATA_HOME",root.c_str(),1)==0);
+    CHECK(setenv("HOME",root.c_str(),1)==0);
+#endif
     CHECK(fs::create_directories(root/"Tee3D/Admin"));
     std::ofstream(root/"Tee3D/Admin/rcon.sha256")<<"dd9b0a54b1bf516c3ea049610ed00ae8c03e311de3349e736282d5bc4b1fca59";
     Editing();

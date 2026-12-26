@@ -1,5 +1,7 @@
 """Exercise the actual master, room process and browser on loopback only."""
 import contextlib
+import hashlib
+import os
 from pathlib import Path
 import shutil
 import socket
@@ -10,7 +12,8 @@ import sys
 import tempfile
 import time
 
-master, server, probe = (str(Path(arg).resolve()) for arg in sys.argv[1:])
+master, server, probe = (str(Path(arg).resolve()) for arg in sys.argv[1:4])
+openssl = sys.argv[4] if len(sys.argv) > 4 else "openssl"
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
     sock.bind(("127.0.0.1", 0))
     port = str(sock.getsockname()[1])
@@ -51,7 +54,7 @@ def check_count(players, tls=None, expected_map="DM1"):
 
 with tempfile.TemporaryDirectory() as root:
     work = Path(root)
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+    subprocess.run([openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes",
                     "-keyout", "key.pem", "-out", "cert.pem", "-days", "1",
                     "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"],
                    cwd=root, check=True, stderr=subprocess.DEVNULL)
@@ -80,6 +83,17 @@ with tempfile.TemporaryDirectory() as root:
                         check_count(1, tls)
             check_count(0)
             time.sleep(0.25)
+            if len(sys.argv) > 5:
+                transport = str(Path(sys.argv[5]).resolve())
+                env = dict(os.environ, LOCALAPPDATA=root, XDG_CONFIG_HOME=root)
+                trusted = work / "Tee3D" / "trusted"
+                trusted.mkdir(parents=True)
+                pin = trusted / "127.0.0.1_21452.sha256"
+                der = ssl.PEM_cert_to_DER_cert(cert.read_text())
+                pin.write_text(hashlib.sha256(der).hexdigest())
+                subprocess.run([transport], cwd=root, env=env, check=True, timeout=15)
+                pin.write_text("0" * 64)
+                subprocess.run([transport, "--reject"], cwd=root, env=env, check=True, timeout=10)
         log = game.stderr.read()
         for event in [b"event=start", b"event=map_loaded map=DM1", b"event=join player=1",
                       b"event=leave player=1"]:
