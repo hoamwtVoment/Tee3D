@@ -281,6 +281,38 @@ struct Recorder {
         });
     }
 
+    HRESULT NinjaReplay()
+    {
+        constexpr int live=42, replay=84;
+        return Take("ninja",live+3*replay,[&](int frame) {
+            const int view=frame<live ? 0 : 1+(frame-live)/replay;
+            const int i=view ? (frame-live)%replay : frame;
+            if(!i) {
+                app.InitWorld(ArenaId::DM1);
+                app.bots.clear();
+                app.pickups.clear();
+                // Leave the tracking camera clear of the raised eastern ledge.
+                app.player={19,4.64f,14};
+                app.GiveNinja();
+                app.SetViewMode(view==3 ? 1 : 0);
+                app.yaw=app.pitch=0;
+            }
+            app.inputFrame={};
+            app.inputFrame.mousePressed[0]=i==12;
+            app.Step(view ? Tick : Normal);
+            app.UpdateCamera();
+            if(view==1 || view==2) {
+                const V3 center=app.player+Simulation::BodyOffset;
+                const V3 offset=view==1 ? V3{6.8f,2.15f,-2.1f} : V3{-2.3f,2.9f,6.8f};
+                app.r.View(center+offset,center+V3{0,.35f,0});
+            }
+            constexpr const char *labels[]={"1x   /   第三人称","0.25x   /   侧面",
+                                            "0.25x   /   背面","0.25x   /   第一人称"};
+            caption=labels[view];
+            return view==0 || view==3;
+        });
+    }
+
     HRESULT Swing()
     {
         constexpr int duration=111;
@@ -362,7 +394,7 @@ struct Recorder {
 
 } // namespace
 
-HRESULT RecordMotion(App &app, const std::filesystem::path &folder, std::ostream &log)
+HRESULT RecordMotion(App &app, const std::filesystem::path &folder, std::ostream &log, bool ninjaReplay)
 {
     Recorder record{app,folder,log};
     app.profile.name="星河";
@@ -371,6 +403,7 @@ HRESULT RecordMotion(App &app, const std::filesystem::path &folder, std::ostream
     log<<"Audio bank: "<<std::dec<<count<<" samples"<<std::endl;
     if(!count) return HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
     HRESULT hr=app.r.Resize(1280,720);
+    if(ninjaReplay) return FAILED(hr) ? hr : record.NinjaReplay();
     if(SUCCEEDED(hr)) hr=record.Bridge();
     if(SUCCEEDED(hr)) hr=record.Views();
     if(SUCCEEDED(hr)) hr=record.Jump();

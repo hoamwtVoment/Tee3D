@@ -34,12 +34,7 @@ struct Toy {
         round(-.63f,0,.075f,.185f,0xffbc45);
         part(0,0,.1f,.49f,.27f,0x322943);
         part(.042f,0,.055f,.42f,.255f,0xffbb3a,.011f);
-        part(.8f,0,1.52f,.192f,.097f,0xb7c0ca);
-        part(.8f,-.063f,1.52f,.068f,.111f,0xf4ffff,.004f);
-        // A single raked point keeps the spine straight without stair steps.
-        r.Draw(r.spike,Basis(-side*(.108f*s),up*(.194f*s),
-               (ahead*.33f+up*.097f)*s,point(1.663f,.047f)),
-               Color::Hex(0xe1eff5),.014f*s,Paint::Satin);
+        r.Draw(r.ninjaBlade,Basis(ahead*s,up*s,side*s,at),{},.029f*s,Paint::Flat);
         part(.13f,0,.126f,.212f,.128f,0xffbf48,.01f);
     }
 
@@ -126,7 +121,7 @@ void DrawNinja(Renderer &r,const Actor &actor,V3 center,Color hand)
     const float scale=pose.size;
     const V3 grip=center+orient(pose.palm);
     const V3 axis=orient(pose.axis),vertical=orient(pose.spine);
-    Toy sword{r,grip+axis*(.28f*scale),axis,vertical,Cross(axis,vertical),scale};
+    Toy sword{r,grip+axis*(motion::BladePose::GripToGuard*scale),axis,vertical,Cross(axis,vertical),scale};
     sword.blade();
     Oval(r,grip,V3{.38f,.35f,.38f}*scale,hand,scale*.036f);
     if(!fp) NinjaTrail(r,actor,center);
@@ -134,7 +129,8 @@ void DrawNinja(Renderer &r,const Actor &actor,V3 center,Color hand)
         // A short afterimage on the tip traces the rising cut independently
         // of the longer, world-space dash plume.
         const float strength=std::min({1.f,(age-.068f)*35,(.205f-age)*25});
-        V3 last=center+orient(pose.Tip());
+        const V3 tip=center+orient(pose.Tip());
+        V3 last=tip;
         for(int i=1;i<=10;++i) {
             const V3 next=center+orient(sample(age-i*.0036f).Tip());
             const V3 edge=next-last;
@@ -146,7 +142,7 @@ void DrawNinja(Renderer &r,const Actor &actor,V3 center,Color hand)
             last=next;
         }
         const float glow=scale*.49f*strength;
-        r.Mark(Decal::Glint,sword.point(1.64f,0),r.cameraRight*glow,r.cameraUp*glow,Color::Hex(0xc2ffff));
+        r.Mark(Decal::Glint,tip,r.cameraRight*glow,r.cameraUp*glow,Color::Hex(0xc2ffff));
     }
 }
 
@@ -214,10 +210,12 @@ void DrawPickups(Renderer &r, const Simulation &game)
         if(distance < .75f || (game.firstPerson && distance < 1.48f) || !view.Contains(at,2.5f)) continue;
         if(prop && p.weapon==Ninja) {
             const V3 axis=Normalize(r.cameraRight+r.cameraUp*.38f);
-            Toy sword{r,at-axis*.52f,axis,Cross(axis,r.cameraForward),-r.cameraForward,.9f};
+            constexpr float scale=.9f, length=motion::BladePose::BladeLength;
+            const V3 guard=at-axis*((length-.67f)*.5f*scale);
+            Toy sword{r,guard,axis,Cross(axis,r.cameraForward),-r.cameraForward,scale};
             sword.blade();
             const float shine=.22f+.13f*std::sin(phase*2);
-            r.Mark(Decal::Glint,sword.point(1.56f,0)-r.cameraForward*.066f,
+            r.Mark(Decal::Glint,sword.point(length-.16f,-.04f)-r.cameraForward*.066f,
                    r.cameraRight*shine,r.cameraUp*shine,Color::Hex(0xfff2ae));
             continue;
         }

@@ -5,5 +5,5 @@
 
 namespace tee {
 struct App;
-HRESULT RecordMotion(App &app, const std::filesystem::path &folder, std::ostream &log);
+HRESULT RecordMotion(App &app, const std::filesystem::path &folder, std::ostream &log, bool ninjaReplay);
 }

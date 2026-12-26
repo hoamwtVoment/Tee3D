@@ -117,11 +117,12 @@ HammerPose SampleHammer(float age, float aim, bool firstPerson)
 
 BladePose SampleBlade(float age,float aim,bool firstPerson)
 {
-    // The hand starts on the same shoulder as the mallet. Lead with the
-    // wrist, cut up through the aim ray, then carry the tip over the back.
+    // Carry across the back, level even when aiming up or down. Draw from
+    // the left hip and return to the same grip after the rising cut.
+    constexpr Key carry{0,{-.94f,-.12f,-.94f},{1,0,0},{0,1,0}};
     constexpr Key draw[]={
-        {0,    {-.55f,-.27f,-.98f},{ .76f, .65f, .04f}, {-.65f,.76f,0}},
-        {.03f, {-.91f,-.35f,-.72f},{ .10f, .61f,-.79f}, { .12f,.8f,.6f}},
+        carry,
+        {.03f, {-1.1f,-.35f,-.72f},{ .10f, .21f,-.97f}, { .12f,1,.2f}},
         {.065f,{-1.1f,-.46f, .10f},{-.87f, .04f,-.50f}, { .04f,1,0}},
         {.088f,{-.86f,-.36f, .75f},{-.83f,-.19f, .54f}, {-.15f,1,0}},
         {.12f, {-.20f,-.12f,1.15f},{ .095f,.057f,1},   {-.5f,.87f,0}},
@@ -129,8 +130,8 @@ BladePose SampleBlade(float age,float aim,bool firstPerson)
         {.20f, { .97f, .42f, .38f},{ .72f, .68f, .13f}, {-.65f,.75f,0}},
         {.27f, { .97f, .30f,-.38f},{ .33f, .91f,-.25f}, {-.85f,.32f,.2f}},
         {.36f, { .48f, .01f,-1.0f},{ .19f, .85f,-.49f}, {-.95f,.2f,0}},
-        {.44f, {-.32f,-.20f,-1.07f},{.66f, .72f,-.19f}, {-.74f,.67f,0}},
-        {BladeTime,{-.55f,-.27f,-.98f},{.76f,.65f,.04f},{-.65f,.76f,0}}
+        {.44f, {-.58f,-.14f,-1.07f},{.94f, .29f,-.19f}, {-.29f,.94f,0}},
+        {BladeTime,carry.grip,carry.axis,carry.across}
     };
     constexpr Key view[]={
         {0,    {-.59f,-.54f,.82f},{-.82f,.42f,.36f},{.4f,.9f,.1f}},

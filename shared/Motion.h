@@ -23,7 +23,12 @@ HammerPose SampleHammer(float age, float aim, bool firstPerson);
 struct BladePose {
     V3 palm, axis, spine;
     float size;
-    V3 Tip() const { return palm+axis*(2.10f*size); }
+    // Art-space dimensions only. The dash uses the character's swept path.
+    static constexpr float GripToGuard=.28f;
+    static constexpr float BladeLength=2.19f;
+    static constexpr float GripToTip=GripToGuard+BladeLength;
+    static constexpr float EdgeY=-.096f;
+    V3 Tip() const { return palm+(axis*GripToTip+spine*EdgeY)*size; }
 };
 constexpr float BladeTime=.5f;
 BladePose SampleBlade(float age,float aim,bool firstPerson);

@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include "Motion.h"
 
 namespace tee {
 namespace {
@@ -70,6 +71,31 @@ std::vector<Vertex> MakeNinjaHood()
     return v;
 }
 
+// Flat, single-edged blade. The spine ends before the cutting edge so the
+// clipped point and the bright bevel read the same from either side.
+std::vector<Vertex> MakeNinjaBlade()
+{
+    using motion::BladePose;
+    constexpr float end=BladePose::BladeLength, edge=BladePose::EdgeY;
+    // Share corner normals across adjacent faces for an unbroken ink outline.
+    constexpr Color bevel=Color::Hex(0xf4ffff);
+    Vertex root[]={{{.04f,edge,0},{0,-1,0}},{{.04f,-.032f,-.05f},{0,-.2f,-1}},
+                   {{.04f,.11f,-.05f},{0,1,-.6f}},{{.04f,.11f,.05f},{0,1,.6f}},
+                   {{.04f,-.032f,.05f},{0,-.2f,1}}};
+    Vertex tip[]={{{end,edge,0},{1,-.48f,0}},{{end-.10f,-.032f,-.04f},{.6f,.7f,-.8f}},
+                  {{end-.31f,.09f,-.04f},{.3f,1,-.6f}},{{end-.31f,.09f,.04f},{.3f,1,.6f}},
+                  {{end-.10f,-.032f,.04f},{.6f,.7f,.8f}}};
+    std::vector<Vertex> v;
+    for(int i=1;i<5;++i) root[i].color=tip[i].color=Color::Hex(0xb7c0ca);
+    for(int i=1;i<4;++i) Face(v,root[i],root[i+1],tip[i+1],tip[i]);
+    Face(v,tip[1],tip[2],tip[3],tip[4]);
+    for(int i:{0,1,4}) root[i].color=tip[i].color=bevel;
+    Face(v,root[0],root[1],tip[1],tip[0]);
+    Face(v,root[4],root[0],tip[0],tip[4]);
+    v.insert(v.end(),{tip[0],tip[1],tip[4]});
+    return v;
+}
+
 std::vector<Vertex> MakeBlock()
 {
     std::vector<Vertex> v;
@@ -125,6 +151,7 @@ HRESULT Renderer::CreateGeometry()
     };
     HRESULT hr = CreateMesh(sphere,MakeBall(52,28));
     if(SUCCEEDED(hr)) hr = CreateMesh(ninjaHood,MakeNinjaHood());
+    if(SUCCEEDED(hr)) hr = CreateMesh(ninjaBlade,MakeNinjaBlade());
     if(SUCCEEDED(hr)) hr = CreateMesh(puff,MakeBall(18,12));
     if(SUCCEEDED(hr)) hr = CreateMesh(spike,Lathe(dart,12));
     if(SUCCEEDED(hr)) hr = CreateMesh(drum,Lathe(mallet,48));

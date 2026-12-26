@@ -401,6 +401,7 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
     const std::wstring_view mode=argc>1 ? args[1] : L"";
     const bool full=mode==L"--gallery";
     const bool motion=mode==L"--motion";
+    const bool ninjaReplay=motion && argc>=4 && std::wstring_view(args[3])==L"ninja";
     const bool benchmark=mode==L"--benchmark";
     const bool browser=mode==L"--capture-browser";
     const bool ninja=mode==L"--capture-ninja";
@@ -413,7 +414,7 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
         return std::nullopt;
     }
     std::filesystem::path folder = argc>=3 ? args[2] : L"captures";
-    const bool warp = argc>=4 && std::wstring_view(args[3])==L"--warp";
+    const bool warp = argc>=4 && std::wstring_view(args[argc-1])==L"--warp";
     LocalFree(args);
     std::error_code ec;
     std::filesystem::create_directories(folder,ec);
@@ -504,7 +505,7 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
         }
         else if(benchmark) result=RunBenchmark(app,folder,log);
         else if(browser) result=BrowserPreview(app,folder);
-        else result=motion ? RecordMotion(app,folder,log) : Gallery(app,folder,full,log);
+        else result=motion ? RecordMotion(app,folder,log,ninjaReplay) : Gallery(app,folder,full,log);
     }
     app.r.Shutdown();
     DestroyWindow(app.hwnd);

@@ -54,7 +54,7 @@ void Blade(bool fp,float aim)
         Check(Len(pose.palm-previous.palm)<.06f && Dot(pose.axis,previous.axis)>.994f,"blade pop",fp,aim,i);
         Check(std::abs(Dot(pose.axis,pose.spine))<.001f && LenSq(pose.spine)>.99f,"blade basis",fp,aim,i);
         if(!fp) {
-            const float nearest=std::clamp(-Dot(pose.palm,pose.axis),-.39f,2.1f);
+            const float nearest=std::clamp(-Dot(pose.palm,pose.axis),-.39f,motion::BladePose::GripToTip);
             Check(Len(pose.palm+pose.axis*nearest)>.86f,"blade in body",fp,aim,i);
         }
         previous=pose;
@@ -63,6 +63,11 @@ void Blade(bool fp,float aim)
     Check(left.x<0 && right.x>0,"wrong draw direction",fp,aim,120);
     if(!aim) Check(left.y<0 && right.y>0,"not rising",fp,aim,120);
     if(!fp) {
+        const auto rest=sample(100);
+        Check(rest.axis.x>.99999f && rest.spine.y>.99999f && rest.palm.z<-.85f,
+              "blade not level behind tee",fp,aim,500);
+        Check(rest.palm.x<-.8f && rest.Tip().x>1.4f,"blade hidden by tee",fp,aim,500);
+        Check(std::abs(rest.Tip().x-rest.palm.x-2.47f)<.001f,"blade length",fp,aim,500);
         const V3 forward{0,aim,std::sqrt(std::max(0.f,1-aim*aim))};
         Check(Dot(Normalize(sample(.12f).Tip()),forward)>.999f,"blade missed aim",fp,aim,120);
         Check(Len(sample(0).Tip()-previous.Tip())<.001f,"blade seam",fp,aim,500);
