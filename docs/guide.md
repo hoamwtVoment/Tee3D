@@ -115,7 +115,7 @@ For a local test, start these in **separate terminals**. The room still needs th
 
 ## Building from source
 
-Use CMake 3.20+ and C++20 from the repository root. [CI](../.github/workflows/ci.yml) builds and runs offline tests for both platforms. [Sign in to GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) and open a successful run for the Windows ZIP or Linux tarball under **Artifacts**. Retention is 14 days. CI doesn't deploy servers or run live-room tests.
+Use CMake 3.20+ and C++20 from the repository root. [CI](../.github/workflows/ci.yml) builds and runs offline tests for both platforms. [Sign in to GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts) and open a successful run for the Windows ZIP or Linux tarball under **Artifacts**. Retention is 14 days. Both archives include `tee3d-mapcheck`. CI checks map round trips and compares packaged binaries and assets against the build and checkout before upload. CI doesn't deploy servers or run live-room tests.
 
 ### Windows client
 

@@ -27,11 +27,15 @@ jobs:
         run: cmake -S . -B build -A x64 -DBUILD_TESTING=ON
       - name: Build client and tests
         run: cmake --build build --config Release --parallel 3
-      - name: Run offline tests
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Verify DATA maps and binary round trips
+        run: ctest --test-dir build -C Release -R "^map_format$" --output-on-failure --no-tests=error
+      - name: Run remaining offline tests
+        run: ctest --test-dir build -C Release -E "^map_format$" --output-on-failure --no-tests=error
       - name: Package client with runtime assets
         run: |
-          Compress-Archive -LiteralPath 'build/Release/tee3d.exe','build/Release/resources','client/client.cfg.example' -DestinationPath Tee3D-Win64.zip
+          Compress-Archive -LiteralPath 'build/Release/tee3d.exe','build/Release/tee3d-mapcheck.exe','build/Release/resources','client/client.cfg.example' -DestinationPath Tee3D-Win64.zip
+      - name: Check packaged Windows client
+        run: python -B tests/CheckPackage.py client Tee3D-Win64.zip build/Release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: Tee3D-Win64.zip
@@ -55,15 +59,19 @@ jobs:
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build server and tests
         run: cmake --build build --parallel 3
-      - name: Run offline tests
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Verify DATA maps and binary round trips
+        run: ctest --test-dir build -C Release -R "^map_format$" --output-on-failure --no-tests=error
+      - name: Run remaining offline tests
+        run: ctest --test-dir build -C Release -E "^map_format$" --output-on-failure --no-tests=error
       - name: Package executable and service unit
         run: >-
           tar -czf Tee3D-Linux-x64.tar.gz
-          -C build tee3d-server tee3d-master
+          -C build tee3d-server tee3d-master tee3d-mapcheck
           -C ../server tee3d.service tee3d-master.service server.cfg.example
           -C ../icons tee3d-server.svg tee3d-server.png
           -C .. resources/maps
+      - name: Check packaged Linux server
+        run: python3 -B tests/CheckPackage.py server Tee3D-Linux-x64.tar.gz build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: Tee3D-Linux-x64.tar.gz

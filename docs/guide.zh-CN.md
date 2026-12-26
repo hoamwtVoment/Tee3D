@@ -116,6 +116,8 @@
 - `Tee3D-Win64.zip`：完整解压后运行 `tee3d.exe`，保留同目录的 `resources/`。
 - `Tee3D-Linux-x64.tar.gz`：Ubuntu 24.04 x64 构建的游戏服 `tee3d-server`、独立列表服 `tee3d-master` 和各自的 systemd 单元。不带服务器证书、私钥或管理口令。
 
+两个包都附带 `tee3d-mapcheck`（Windows 为 `.exe`），用于检查单张地图。CI 分别运行地图往返测试，并在上传前逐文件核对压缩包、构建结果和仓库资源；缺图、旧图和多余文件都会导致检查失败。
+
 CI 不会连接或重启线上游戏服，`room_live` 联机测试仍需手动执行。
 
 <a id="building-from-source" name="building-from-source"></a>
