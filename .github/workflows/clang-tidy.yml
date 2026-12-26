@@ -1,0 +1,34 @@
+name: Check clang-tidy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clang-tidy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libssl-dev ninja-build clang-tidy
+      - name: Configure C++ checks
+        run: >-
+          cmake -S . -B build -G Ninja -DBUILD_TESTING=ON
+          '-DCMAKE_CXX_CLANG_TIDY=clang-tidy;--checks=-*,bugprone-use-after-move,bugprone-sizeof-expression,bugprone-suspicious-memset-usage,bugprone-macro-parentheses,performance-move-const-arg;--warnings-as-errors=bugprone-*,performance-*'
+      - name: Compile with clang-tidy
+        run: cmake --build build --parallel 2
