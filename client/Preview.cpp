@@ -460,12 +460,37 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
             save("pickup.png");
             app.GiveNinja();
             save("ninja.png");
+            app.SetViewMode(3);
+            save("front.png");
+            if(SUCCEEDED(result)) {
+                const V3 center=app.player+Simulation::BodyOffset;
+                app.r.View(center+app.Forward()*3.2f+app.Right()*3.1f+V3{0,1,0},center);
+                app.DrawScene(false);
+                result=app.r.SaveFrame(folder/"angle.png");
+            }
             app.SetViewMode(1);
             save("first.png");
             app.SetViewMode(0);
             app.Fire();
             for(int i=0;i<4;++i) app.Step(.02f);
             save("dash.png");
+            app.Step(.02f);
+            app.Step(.02f);
+            save("strike.png");
+            app.SetViewMode(1);
+            save("slash.png");
+            app.SetViewMode(0);
+            app.r.View(app.player+V3{6,2,1},app.player+Simulation::BodyOffset);
+            if(SUCCEEDED(result)) {
+                app.DrawScene(false);
+                result=app.r.SaveFrame(folder/"side.png");
+            }
+            app.Step(.02f);
+            app.Step(.02f);
+            save("follow.png");
+            app.ninja.remaining=.01f;
+            app.Step(.02f);
+            save("expired.png");
         }
         else if(hammer) result=HammerPreview(app,folder);
         else if(credits) result=CreditsPreview(app,folder);

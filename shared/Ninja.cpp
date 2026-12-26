@@ -13,7 +13,7 @@ void Simulation::GiveNinja()
     }
     ammo[Ninja]=-1;
     ninja.remaining=NinjaState::Duration;
-    Sound(Cue::Pickup,player+BodyOffset);
+    Sound(Cue::NinjaPickup,player+BodyOffset);
 }
 
 void Simulation::EndNinja()
@@ -38,7 +38,7 @@ void Simulation::BeginDash()
     hook={};
     fireCooldown=NinjaState::Delay;
     attackAge=0;
-    Sound(Cue::Swing,player+BodyOffset);
+    Sound(Cue::NinjaAttack,player+BodyOffset);
 }
 
 void Simulation::NinjaTick(float dt,bool predict)
@@ -85,6 +85,7 @@ void Simulation::DashStep(float dt,bool predict)
                 V3 normal{};
                 if(distance>.001f && arena.Cast(player+BodyOffset,delta/distance,distance,normal)) continue;
                 ninja.hits|=bit;
+                Sound(Cue::NinjaHit,b.pos+BodyOffset);
                 HitBot(int(j),9,b.pos+BodyOffset,Ninja);
                 if(b.alive) b.velocity.y+=10*tuning::SpeedUnit;
             }

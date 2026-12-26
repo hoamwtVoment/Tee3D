@@ -55,6 +55,13 @@ static void Realtime()
     s.time=.04f;
     interp.Push(s,false);
     CHECK(interp.SampleFrame(.001f)[0].pos.x==50);
+    s.bots[0].weapon=Ninja;
+    s.bots[0].attackAge=.02f;
+    s.bots[0].pos.x=52;
+    s.time=.06f;
+    interp.Push(s,false);
+    CHECK(std::abs(interp.SampleFrame(.02f)[0].velocity.x-100)<.01f);
+    CHECK(LenSq(s.bots[0].velocity)==0);
 }
 
 static void MovementPrediction()

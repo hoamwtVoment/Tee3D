@@ -166,7 +166,7 @@ if(BUILD_TESTING)
     add_test(NAME localization COMMAND localization_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/languages/en.txt")
     add_executable(audio_tests tests/AudioTests.cpp)
     target_link_libraries(audio_tests PRIVATE tee_audio tee_simulation)
-    add_test(NAME audio COMMAND audio_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/audio" 100)
+    add_test(NAME audio COMMAND audio_tests "${CMAKE_CURRENT_SOURCE_DIR}/resources/audio" 107)
 endif()
 
 add_executable(tee3d WIN32

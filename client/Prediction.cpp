@@ -104,6 +104,17 @@ void RemoteMotion::Push(const Simulation &game,bool reset)
     if(frames.empty()) cursor=game.time-.03f;
     if(frames.size()==8) frames.pop_front();
     frames.push_back({game.time,game.bots});
+    if(frames.size()<2) return;
+    // The dash freezes ordinary velocity. Recover its direction from the two
+    // authoritative positions for rendering only, even if the player turns.
+    const auto &previous=frames[frames.size()-2];
+    for(size_t i=0;i<game.bots.size();++i) {
+        auto &now=frames.back().actors[i];
+        const auto &old=previous.actors[i];
+        if(now.weapon!=Ninja || now.attackAge>=Simulation::NinjaState::Dash ||
+           !now.alive || !old.alive || now.peerId!=old.peerId || now.spawnFlash>old.spawnFlash) continue;
+        now.velocity=(now.pos-old.pos)/(game.time-previous.time);
+    }
 }
 
 std::vector<Bot> &RemoteMotion::SampleFrame(float dt)

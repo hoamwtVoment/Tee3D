@@ -44,6 +44,32 @@ std::vector<Vertex> MakeBall(int slices, int stacks)
     return Lathe(profile,slices);
 }
 
+// One continuous matte hood. Shape the two sewn corners in the silhouette,
+// rather than attaching round tufts or putting a second face on the ball.
+std::vector<Vertex> MakeNinjaHood()
+{
+    auto v=MakeBall(64,36);
+    for(auto &vert:v) {
+        const V3 n=vert.normal;
+        const float dx=(std::abs(n.x)-.61f)*5;
+        const float corner=n.y>.42f ? .085f*std::exp(-dx*dx-6*n.z*n.z) : 0;
+        vert.position=n*(.8f+corner);
+        const float rim=std::clamp((n.x*.42f-n.y-.37f)*4,0.f,1.f);
+        vert.color={1+.55f*rim,1+.43f*rim,1+.48f*rim,1};
+    }
+    // Curved cloth fold just below the eyes, flush with the hood.
+    auto fold=[](int i,bool bottom) {
+        const float t=i/20.f-1;
+        const float x=.53f*t;
+        const float y=-.043f+.046f*t*t-(bottom ? .157f*(1-t*t) : 0);
+        const V3 p{x,y,std::sqrt(.805f*.805f-x*x-y*y)};
+        return Vertex{p,Normalize(p),{1.86f,1.72f,1.74f,1}};
+    };
+    for(int i=0;i<40;++i)
+        Face(v,fold(i,true),fold(i+1,true),fold(i+1,false),fold(i,false));
+    return v;
+}
+
 std::vector<Vertex> MakeBlock()
 {
     std::vector<Vertex> v;
@@ -98,6 +124,7 @@ HRESULT Renderer::CreateGeometry()
         {-.5f,0,-1,0}, {-.5f,.4f,-.5f,.86f}, {-.4f,.5f,.49f,.87f}, {.5f,0,.49f,.87f}
     };
     HRESULT hr = CreateMesh(sphere,MakeBall(52,28));
+    if(SUCCEEDED(hr)) hr = CreateMesh(ninjaHood,MakeNinjaHood());
     if(SUCCEEDED(hr)) hr = CreateMesh(puff,MakeBall(18,12));
     if(SUCCEEDED(hr)) hr = CreateMesh(spike,Lathe(dart,12));
     if(SUCCEEDED(hr)) hr = CreateMesh(drum,Lathe(mallet,48));

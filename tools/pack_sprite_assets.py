@@ -91,6 +91,9 @@ GAME_GRID = {
     "hud_armor_empty": (23, 2, 2, 2),
     "pickup_health": (10, 2, 2, 2),
     "pickup_armor": (12, 2, 2, 2),
+    "weapon_ninja_muzzle1": (25, 0, 7, 4),
+    "weapon_ninja_muzzle2": (25, 4, 7, 4),
+    "weapon_ninja_muzzle3": (25, 8, 7, 4),
 }
 
 

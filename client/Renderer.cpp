@@ -382,7 +382,7 @@ void Renderer::Shutdown()
     ready = false;
     if(ctx) ctx->ClearState();
     quad = {}; sphere = {}; drum = {}; stick = {}; block = {};
-    puff = {}; spike = {};
+    puff = {}; spike = {}; ninjaHood = {};
     chainLink = {}; hookTip = {}; landscape = {};
     font = {}; teeSkin = {}; gameAtlas = {}; emoteAtlas = {};
     uiVertices.clear();

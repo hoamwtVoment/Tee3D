@@ -77,6 +77,8 @@ void App::DrawScene(bool hud)
         target.heading = bot.yaw;
         target.look = {std::sin(bot.yaw)*std::cos(bot.pitch),std::sin(bot.pitch),-std::cos(bot.yaw)*std::cos(bot.pitch)};
         target.attackAge=bot.attackAge;
+        if(bot.weapon==Ninja && bot.attackAge<Simulation::NinjaState::Dash)
+            target.dashDirection=Normalize(bot.velocity);
         target.hammerFromLeft=bot.hammerFromLeft;
         target.phase=bot.stride;
         target.hooking=bot.hooking;
@@ -94,6 +96,7 @@ void App::DrawScene(bool hud)
     Actor local{};
     local.at = player;
     local.look = WorldAim();
+    local.dashDirection=ninja.direction;
     local.velocity = velocity;
     local.heading = yaw;
     local.phase = stride;

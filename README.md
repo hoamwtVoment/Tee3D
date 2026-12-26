@@ -35,7 +35,7 @@
 | Move and double jump | **W A S D** · **Space** to jump, then again in midair |
 | Aim, fire, and hook | **Mouse** to aim · **Left click** to attack · **Hold right click** to hook |
 | Switch weapons | **1–5** or **mouse wheel** |
-| Ninja (slot 6) | Pick up the blade on DM1, then click **left mouse** to dash. Your previous weapon returns after 15 seconds. |
+| Ninja (slot 6) | Pick up the blade on DM1 to wear the Ninja suit. **Left-click** to draw the blade and dash. Your previous weapon and appearance return after 15 seconds. |
 | Change perspective | **F5** first person · **F6** over the shoulder · **F7** front view · press again for third person |
 | Talk and react | **T** to chat · hold **Shift** for emotes · **Tab** for scores |
 | Vote | **F3** yes · **F4** no |

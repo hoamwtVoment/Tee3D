@@ -498,5 +498,40 @@
     "source": "sfx_spawn_wpn-03.wv",
     "samples": 11473,
     "source_sha256": "ff637c35fe157783ab8fbd45831ac02ca178952f3b1a4c80c5773fefd76177cb"
+  },
+  "ninja_pickup.wav": {
+    "source": "sfx_pickup_ninja.wv",
+    "samples": 47664,
+    "source_sha256": "e36679c00e26663d98b875900648d2e17ca263afc81ae4beb8153e8aa7b83be4"
+  },
+  "ninja_attack.wav": {
+    "source": "wp_ninja_attack-01.wv",
+    "samples": 77521,
+    "source_sha256": "c379de4c85daca260789f8a7fe3638c31238ffb5c469fefcd3a4dd2ecd6aac19"
+  },
+  "ninja_attack-02.wav": {
+    "source": "wp_ninja_attack-02.wv",
+    "samples": 71616,
+    "source_sha256": "9b9270499f390e4671b57182ea59f2b8213d467dc5643bbc24d1a5490e21a559"
+  },
+  "ninja_attack-03.wav": {
+    "source": "wp_ninja_attack-03.wv",
+    "samples": 80017,
+    "source_sha256": "6bd9f9d48bede08121feaa24e7e6a3f929c9b9538c9ab4137cdc75ec784582da"
+  },
+  "ninja_hit.wav": {
+    "source": "wp_ninja_hit-01.wv",
+    "samples": 32209,
+    "source_sha256": "80cc65b72483940a7a928dc240be63451b64ace4ef94de6d43b306ecede542d2"
+  },
+  "ninja_hit-02.wav": {
+    "source": "wp_ninja_hit-02.wv",
+    "samples": 24672,
+    "source_sha256": "227277b4cb7ae4acd9b0f2f351817e1d4f31561638595d510a1acb385934f60b"
+  },
+  "ninja_hit-03.wav": {
+    "source": "wp_ninja_hit-03.wv",
+    "samples": 25153,
+    "source_sha256": "e5bbdc42cf42aa25b0199a11b791d3ce776007af6c283544427a52ee7d01a827"
   }
 }

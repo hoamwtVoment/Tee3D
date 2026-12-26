@@ -20,4 +20,12 @@ constexpr float StrikeTime = .125f;
 constexpr float SwingTime = .320f;
 HammerPose SampleHammer(float age, float aim, bool firstPerson);
 
+struct BladePose {
+    V3 palm, axis, spine;
+    float size;
+    V3 Tip() const { return palm+axis*(2.10f*size); }
+};
+constexpr float BladeTime=.5f;
+BladePose SampleBlade(float age,float aim,bool firstPerson);
+
 } // namespace tee::motion

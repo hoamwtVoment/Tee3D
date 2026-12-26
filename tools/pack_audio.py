@@ -44,6 +44,9 @@ SOUNDS = {
     "pickup_lob": ["sfx_pickup_launcher.wv"],
     "pickup_spread": ["sfx_pickup_sg.wv"],
     "weapon_spawn": variants("sfx_spawn_wpn", 3),
+    "ninja_pickup": ["sfx_pickup_ninja.wv"],
+    "ninja_attack": variants("wp_ninja_attack", 3),
+    "ninja_hit": variants("wp_ninja_hit", 3),
 }
 
 

@@ -323,6 +323,7 @@ void Controller::Command(int id,std::string_view line)
     const size_t n=words.count-1;
     if(cmd=="i") {
         if(n==1 && arg=="kill1") { p.killFeed=true; return; }
+        if(n==1 && arg=="ninjaaudio1") { p.ninjaAudio=true; return; }
         if(n==1 && arg=="ninja1") { p.ninja=true; return; }
         if(n==1 && arg=="map1") { p.mapChecksum=true; return; }
         if(n==1 && arg=="social1") {
@@ -540,6 +541,13 @@ std::string Controller::Frame(int id,bool *notice)
     if(!viewer.ninja) {
         std::erase_if(snapshot.pickups,[](const Pickup &item){ return item.weapon==Ninja; });
         for(auto &b:snapshot.bots) if(b.weapon==Ninja) b.weapon=Hammer;
+    }
+    // The first ninja1 client rejects unknown cue IDs in the entire frame.
+    if(!viewer.ninjaAudio) {
+        std::erase_if(snapshot.sounds,[](const SoundEvent &s){
+            return s.cue==Cue::NinjaAttack || s.cue==Cue::NinjaHit;
+        });
+        for(auto &s:snapshot.sounds) if(s.cue==Cue::NinjaPickup) s.cue=Cue::Pickup;
     }
     wire::Writer frame{header.str()};
     try {

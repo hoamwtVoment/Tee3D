@@ -1,4 +1,5 @@
 #include "Art.h"
+#include "Motion.h"
 #include "Visibility.h"
 
 namespace tee::art {
@@ -28,17 +29,17 @@ struct Toy {
     }
 
     void blade() const {
-        round(-.32f,0,.62f,.15f,0x302940);
-        for(int i=0;i<4;++i) round(-.55f+i*.132f,0,.048f,.163f,0xd64a41);
+        round(-.32f,0,.62f,.15f,0x24232d);
+        for(int i=0;i<4;++i) round(-.55f+i*.132f,0,.048f,.163f,0x575762);
         round(-.63f,0,.075f,.185f,0xffbc45);
         part(0,0,.1f,.49f,.27f,0x322943);
         part(.042f,0,.055f,.42f,.255f,0xffbb3a,.011f);
-        part(.8f,0,1.52f,.192f,.097f,0x77bddd);
+        part(.8f,0,1.52f,.192f,.097f,0xb7c0ca);
         part(.8f,-.063f,1.52f,.068f,.111f,0xf4ffff,.004f);
-        for(int i=0;i<6;++i) {
-            const float h=.183f-i*.029f;
-            part(1.58f+.045f*i,.103f-h*.5f,.056f,h,.09f,0xdcfaff,.009f);
-        }
+        // A single raked point keeps the spine straight without stair steps.
+        r.Draw(r.spike,Basis(-side*(.108f*s),up*(.194f*s),
+               (ahead*.33f+up*.097f)*s,point(1.663f,.047f)),
+               Color::Hex(0xe1eff5),.014f*s,Paint::Satin);
         part(.13f,0,.126f,.212f,.128f,0xffbf48,.01f);
     }
 
@@ -89,10 +90,74 @@ struct Toy {
     }
 };
 
+void NinjaTrail(Renderer &r,const Actor &actor,V3 center)
+{
+    constexpr float duration=1.f/6;
+    if(actor.attackAge<0 || actor.attackAge>=duration) return;
+    constexpr const char *frames[]={
+        "weapon_ninja_muzzle1","weapon_ninja_muzzle2","weapon_ninja_muzzle3"
+    };
+    // Attach the sprite's leading edge to the dash, not to the camera.
+    // Roll about the dash axis so the long edge stays in the movement plane.
+    const V3 dir=LenSq(actor.dashDirection)>.5f ? actor.dashDirection : actor.look;
+    const V3 normal=Normalize(r.eye-center);
+    V3 transverse=Cross(normal,dir);
+    const float sideView=Len(transverse);
+    transverse=sideView<.001f ? r.cameraRight : transverse/sideView;
+    const float phase=actor.attackAge/duration;
+    const float alpha=std::min(1.f,(1-phase)*5)*(.48f+.52f*sideView);
+    const float length=(3.35f+sideView*1.05f)*std::clamp(phase*5,.35f,1.f);
+    const V3 at=center-dir*(length*.45f);
+    Picture(r,frames[int(phase*6)%3],at,dir*length,transverse*(length*4/7),
+            Color::Hex(0xffffff,alpha),true);
+}
+
+void DrawNinja(Renderer &r,const Actor &actor,V3 center,Color hand)
+{
+    const bool fp=actor.firstPerson;
+    const float age=actor.attackAge;
+    if(fp && age>=.31f) return;
+    const V3 forward=fp ? r.cameraForward : V3{std::sin(actor.heading),0,-std::cos(actor.heading)};
+    const V3 right=fp ? r.cameraRight : Cross(forward,Up);
+    const V3 up=fp ? r.cameraUp : Up;
+    auto orient=[&](V3 p) { return right*p.x+up*p.y+forward*p.z; };
+    auto sample=[&](float t){ return motion::SampleBlade(t,actor.look.y,fp); };
+    const auto pose=sample(age);
+    const float scale=pose.size;
+    const V3 grip=center+orient(pose.palm);
+    const V3 axis=orient(pose.axis),vertical=orient(pose.spine);
+    Toy sword{r,grip+axis*(.28f*scale),axis,vertical,Cross(axis,vertical),scale};
+    sword.blade();
+    Oval(r,grip,V3{.38f,.35f,.38f}*scale,hand,scale*.036f);
+    if(!fp) NinjaTrail(r,actor,center);
+    if(age>.068f && age<.205f) {
+        // A short afterimage on the tip traces the rising cut independently
+        // of the longer, world-space dash plume.
+        const float strength=std::min({1.f,(age-.068f)*35,(.205f-age)*25});
+        V3 last=center+orient(pose.Tip());
+        for(int i=1;i<=10;++i) {
+            const V3 next=center+orient(sample(age-i*.0036f).Tip());
+            const V3 edge=next-last;
+            const float fade=strength*(1-i/11.f);
+            const V3 normal=Normalize(Cross(r.cameraForward,edge));
+            if(LenSq(edge)>.000001f && LenSq(normal)>.5f)
+                r.Mark(Decal::Shadow,(last+next)*.5f,edge*1.35f,normal*(.122f*scale*fade),
+                       Color::Hex(0xbbf7ff,fade),.55f);
+            last=next;
+        }
+        const float glow=scale*.49f*strength;
+        r.Mark(Decal::Glint,sword.point(1.64f,0),r.cameraRight*glow,r.cameraUp*glow,Color::Hex(0xc2ffff));
+    }
+}
+
 } // namespace
 
 void DrawHeldItem(Renderer &r, const Actor &actor, V3 center, Color hand)
 {
+    if(actor.held==Ninja) {
+        DrawNinja(r,actor,center,hand);
+        return;
+    }
     if(actor.held==Hammer) {
         DrawMallet(r,actor,center,hand);
         return;
@@ -110,26 +175,6 @@ void DrawHeldItem(Renderer &r, const Actor &actor, V3 center, Color hand)
     mount += (-ahead*.13f+vertical*.055f)*(kick*s);
     ahead = Normalize(ahead+vertical*(kick*.17f));
     vertical = Cross(right,ahead);
-    if(actor.held==Ninja) {
-        // Teeworlds swing key times in turns, remapped into the aim plane.
-        constexpr float times[]={0,.1f,.15f,.42f,.5f,1};
-        constexpr float turns[]={-.25f,-.05f,.35f,.40f,.35f,-.25f};
-        const float t=std::clamp(actor.attackAge*2,0.f,1.f);
-        int i=1;
-        while(i<5 && times[i]<t) ++i;
-        const float swing=std::lerp(turns[i-1],turns[i],(t-times[i-1])/(times[i]-times[i-1]));
-        const float angle=fp ? .52f-1.92f*swing : -.15f-2*PI*swing;
-        const V3 axis=ahead*std::cos(angle)+vertical*std::sin(angle);
-        const V3 grip=fp ? mount : center+right*1.02f+ahead*.36f;
-        Toy sword{r,grip+axis*(.28f*s),axis,Cross(right,axis),right,s};
-        sword.blade();
-        Oval(r,grip,V3{.38f,.35f,.38f}*s,hand,s*.036f);
-        if(t<.38f) {
-            const float glow=s*(.25f+.27f*std::sin(t*8));
-            r.Mark(Decal::Glint,sword.point(1.62f,0),r.cameraRight*glow,r.cameraUp*glow,Color::Hex(0xc2ffff));
-        }
-        return;
-    }
     const Toy toy{r,mount,ahead,vertical,right,s};
     toy.draw(actor.held,hand);
 

@@ -89,7 +89,11 @@ void CheckEvents()
     for(int w=Hammer;w<WeaponCount;++w) {
         s.InitWorld();
         s.GrantAll();
-        if(w==Ninja) s.GiveNinja();
+        if(w==Ninja) {
+            s.GiveNinja();
+            s.bots.front().pos={0,0,-2.2f};
+            s.pitch=0;
+        }
         if(w==Hammer) s.bots.front().pos={0,0,-2.2f};
         s.inputFrame.keysPressed['1'+w]=true;
         s.inputFrame.mousePressed[0]=true;
@@ -153,6 +157,11 @@ void CheckEvents()
         tick();
     }
     tick(1500);
+    s.InitWorld(ArenaId::DM1);
+    s.player=s.pickups.back().pos;
+    s.pickups.back().visible=true;
+    tick();
+    CHECK(count(Cue::NinjaPickup)==1);
     for(size_t n=0;n<heard.size();++n) {
         if(Cue(n)==Cue::HookLaunch || Cue(n)==Cue::HookMiss) {
             CHECK(!heard[n]);

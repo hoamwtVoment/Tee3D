@@ -27,7 +27,7 @@ private:
     using TickNumber=uint64_t;
     struct Player {
         bool occupied{},kicked{},admin{};
-        bool killFeed{},social{},ninja{},mapChecksum{},announced{},expelled{};
+        bool killFeed{},social{},ninja{},ninjaAudio{},mapChecksum{},announced{},expelled{};
         TickNumber joinedAt{},mutedUntil{};
         TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{},nextChatHint{};
         unsigned commands{};

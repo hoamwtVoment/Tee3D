@@ -115,4 +115,44 @@ HammerPose SampleHammer(float age, float aim, bool firstPerson)
     return pose;
 }
 
+BladePose SampleBlade(float age,float aim,bool firstPerson)
+{
+    // The hand starts on the same shoulder as the mallet. Lead with the
+    // wrist, cut up through the aim ray, then carry the tip over the back.
+    constexpr Key draw[]={
+        {0,    {-.55f,-.27f,-.98f},{ .76f, .65f, .04f}, {-.65f,.76f,0}},
+        {.03f, {-.91f,-.35f,-.72f},{ .10f, .61f,-.79f}, { .12f,.8f,.6f}},
+        {.065f,{-1.1f,-.46f, .10f},{-.87f, .04f,-.50f}, { .04f,1,0}},
+        {.088f,{-.86f,-.36f, .75f},{-.83f,-.19f, .54f}, {-.15f,1,0}},
+        {.12f, {-.20f,-.12f,1.15f},{ .095f,.057f,1},   {-.5f,.87f,0}},
+        {.16f, { .73f, .30f, .83f},{ .69f, .57f, .45f}, {-.6f,.8f,0}},
+        {.20f, { .97f, .42f, .38f},{ .72f, .68f, .13f}, {-.65f,.75f,0}},
+        {.27f, { .97f, .30f,-.38f},{ .33f, .91f,-.25f}, {-.85f,.32f,.2f}},
+        {.36f, { .48f, .01f,-1.0f},{ .19f, .85f,-.49f}, {-.95f,.2f,0}},
+        {.44f, {-.32f,-.20f,-1.07f},{.66f, .72f,-.19f}, {-.74f,.67f,0}},
+        {BladeTime,{-.55f,-.27f,-.98f},{.76f,.65f,.04f},{-.65f,.76f,0}}
+    };
+    constexpr Key view[]={
+        {0,    {-.59f,-.54f,.82f},{-.82f,.42f,.36f},{.4f,.9f,.1f}},
+        {.065f,{-.38f,-.32f,.85f},{-.78f,.15f,.61f},{.1f,1,0}},
+        {.09f, {-.27f,-.24f,.91f},{-.58f,.05f,.81f},{-.12f,1,0}},
+        {.12f, {-.16f,-.18f,.96f},{ .24f,.29f,.93f},{-.5f,.87f,0}},
+        {.16f, { .25f,-.08f,.91f},{ .69f,.64f,.34f},{-.6f,.8f,0}},
+        {.21f, { .44f,-.11f,.86f},{ .73f,.64f,.23f},{-.68f,.74f,0}},
+        {.31f, { .77f,-.49f,.76f},{ .87f,.48f,.13f},{-.48f,.87f,0}},
+    };
+    auto key=firstPerson ? Sample(view,age,.31f) : Sample(draw,age,1.f);
+    const float pitch=firstPerson ? 0 : std::asin(std::clamp(aim,-1.f,1.f))*
+        Ease(age/.078f)*Ease((.31f-age)/.11f);
+    const float c=std::cos(pitch),s=std::sin(pitch);
+    auto tilt=[&](V3 v){return V3{v.x,c*v.y+s*v.z,c*v.z-s*v.y};};
+    const V3 axis=Normalize(tilt(key.axis));
+    const V3 spine=tilt(key.across);
+    V3 palm=tilt(key.palm);
+    // Leave clearance for the pommel when the shaft points radially out.
+    if(!firstPerson)
+        palm+=Normalize(palm)*(.32f*Ease((age-.042f)/.035f)*Ease((.32f-age)/.055f));
+    return {palm,axis,Normalize(spine-axis*Dot(axis,spine)),key.size};
+}
+
 } // namespace tee::motion

@@ -45,15 +45,22 @@ void Dash()
     s.pitch=0;
     s.GiveNinja();
     s.inputFrame.mouseDown[0]=s.inputFrame.mousePressed[0]=true;
+    int swings=0,hits=0;
     Simulation predicted=s;
     for(int i=0;i<9;++i) {
         s.Step(Tick);
+        for(auto &event:s.sounds) {
+            CHECK(event.cue!=Cue::Swing && event.cue!=Cue::HammerHit);
+            swings+=event.cue==Cue::NinjaAttack;
+            hits+=event.cue==Cue::NinjaHit;
+        }
         predicted.PredictMovement(Tick);
         CHECK(Len(s.player-predicted.player)<.001f);
         s.inputFrame.mousePressed[0]=predicted.inputFrame.mousePressed[0]=false;
         s.yaw=predicted.yaw=1;
         if(i<8) CHECK(s.ninja.dash>0);
     }
+    CHECK(swings==1 && hits==2);
     CHECK(!s.ninja.dash && std::abs(Len(s.velocity)-3)<.001f);
     CHECK(std::abs(s.player.z+450*tuning::UnitsPerPixel)<.1f);
     for(auto &b:s.bots) CHECK(b.health==1 && b.velocity.y>0);

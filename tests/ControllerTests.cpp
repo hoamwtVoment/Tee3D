@@ -356,11 +356,14 @@ void NinjaCapability()
     c.Command(1,"rcon_auth unit-test");
     c.Command(1,"give ninja");
     CHECK(Read(c,1).game.weapon==Ninja);
+    c.Command(1,"i ninjaaudio1");
     c.Command(1,"i 512 0 0 -1 0 1.57 6.75");
     c.Tick();
     const auto game=Read(c,1).game;
     CHECK(game.ninja.dash>0 && game.ninja.remaining<15);
+    CHECK(std::any_of(game.sounds.begin(),game.sounds.end(),[](auto &s){return s.cue==Cue::NinjaAttack;}));
     const auto legacy=Read(c,2).game;
+    for(const auto &s:legacy.sounds) CHECK(s.cue<Cue::NinjaPickup);
     for(const auto &b:legacy.bots) CHECK(b.weapon!=Ninja);
     for(const auto &item:legacy.pickups) CHECK(item.weapon!=Ninja);
     c.Command(2,"i ninja1");

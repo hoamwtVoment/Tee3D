@@ -296,14 +296,14 @@
     "game": {
       "file": "game.png",
       "width": 512,
-      "height": 512,
+      "height": 1024,
       "sprites": [
         {
           "name": "hook_chain",
           "atlas": "game",
           "packed": {
-            "x": 410,
-            "y": 374,
+            "x": 138,
+            "y": 638,
             "width": 32,
             "height": 32
           },
@@ -320,8 +320,8 @@
           "name": "hook_head",
           "atlas": "game",
           "packed": {
-            "x": 342,
-            "y": 374,
+            "x": 70,
+            "y": 638,
             "width": 64,
             "height": 32
           },
@@ -338,8 +338,8 @@
           "name": "hud_armor_empty",
           "atlas": "game",
           "packed": {
-            "x": 138,
-            "y": 374,
+            "x": 342,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -356,8 +356,8 @@
           "name": "hud_armor_full",
           "atlas": "game",
           "packed": {
-            "x": 70,
-            "y": 374,
+            "x": 274,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -374,8 +374,8 @@
           "name": "hud_health_empty",
           "atlas": "game",
           "packed": {
-            "x": 2,
-            "y": 374,
+            "x": 206,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -392,8 +392,8 @@
           "name": "hud_health_full",
           "atlas": "game",
           "packed": {
-            "x": 410,
-            "y": 306,
+            "x": 138,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -410,8 +410,8 @@
           "name": "pickup_armor",
           "atlas": "game",
           "packed": {
-            "x": 274,
-            "y": 374,
+            "x": 2,
+            "y": 638,
             "width": 64,
             "height": 64
           },
@@ -428,8 +428,8 @@
           "name": "pickup_health",
           "atlas": "game",
           "packed": {
-            "x": 206,
-            "y": 374,
+            "x": 410,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -446,8 +446,8 @@
           "name": "weapon_grenade_body",
           "atlas": "game",
           "packed": {
-            "x": 262,
-            "y": 102,
+            "x": 2,
+            "y": 366,
             "width": 224,
             "height": 64
           },
@@ -464,8 +464,8 @@
           "name": "weapon_grenade_cursor",
           "atlas": "game",
           "packed": {
-            "x": 138,
-            "y": 306,
+            "x": 342,
+            "y": 502,
             "width": 64,
             "height": 64
           },
@@ -482,8 +482,8 @@
           "name": "weapon_grenade_projectile",
           "atlas": "game",
           "packed": {
-            "x": 206,
-            "y": 306,
+            "x": 410,
+            "y": 502,
             "width": 64,
             "height": 64
           },
@@ -500,8 +500,8 @@
           "name": "weapon_gun_body",
           "atlas": "game",
           "packed": {
-            "x": 2,
-            "y": 170,
+            "x": 230,
+            "y": 366,
             "width": 128,
             "height": 64
           },
@@ -518,8 +518,8 @@
           "name": "weapon_gun_cursor",
           "atlas": "game",
           "packed": {
-            "x": 370,
-            "y": 238,
+            "x": 70,
+            "y": 502,
             "width": 64,
             "height": 64
           },
@@ -536,8 +536,8 @@
           "name": "weapon_gun_muzzle_1",
           "atlas": "game",
           "packed": {
-            "x": 134,
-            "y": 170,
+            "x": 362,
+            "y": 366,
             "width": 96,
             "height": 64
           },
@@ -554,8 +554,8 @@
           "name": "weapon_gun_muzzle_2",
           "atlas": "game",
           "packed": {
-            "x": 234,
-            "y": 170,
+            "x": 2,
+            "y": 434,
             "width": 96,
             "height": 64
           },
@@ -572,8 +572,8 @@
           "name": "weapon_gun_muzzle_3",
           "atlas": "game",
           "packed": {
-            "x": 334,
-            "y": 170,
+            "x": 102,
+            "y": 434,
             "width": 96,
             "height": 64
           },
@@ -590,8 +590,8 @@
           "name": "weapon_gun_projectile",
           "atlas": "game",
           "packed": {
-            "x": 438,
-            "y": 238,
+            "x": 138,
+            "y": 502,
             "width": 64,
             "height": 64
           },
@@ -608,8 +608,8 @@
           "name": "weapon_hammer_body",
           "atlas": "game",
           "packed": {
-            "x": 230,
-            "y": 2,
+            "x": 2,
+            "y": 266,
             "width": 128,
             "height": 96
           },
@@ -626,8 +626,8 @@
           "name": "weapon_hammer_cursor",
           "atlas": "game",
           "packed": {
-            "x": 302,
-            "y": 238,
+            "x": 2,
+            "y": 502,
             "width": 64,
             "height": 64
           },
@@ -644,8 +644,8 @@
           "name": "weapon_laser_body",
           "atlas": "game",
           "packed": {
-            "x": 2,
-            "y": 2,
+            "x": 230,
+            "y": 134,
             "width": 224,
             "height": 96
           },
@@ -662,8 +662,8 @@
           "name": "weapon_laser_cursor",
           "atlas": "game",
           "packed": {
-            "x": 274,
-            "y": 306,
+            "x": 2,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -680,8 +680,8 @@
           "name": "weapon_laser_projectile",
           "atlas": "game",
           "packed": {
-            "x": 342,
-            "y": 306,
+            "x": 70,
+            "y": 570,
             "width": 64,
             "height": 64
           },
@@ -695,11 +695,65 @@
           "tintable": false
         },
         {
-          "name": "weapon_shotgun_body",
+          "name": "weapon_ninja_muzzle1",
           "atlas": "game",
           "packed": {
             "x": 2,
-            "y": 102,
+            "y": 2,
+            "width": 224,
+            "height": 128
+          },
+          "source": {
+            "file": "game_06.png",
+            "x": 800,
+            "y": 0,
+            "width": 224,
+            "height": 128
+          },
+          "tintable": false
+        },
+        {
+          "name": "weapon_ninja_muzzle2",
+          "atlas": "game",
+          "packed": {
+            "x": 230,
+            "y": 2,
+            "width": 224,
+            "height": 128
+          },
+          "source": {
+            "file": "game_06.png",
+            "x": 800,
+            "y": 128,
+            "width": 224,
+            "height": 128
+          },
+          "tintable": false
+        },
+        {
+          "name": "weapon_ninja_muzzle3",
+          "atlas": "game",
+          "packed": {
+            "x": 2,
+            "y": 134,
+            "width": 224,
+            "height": 128
+          },
+          "source": {
+            "file": "game_06.png",
+            "x": 800,
+            "y": 256,
+            "width": 224,
+            "height": 128
+          },
+          "tintable": false
+        },
+        {
+          "name": "weapon_shotgun_body",
+          "atlas": "game",
+          "packed": {
+            "x": 134,
+            "y": 266,
             "width": 256,
             "height": 64
           },
@@ -716,8 +770,8 @@
           "name": "weapon_shotgun_cursor",
           "atlas": "game",
           "packed": {
-            "x": 2,
-            "y": 306,
+            "x": 206,
+            "y": 502,
             "width": 64,
             "height": 64
           },
@@ -734,8 +788,8 @@
           "name": "weapon_shotgun_muzzle_1",
           "atlas": "game",
           "packed": {
-            "x": 2,
-            "y": 238,
+            "x": 202,
+            "y": 434,
             "width": 96,
             "height": 64
           },
@@ -752,8 +806,8 @@
           "name": "weapon_shotgun_muzzle_2",
           "atlas": "game",
           "packed": {
-            "x": 102,
-            "y": 238,
+            "x": 302,
+            "y": 434,
             "width": 96,
             "height": 64
           },
@@ -770,8 +824,8 @@
           "name": "weapon_shotgun_muzzle_3",
           "atlas": "game",
           "packed": {
-            "x": 202,
-            "y": 238,
+            "x": 402,
+            "y": 434,
             "width": 96,
             "height": 64
           },
@@ -788,8 +842,8 @@
           "name": "weapon_shotgun_projectile",
           "atlas": "game",
           "packed": {
-            "x": 70,
-            "y": 306,
+            "x": 274,
+            "y": 502,
             "width": 64,
             "height": 64
           },

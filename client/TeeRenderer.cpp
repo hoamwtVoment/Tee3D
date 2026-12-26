@@ -26,20 +26,23 @@ void Foot(Renderer &r, const Actor &actor, V3 side, V3 front, float sign, Color 
 void Face(Renderer &r, const Actor &actor, V3 center, V3 side, V3 front)
 {
     const float pitch = std::clamp(actor.look.y,-.82f,.9f);
-    const V3 gaze = Normalize(front+Up*(.13f+pitch*.72f));
+    const bool ninja=actor.held==Ninja;
+    const V3 gaze = Normalize(front+Up*((ninja ? .265f : .13f)+pitch*.72f));
     const float phase = std::fmod(actor.clock + 7.35f + actor.team*.84f + float(std::signbit(actor.at.x))*.53f, 5.3f);
     const float blink = actor.hurt>0 ? .22f : std::clamp(std::abs(phase-3.72f)*17.f,.06f,1.f);
     for(float sign : {-1.f,1.f}) {
         // Each oval follows its own tangent to the ball. The far eye is
         // genuinely occluded on side views; neither eye can leak onto the back.
-        const V3 n = Normalize(gaze+side*(.226f*sign));
+        const V3 n = Normalize(gaze+side*((ninja ? .19f : .226f)*sign));
         const V3 tangent = Normalize(Cross(Up,n));
         const V3 vertical = Cross(n,tangent);
         const V3 at = center+n*.798f;
         const float slant = actor.hurt>0 ? sign*.5f : 0.f;
         const V3 x = tangent*std::cos(slant)+vertical*std::sin(slant);
-        r.Draw(r.sphere,Basis(x*.244f,Cross(n,x)*(.48f*blink),n*.121f,at),
-               Color::Hex(0x0c0910),0,Paint::Flat);
+        const float width=ninja ? .255f : .244f;
+        const float height=ninja ? .397f : .48f;
+        r.Draw(r.sphere,Basis(x*width,Cross(n,x)*(height*blink),n*.121f,at),
+               ninja ? Color{} : Color::Hex(0x0c0910),0,Paint::Flat);
     }
 }
 
@@ -49,7 +52,7 @@ void DrawActor(Renderer &r, const Actor &actor)
 {
     const V3 front{std::sin(actor.heading),0,-std::cos(actor.heading)};
     const V3 side = Cross(front,Up);
-    Palette colors = Team(actor.team);
+    Palette colors = actor.held==Ninja ? NinjaSuit : Team(actor.team);
     if(actor.firstPerson) {
         DrawHeldItem(r,actor,r.eye,colors.hands);
         return;
@@ -70,7 +73,10 @@ void DrawActor(Renderer &r, const Actor &actor)
     colors.hands = Mix(colors.hands,{},hit*.53f);
 
     // The outline adds .06 to the radius, matching the simulation's .86.
-    Oval(r,body,{1.6f,1.6f,1.6f},colors.body,.06f);
+    if(actor.held==Ninja)
+        r.Draw(r.ninjaHood,Basis(-side,Up,front,body),colors.body,.06f,Paint::Flat);
+    else
+        Oval(r,body,{1.6f,1.6f,1.6f},colors.body,.06f);
     Face(r,actor,body,side,front);
     for(float s : {-1.f,1.f})
         Foot(r,actor,side,front,s,colors.feet);
@@ -79,6 +85,12 @@ void DrawActor(Renderer &r, const Actor &actor)
     V3 freeHand = body-side*.779f+front*.17f-Up*.185f;
     if(actor.hooking)
         freeHand = HookHand(actor);
+    else if(actor.held==Ninja) {
+        // Leave the low left shoulder clear for the drawing hand.
+        const float phase=std::clamp((actor.attackAge-.08f)/.085f,0.f,1.f)*
+                          std::clamp((motion::BladeTime-actor.attackAge)/.18f,0.f,1.f);
+        freeHand=body+side*(.78f*std::cos(PI*phase))+front*(.17f+.72f*std::sin(PI*phase))-Up*.22f;
+    }
     else if(actor.held==Hammer) {
         const float travel=swinging ? std::clamp((cycle-.37f)*2.7f,0.f,1.f) : 1.f;
         freeHand=body+side*(sign*.779f*std::cos(travel*PI))+

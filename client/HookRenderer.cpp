@@ -122,6 +122,6 @@ void DrawHook(Renderer &r, const Actor &actor)
     if(LenSq(tip-(actor.at+Simulation::BodyOffset))>.68f)
         Chain(r,hand,tip,actor.firstPerson);
     if(actor.firstPerson)
-        Oval(r,hand,{.082f,.073f,.084f},Sand.hands,.007f);
+        Oval(r,hand,{.082f,.073f,.084f},actor.held==Ninja ? NinjaSuit.hands : Sand.hands,.007f);
 }
 } // namespace tee::art

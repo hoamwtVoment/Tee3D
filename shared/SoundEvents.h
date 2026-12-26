@@ -9,7 +9,8 @@ enum class Cue {
     Jump, AirJump, Swing, HammerHit, Pop, Spread, Lob, Burst, Beam, Bounce,
     HookLaunch, HookPlayer, HookPlate, HookMiss, Hurt, Frag, Spawn, Pickup,
     Switch, NoAmmo, Land, HitWeak, HitStrong, LongHurt, Armor, Heal,
-    PickupLob, PickupSpread, WeaponSpawn, Count
+    PickupLob, PickupSpread, WeaponSpawn,
+    NinjaPickup, NinjaAttack, NinjaHit, Count
 };
 
 struct SoundEvent {

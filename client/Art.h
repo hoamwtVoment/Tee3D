@@ -13,10 +13,11 @@ struct Palette {
 inline constexpr Palette Sand{Color::Hex(0xc7a466),Color::Hex(0xe2c28b),Color::Hex(0xa98136)};
 inline constexpr Palette Red{Color::Hex(0xe94448),Color::Hex(0xff7475),Color::Hex(0xc53343)};
 inline constexpr Palette Blue{Color::Hex(0x3881ef),Color::Hex(0x77adff),Color::Hex(0x2861ce)};
+inline constexpr Palette NinjaSuit{Color::Hex(0x303632),Color::Hex(0x606767),Color::Hex(0xffffff)};
 inline Palette Team(int n) { return n < 0 ? Sand : (n==0 ? Red : Blue); }
 
 struct Actor {
-    V3 at{}, look{}, velocity{}, hookPoint{};
+    V3 at{}, look{}, velocity{}, hookPoint{}, dashDirection{};
     float heading{}, phase{}, attackAge{100}, hurt{}, spawn{}, clock{};
     Weapon held{Hammer};
     int team{-1};
