@@ -1,4 +1,6 @@
 #include "Localization.h"
+#include "MessageFormat.h"
+#include "Simulation.h"
 #include <array>
 #include <fstream>
 #include <map>
@@ -10,17 +12,11 @@ using Table=std::map<std::string,std::string,std::less<>>;
 Table english;
 bool enabled{};
 
-int Slot(std::string_view s)
-{
-    if(s.size()<3 || s[0]!='{' || s[1]<'0' || s[1]>'9' || s[2]!='}') return -1;
-    return s[1]-'0';
-}
-
 auto Slots(std::string_view s)
 {
     std::array<size_t,10> counts{};
     while(!s.empty()) {
-        const int index=Slot(s);
+        const int index=MessageSlot(s);
         if(index>=0) ++counts[index];
         s.remove_prefix(index<0 ? 1 : 3);
     }
@@ -64,19 +60,30 @@ std::string_view Tr(std::string_view source)
 
 std::string Format(std::string_view pattern,std::initializer_list<std::string_view> args)
 {
-    std::string text;
-    auto s=Tr(pattern);
-    while(!s.empty()) {
-        const int index=Slot(s);
-        if(index>=0 && size_t(index)<args.size()) {
-            text.append(args.begin()[index]);
-            s.remove_prefix(3);
-        } else {
-            text+=s.front();
-            s.remove_prefix(1);
-        }
+    return Substitute(Tr(pattern),args);
+}
+
+std::string HudMessage(const Simulation &game)
+{
+    using Feedback=Simulation::Feedback;
+    switch(game.feedback) {
+    case Feedback::Literal: return game.message;
+    case Feedback::MapError: return Format("地图加载失败：{0}",{game.arena.error});
+    case Feedback::Frag: return Text("击杀成功");
+    case Feedback::Respawn: return Text("等待重生");
+    case Feedback::Empty: return Text("弹药耗尽");
+    case Feedback::Refill: {
+        constexpr const char *names[]={"锤子","手枪","霰弹枪","榴弹发射器","激光枪","忍者刀"};
+        static_assert(std::size(names)==WeaponCount);
+        if(game.feedbackValue<0 || game.feedbackValue>=WeaponCount) return {};
+        return Format("{0} · 弹药补满",{Tr(names[game.feedbackValue])});
     }
-    return text;
+    case Feedback::Health: return Format("生命 +{0}",{std::to_string(game.feedbackValue)});
+    case Feedback::Armor: return Format("护甲 +{0}",{std::to_string(game.feedbackValue)});
+    case Feedback::Muted: return Text("音效已关闭");
+    case Feedback::Audible: return Text("音效已开启");
+    }
+    return {};
 }
 
 } // namespace tee::i18n

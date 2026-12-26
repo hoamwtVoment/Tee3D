@@ -11,7 +11,7 @@ class Renderer;
 struct Chat {
     bool open{};
     void Update(App &app,float dt);
-    void Draw(Renderer &r);
+    void Draw(Renderer &r,bool spectator,bool feedbackVisible);
     void Receive(int id,std::string_view hex,std::string name={});
     void System(std::string text);
     std::string_view LastSystem() const;

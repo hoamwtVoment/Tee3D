@@ -62,7 +62,8 @@ Open **Esc → 服务器列表**. **刷新** refreshes the list, **加入** join
 Both programs read UTF-8 settings, one per line. Double-quote values containing spaces and use `#` for comments. Config files aren't scripts. Keep passwords out of them.
 
 - [Client example](../client/client.cfg.example): the game reads legacy `settings.txt` first, then `client.cfg`. On exit it saves the latter without changing the old file. Edit it while the game is closed. It supports nickname, zoom (4.65–11), FOV (45–105), sensitivity (0.1–5), volume (0–1), mute, performance display, and directory address.
-- **Menu language:** click **English** on the first-run name screen or at the top of Settings (设置). Click **简体中文** to switch back. The choice is stored as `language en` or `language zh-CN` in `client.cfg`. Missing entries in [en.txt](../resources/languages/en.txt) fall back to the Chinese source text.
+- **Language:** choose **English** on the first-run name screen or at the top of Settings (设置). Choose **简体中文** to switch back. The choice is saved as `language en` or `language zh-CN` in `client.cfg`. Missing entries in [en.txt](../resources/languages/en.txt) fall back to Chinese.
+- The HUD, scoreboard, spectator controls and new system notices use your language. Players in the same room can read a vote in different languages. Names, chat messages and command syntax stay as written. Older servers may send some notices in Chinese.
 - [Server example](../server/server.cfg.example): use `server.cfg` in the working directory or pass `--config path`. Set `sv_name`, `sv_port`, `sv_map` (installed map name or numeric ID), `sv_register`, and `master_server`. Invalid configuration stops startup and reports the line number.
 
 ## Hosting

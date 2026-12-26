@@ -1,4 +1,5 @@
 #include "KillFeed.h"
+#include "Localization.h"
 #include "Renderer.h"
 
 namespace tee {
@@ -30,7 +31,7 @@ void KillFeed::Draw(Renderer &r,float scale,bool stats) const
         const float bg[]={.032f,.063f,.12f,.78f*a},gold[]={1,.83f,.45f,a};
         const float light[]={.95f,.98f,1,a},red[]={1,.59f,.52f,a};
         const auto left=Fit(r,entry.killer,font,budget);
-        const auto victim=Fit(r,entry.suicide ? "自杀" : entry.victim,font,budget);
+        const auto victim=Fit(r,entry.suicide ? i18n::Text("自杀") : entry.victim,font,budget);
         const float x2=right-13*scale-r.MeasureText(victim,font);
         const float x1=x2-58*scale-r.MeasureText(left,font);
         r.RoundRect(x1-13*scale,y,right-x1+13*scale,36*scale,10*scale,bg);

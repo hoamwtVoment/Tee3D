@@ -323,7 +323,7 @@ void ActivityLog()
     app.InitWorld();
     app.profile.name="Fixture";
     Send(app,{},VK_F1);
-    CHECK(ConsoleTest::Logged(app.console,"room, network, join and chat events"));
+    CHECK(ConsoleTest::Logged(app.console,"房间、网络、加入游戏和聊天事件"));
     app.console.Notice("服务器列表请求：UDP 127.0.0.1:21453");
     app.console.Notice("服务器列表响应：收到 1 个房间");
     CHECK(ConsoleTest::Logged(app.console,"服务器列表请求") &&

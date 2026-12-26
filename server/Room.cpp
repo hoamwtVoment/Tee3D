@@ -211,7 +211,7 @@ void Room::CommitView(int id)
             target.EndNinja();
             target.respawn=2.2f;
             target.hook={};
-            target.SetMessage("RESPAWNING");
+            target.SetMessage(Simulation::Feedback::Respawn);
             ReleaseTarget(int(world.bots.size())+peer-1);
         }
     }

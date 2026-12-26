@@ -1,5 +1,6 @@
 #include "Console.h"
 #include "Game.h"
+#include "Localization.h"
 
 #include "ConsoleCommands.h"
 
@@ -156,13 +157,13 @@ void ConsolePage::Show()
 {
     if(started) return;
     if(mode==Mode::Local) {
-        Write("Type help for commands or help <name> for details.");
-        Write("Try:   status     connect     weapon 4     zoom 6.75");
-        Write("F2 opens the remote console. Ctrl+V pastes one line.");
-        Write("This F1 page also keeps room, network, join and chat events.");
+        Write(i18n::Text("输入 help 查看命令，输入 help <命令名> 查看说明。"));
+        Write(i18n::Text("示例：status     connect     weapon 4     zoom 6.75"));
+        Write(i18n::Text("F2 打开远程控制台，Ctrl+V 粘贴一行。"));
+        Write(i18n::Text("F1 同时记录房间、网络、加入游戏和聊天事件。"));
     } else {
-        Write("Enter the administrator password. Passwords are not saved.");
-        Write("After login: help lists commands. Type rcon_logout to sign out.");
+        Write(i18n::Text("请输入管理员密码。密码不会保存。"));
+        Write(i18n::Text("登录后输入 help 查看命令，输入 rcon_logout 退出登录。"));
     }
     started=true;
 }
@@ -352,11 +353,11 @@ void ConsolePage::Draw(App &app)
     const auto accent=remote ? peach : ice;
     r.RoundRect(left,11*s,34*s,26*s,7*s,accent);
     r.Label(left+6*s,12*s,21*s,remote?"F2":"F1",input);
-    r.Label(left+46*s,10*s,26*s,!remote?"Local console":
-            app.network.Connected()?"Remote RCON":"Offline RCON",white);
-    rightLabel(Locked() ? "Enter  Authenticate      F1  Local      F2  Close" :
-               remote ? "Tab  Complete      F1  Local      F2  Close" :
-               "Tab  Complete      F2  RCON      F1  Close",14,18,muted);
+    r.Label(left+46*s,10*s,26*s,i18n::Tr(!remote?"本地控制台":
+            app.network.Connected()?"远程 RCON":"离线 RCON"),white);
+    rightLabel(i18n::Tr(Locked() ? "回车  认证      F1  本地      F2  关闭" :
+               remote ? "Tab  补全      F1  本地      F2  关闭" :
+               "Tab  补全      F2  RCON      F1  关闭"),14,18,muted);
 
     // Use the actual proportional advances, not an assumed glyph width.
     // Each entry stays unwrapped in history so resizing is lossless.
@@ -422,9 +423,9 @@ void ConsolePage::Draw(App &app)
     if(cursor==text.size() && !first) {
         const auto token=Lower(text);
         std::string_view hint;
-        if(mode==Mode::Pending) hint="  Waiting for server...";
-        else if(mode==Mode::Password && text.empty()) hint="  Password...";
-        else if(text.empty()) hint="  Enter a command...";
+        if(mode==Mode::Pending) hint=i18n::Tr("  等待服务器响应…");
+        else if(mode==Mode::Password && text.empty()) hint=i18n::Tr("  输入密码…");
+        else if(text.empty()) hint=i18n::Tr("  输入命令…");
         else for(const auto &cmd:Commands(mode)) {
             if(!cmd.usage.starts_with(token)) continue;
             hint=cmd.usage.substr(text.size());

@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 
 namespace tee {
 void App::WatchInput()
@@ -28,7 +29,7 @@ void App::WatchInput()
             limit=depth;
             following=int(i);
         }
-        if(following<0) SetMessage("请瞄准玩家，或按方向键切换");
+        if(following<0) SetMessage(i18n::Text("请瞄准玩家，或按方向键切换"));
         return;
     }
     const bool back=f.keysPressed[VK_LEFT];

@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "Simulation.h"
 #include "Emotes.h"
+#include "Localization.h"
 
 namespace tee {
 namespace {
@@ -117,7 +118,9 @@ void EmoteWheel::Draw(Renderer &r,const Simulation &game) const
     DotAt(r,x,y,240*s,panel);
     DotAt(r,x,y,137*s,inside);
     auto title=[&](std::string_view text,float off,float font,const float *color) {
-        r.Label(x-r.MeasureText(text,font*s)*.5f,y+off*s,font*s,text,color);
+        text=i18n::Tr(text);
+        const float size=font*s*std::min(1.f,210*s/std::max(1.f,r.MeasureText(text,font*s)));
+        r.Label(x-r.MeasureText(text,size)*.5f,y+off*s,size,text,color);
     };
     for(int i=0;i<Count;++i) {
         const bool selected=i==selection;

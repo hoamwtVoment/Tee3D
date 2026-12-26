@@ -63,6 +63,11 @@ struct Simulation {
     std::vector<Death> deaths; // Local to one authoritative tick; never snapshotted.
     float time{}, messageTime{};
     bool scoreboard{};
+    // Transient HUD feedback, never included in snapshots. The client chooses
+    // the language when drawing, not while stepping the simulation.
+    enum class Feedback { Literal, MapError, Frag, Respawn, Empty, Refill, Health, Armor, Muted, Audible };
+    Feedback feedback{};
+    int feedbackValue{};
     std::string message;
 
     void InitWorld(ArenaId id=ArenaId::Baseplate);
@@ -81,6 +86,7 @@ struct Simulation {
     V3 WorldAim() const;
     V3 Muzzle() const;
     void SetMessage(std::string text);
+    void SetMessage(Feedback kind,int value=0);
     void Select(int w);
     static const char* WeaponName(Weapon w);
     void Fire();

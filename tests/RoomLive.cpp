@@ -1,4 +1,6 @@
 #include "Game.h"
+#include "Localization.h"
+#include "PlayerText.h"
 #include "RoomPin.h"
 #include "Transport.h"
 #include "SnapshotDelta.h"
@@ -232,6 +234,44 @@ static int SoundCheck(App &a,App &b,const auto &spin)
     return 0;
 }
 
+// The two clients share a process, so switch the UI locale at their poll
+// boundaries. Transport workers must leave formatting to the receiving UI.
+static int LanguageCheck(App &a,App &b,auto &spin)
+{
+    a.SetPaused(false);
+    b.SetConsole(false);
+    const auto id=a.network.Id(), peer=b.network.Id();
+    const auto seat=" #"+std::to_string(id);
+    const auto other=" #"+std::to_string(peer);
+    auto notices=[&](std::string zh,std::string en) {
+        if(spin([&]{return a.chat.LastSystem()==zh && b.chat.LastSystem()==en;})) return true;
+        std::fprintf(stderr,"Notices: %s / %s\n",std::string(a.chat.LastSystem()).c_str(),
+                     std::string(b.chat.LastSystem()).c_str());
+        return false;
+    };
+    if(!notices("「测试 B」"+other+" 加入了游戏","测试 B"+other+" joined the game.")) return 110;
+    a.profile.name="本地游戏";
+    a.SendName();
+    if(!notices("「测试 A」"+seat+" 改名为「本地游戏」","测试 A"+seat+" changed their name to 本地游戏.")) return 111;
+    if(!spin([&]{return b.PeerName(id)=="本地游戏";})) return 112;
+    constexpr std::string_view message="服务器列表 {0} / 本地游戏";
+    a.network.Command("chat "+playertext::Encode(message));
+    float opacity;
+    if(!spin([&]{return a.chat.Recent(id,opacity)==message && b.chat.Recent(id,opacity)==message;})) return 113;
+    a.SetSpectator(true);
+    if(!notices("「本地游戏」"+seat+" 加入了旁观队伍","本地游戏"+seat+" joined the spectators.")) return 114;
+    const auto next=a.arena.id==ArenaId::DM1 ? ArenaId::Baseplate : ArenaId::DM1;
+    const std::string map=ArenaName(next);
+    a.StartVote(Proposal::Map,int(next));
+    if(!notices("「本地游戏」"+seat+" 发起投票 · 更换地图："+map,
+                "本地游戏"+seat+" called a vote: Change map: "+map)) return 115;
+    b.CastVote(false);
+    if(!notices("投票未通过 · 更换地图："+map+"（0 赞成，1 反对）",
+                "Vote failed: Change map: "+map+" (0 yes, 1 no)")) return 116;
+    std::puts("Chinese + English join, rename, raw chat, spectators and vote notices passed.");
+    return 0;
+}
+
 int main(int argc,char**argv)
 {
     if(argc==3 && std::string_view(argv[1])=="--browser-check") return BrowserCheck(argv[2]);
@@ -247,7 +287,9 @@ int main(int argc,char**argv)
     const bool mapCheck=mismatch || (argc==2 && std::string_view(argv[1])=="--map-check");
     const bool soundCheck=argc>1 && std::string_view(argv[1])=="--sound-check";
     if(soundCheck && argc!=2) return 80;
-    const bool addressCheck=consoleCheck || creditsCheck || soundCheck || launchCheck || mapCheck ||
+    const bool languageCheck=argc==2 && std::string_view(argv[1])=="--language-check";
+    if(languageCheck && !i18n::Load("resources/languages/en.txt")) return 109;
+    const bool addressCheck=consoleCheck || creditsCheck || soundCheck || launchCheck || mapCheck || languageCheck ||
         (argc>1 && std::string_view(argv[1])=="--address-check");
     if(addressCheck) {
         // Use the local fixture's settings, never the player's server.txt.
@@ -298,7 +340,9 @@ int main(int argc,char**argv)
     auto spin=[&](auto condition,int n=550){
         for(int i=0;i<n;++i) {
             a.UpdateInput(.01f);
+            if(languageCheck) i18n::English(true);
             b.UpdateInput(.01f);
+            if(languageCheck) i18n::English(false);
             if(condition()) return true;
             Sleep(10);
         }
@@ -350,6 +394,7 @@ int main(int argc,char**argv)
         std::printf("Menu + F1, custom port, snapshots and saved address passed (%s / %s).\n",
                     a.network.Udp()?"UDP":"TCP",b.network.Udp()?"UDP":"TCP");
         if(soundCheck) return SoundCheck(a,b,spin);
+        if(languageCheck) return LanguageCheck(a,b,spin);
         if(mapCheck) {
             // Only run in the isolated room, with tests/fixtures/maps/courtyard.map
             // installed beside both executables. Exercise a non-contiguous map ID.

@@ -55,7 +55,7 @@ struct App : Simulation {
     void UpdateCredits(float dt);
     bool ConnectRoom() { return ConnectRoom(network.Address()); }
     bool ConnectRoom(std::string_view address);
-    void DisconnectRoom(std::string_view reason="你已退出房间");
+    void DisconnectRoom(std::string_view reason={});
     void AdminCommand(std::string_view command,std::string_view arg);
     void StartVote(Proposal type,int target);
     void CastVote(bool yes);

@@ -165,8 +165,8 @@ class PauseMenu {
             Text({695,241,387,31},"IPv4:端口   ·   默认端口 21451",19,muted,1);
         }
         auto status=app.network.Status();
-        if(status.empty()) status=online ? "已连接" : pending ? "正在连接" : "本地游玩";
-        RawText({28,241,online || pending ? 1038.f : 652.f,31},std::string(Tr(status))+
+        if(status.empty()) status=Tr(online ? "已连接" : pending ? "正在连接" : "本地游玩");
+        RawText({28,241,online || pending ? 1038.f : 652.f,31},status+
                 (online ? (app.network.Udp() ? "    UDP" : "    TCP") : ""),21,white,0);
         Text({0,287,width,26},std::string("Tee 3D   ")+Version,19,white,1);
         if(Button(connectBox,online ? "断开连接" : pending ? "取消连接" : "连接服务器")) {
@@ -222,7 +222,7 @@ class PauseMenu {
         }
         if(Button({905,108,169,40},"刷新",false,!loading)) {
             menu.ResetList();
-            app.console.Notice("服务器列表请求：UDP "+ServerAddress::Master());
+            app.console.Notice(i18n::Format("服务器列表请求：UDP {0}",{ServerAddress::Master()}));
             app.browser.Refresh(ServerAddress::Master());
             return;
         }
@@ -245,7 +245,7 @@ class PauseMenu {
                  room.ping<0 ? muted : gold);
             const bool full=room.players>=room.capacity;
             if(Button({941,y+4,133,36},full ? "已满" : "加入",false,available && !full,21)) {
-                app.console.Notice("服务器列表：正在加入 "+room.name+"  ·  "+room.address.Text());
+                app.console.Notice(i18n::Format("服务器列表：正在加入 {0}  ·  {1}",{room.name,room.address.Text()}));
                 app.ConnectRoom(room.address.Text());
                 menu.page=Menu::Game;
                 menu.ResetList();
@@ -542,7 +542,7 @@ public:
                 menu.page=Menu::Page(i);
                 menu.ResetList();
                 if(menu.page==Menu::Browser) {
-                    app.console.Notice("服务器列表请求：UDP "+ServerAddress::Master());
+                    app.console.Notice(i18n::Format("服务器列表请求：UDP {0}",{ServerAddress::Master()}));
                     app.browser.Refresh(ServerAddress::Master());
                 }
                 return;
@@ -594,9 +594,9 @@ void App::UpdatePause()
     browser.Poll();
     if(browserBefore==ServerBrowser::Status::Loading && browser.State()!=browserBefore) {
         if(browser.State()==ServerBrowser::Status::Ready)
-            console.Notice("服务器列表响应：收到 "+std::to_string(browser.Rows().size())+" 个房间");
+            console.Notice(i18n::Format("服务器列表响应：收到 {0} 个房间",{std::to_string(browser.Rows().size())}));
         else if(browser.State()==ServerBrowser::Status::Unavailable)
-            console.Notice("服务器列表响应失败：仍可手动直连",true);
+            console.Notice(i18n::Text("服务器列表响应失败：仍可手动直连"),true);
     }
     if(start.AtHome()) {
         start.Panel(*this,false);

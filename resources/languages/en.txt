@@ -206,3 +206,87 @@ TLS 握手失败	TLS handshake failed
 赞	Like
 眨眼	Wink
 注意	Attention
+速度  {0}	Speed  {0}
+{0} 击杀	Kills: {0}
+聊天	Chat
+系统	System
+聊天  {0}：{1}	Chat  {0}: {1}
+等待重生	Respawning
+第一人称	First person
+过肩视角	Shoulder view
+正面视角	Front view
+玩家 #{0}	Player #{0}
+机器人 {0}	Bot {0}
+「{0}」 #{1}	{0} #{1}
+{0} 加入了游戏	{0} joined the game.
+{0} 退出了游戏	{0} left the game.
+{0} 被踢出了房间	{0} was kicked.
+{0} 加入了旁观队伍	{0} joined the spectators.
+{0} 重新加入了游戏	{0} rejoined the game.
+{0} 被投票移至旁观队伍	{0} was moved to spectators by vote.
+{0} 改名为「{1}」	{0} changed their name to {1}.
+{0} 被禁言 {1} 秒	{0} was muted for {1}s.
+{0} 已解除禁言	{0} was unmuted.
+请在 {0} 秒后再切换队伍	Wait {0}s before switching teams.
+你已被禁言，还剩 {0} 秒	You are muted for another {0}s.
+{0} 发起投票 · {1}	{0} called a vote: {1}
+投票已取消	Vote cancelled
+投票超时	Vote timed out
+投票未通过	Vote failed
+投票通过	Vote passed
+管理员强制通过投票	Admin forced the vote to pass
+管理员强制否决投票	Admin vetoed the vote
+{0} · {1}（{2} 赞成，{3} 反对）	{0}: {1} ({2} yes, {3} no)
+你发起投票 · {0}	You called a vote: {0}
+已切换到 {0}	Switched to {0}
+{0} 已被踢出	{0} was kicked.
+{0} 已移至旁观	{0} was moved to spectators.
+{0}，正在重试	{0}, retrying
+网络断开：{0}	Disconnected: {0}
+未安装服务器地图 ID {0}	Server map ID {0} not installed
+地图校验不一致：{0}	Map checksum mismatch: {0}
+已连接   #{0}	Connected   #{0}
+加入游戏：{0}  · 玩家 #{1}	Joined {0}  · Player #{1}
+系统：{0}	System: {0}
+正在连接游戏：{0}	Connecting to {0}
+离开游戏：{0}	Left game: {0}
+服务器列表请求：UDP {0}	Server list request: UDP {0}
+服务器列表：正在加入 {0}  ·  {1}	Server list: joining {0}  ·  {1}
+服务器列表响应：收到 {0} 个房间	Server list response: {0} rooms
+服务器列表响应失败：仍可手动直连	Server list unavailable. Direct connect still works.
+地图已更换	Map changed.
+房间已重置	Room reset.
+投票进行中或冷却中	Vote already running or cooling down.
+请稍后再切换队伍	Please wait before switching.
+服务器未安装这张地图	Map not installed on this server.
+音效已关闭	Sound off
+音效已开启	Sound on
+弹药耗尽	Out of ammo
+击杀成功	Frag
+生命 +{0}	Health +{0}
+护甲 +{0}	Armor +{0}
+{0} · 弹药补满	{0} · Ammo refilled
+地图加载失败：{0}	Map load failed: {0}
+锤子	Hammer
+手枪	Gun
+霰弹枪	Shotgun
+榴弹发射器	Grenade launcher
+激光枪	Laser
+忍者刀	Ninja
+输入 help 查看命令，输入 help <命令名> 查看说明。	Type help for commands or help <name> for details.
+示例：status     connect     weapon 4     zoom 6.75	Try:   status     connect     weapon 4     zoom 6.75
+F2 打开远程控制台，Ctrl+V 粘贴一行。	F2 opens the remote console. Ctrl+V pastes one line.
+F1 同时记录房间、网络、加入游戏和聊天事件。	This F1 page also keeps room, network, join and chat events.
+请输入管理员密码。密码不会保存。	Enter the administrator password. Passwords are not saved.
+登录后输入 help 查看命令，输入 rcon_logout 退出登录。	After login: help lists commands. Type rcon_logout to sign out.
+本地控制台	Local console
+远程 RCON	Remote RCON
+离线 RCON	Offline RCON
+回车  认证      F1  本地      F2  关闭	Enter  Authenticate      F1  Local      F2  Close
+Tab  补全      F1  本地      F2  关闭	Tab  Complete      F1  Local      F2  Close
+Tab  补全      F2  RCON      F1  关闭	Tab  Complete      F2  RCON      F1  Close
+  等待服务器响应…	  Waiting for server...
+  输入密码…	  Password...
+  输入命令…	  Enter a command...
+选择 DDNet 或 Teeworlds 配置	Select a DDNet or Teeworlds configuration
+配置文件 (*.cfg)	Configuration files (*.cfg)

@@ -11,6 +11,13 @@
 3. [KillFeed](../client/KillFeed.cpp) 负责解析、去重、容量和过期。[换图](../client/Vote.cpp) 时 `Clear()` 清空显示队列，但保留最近序号；离房时重置整个组件，允许另一个房间从小序号开始。
 4. [HUD.cpp](../client/HUD.cpp) 只传入渲染器、比例和是否显示性能信息。[KillFeedRenderer.cpp](../client/KillFeedRenderer.cpp) 处理图标、长名字和排版。调整这些不需要改 [Win32 主循环](../client/main.cpp) 或网络包。无窗口测试只链接状态实现，不需要 D3D。
 
+## 同一条通知如何显示成两种语言
+
+- **本地事件**：共享模拟只记录 `Simulation::Feedback` 和数值。客户端绘制时在 [Localization.cpp](../client/Localization.cpp) 选用译文。不要把玩家输入交给翻译表查找。
+- **联机事件**：客户端声明 `i sys1` 和 `i social1` 后，服务端发送 [SystemNotice](../shared/SystemNotice.cpp) 结构化通知，保留事件发生时的名字和投票对象。旧客户端仍收到原有的 `system` 文本。新增事件应在枚举尾部追加，不改变已发布的编号。
+- **替换参数**：UI 线程调用 `event.Render(i18n::Format)`。译文可以交换参数顺序，[MessageFormat.h](../shared/MessageFormat.h) 只扫描模板，不会把昵称中的 `{0}` 解释成参数。聊天正文走原有的 `chat` 通道。
+- **验证**：`localization` 覆盖译文回退、参数和通知解码，`controller` 对照新旧客户端。在配置好独立证书和测试目录的本地回环房间，从仓库根目录运行 `room_live --language-check`，用两个客户端核对进房、改名、聊天、旁观及投票。该检查不连接公网。
+
 ## 给 F1 增加一条图像指令
 
 原版由 [CGameClient 调用各组件的 OnConsoleInit](https://github.com/teeworlds/teeworlds/blob/5d682733e482950f686663c129adc4b751c8d790/src/game/client/gameclient.cpp#L339-L345)。例如 [CEmoticon](https://github.com/teeworlds/teeworlds/blob/5d682733e482950f686663c129adc4b751c8d790/src/game/client/components/emoticon.cpp#L29-L34) 给出名字、参数和回调，[CConsole::Register](https://github.com/teeworlds/teeworlds/blob/5d682733e482950f686663c129adc4b751c8d790/src/engine/shared/console.cpp#L950-L972) 保存条目。

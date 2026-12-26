@@ -1,4 +1,5 @@
 #include "KillFeed.h"
+#include "Localization.h"
 #include "PlayerText.h"
 #include <charconv>
 #include <sstream>
@@ -8,9 +9,9 @@ namespace {
 std::string DisplayName(int seat,std::string_view encoded)
 {
     if(encoded=="-") {
-        if(!seat) return "环境";
-        if(seat>=Death::FirstBot) return "机器人 "+std::to_string(seat-Death::FirstBot+1);
-        return "玩家 #"+std::to_string(seat);
+        if(!seat) return i18n::Text("环境");
+        if(seat>=Death::FirstBot) return i18n::Format("机器人 {0}",{std::to_string(seat-Death::FirstBot+1)});
+        return i18n::Format("玩家 #{0}",{std::to_string(seat)});
     }
     if(!seat || seat>=Death::FirstBot) return {};
     return playertext::Name(playertext::Decode(encoded,playertext::MaxBytes));
@@ -31,10 +32,10 @@ void KillFeed::Advance(float dt)
 
 void KillFeed::Local(const Death &event,std::string_view player)
 {
-    const std::string me=player.empty() ? "你" : std::string(player);
+    const std::string me=player.empty() ? i18n::Text("你") : std::string(player);
     const bool self=event.victim==Death::Self;
     const bool world=event.cause==Death::World;
-    Push({world ? "环境" : me,self ? "你" : DisplayName(event.victim,"-"),event.cause,self && !world});
+    Push({world ? i18n::Text("环境") : me,self ? i18n::Text("你") : DisplayName(event.victim,"-"),event.cause,self && !world});
 }
 
 bool KillFeed::Receive(std::string_view notice)

@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "Localization.h"
 
 namespace tee {
 namespace {
@@ -6,7 +7,7 @@ std::string LocalSubject(const App &app)
 {
     const auto &v=app.vote;
     return VoteSubject(v.type,v.type==Proposal::Map ? std::string(ArenaName(ArenaId(v.target))) :
-                       app.TargetName(v.target));
+                       app.TargetName(v.target),i18n::Format);
 }
 }
 
@@ -31,13 +32,13 @@ void App::SetSpectator(bool value,bool announce)
         pitch=-.12f;
     }
     UpdateCamera();
-    if(announce) chat.System(value ? "你加入了旁观队伍" : "你重新加入了游戏");
+    if(announce) chat.System(i18n::Text(value ? "你加入了旁观队伍" : "你重新加入了游戏"));
 }
 
 void App::ChangeMap(ArenaId id)
 {
     if(!ArenaMaps().Find(id)) {
-        SetMessage("没有安装所选地图");
+        SetMessage(i18n::Text("没有安装所选地图"));
         return;
     }
     if(vote.active) ResolveLocalVote(VoteOutcome::Cancelled);
@@ -80,7 +81,7 @@ void App::StartVote(Proposal type,int target)
         network.Command("propose "+std::to_string(int(type))+" "+std::to_string(target));
     } else {
         vote={true,type,target,15.f};
-        chat.System("你发起投票 · "+LocalSubject(*this));
+        chat.System(i18n::Format("你发起投票 · {0}",{LocalSubject(*this)}));
     }
 }
 
@@ -101,14 +102,14 @@ void App::ResolveLocalVote(VoteOutcome result)
     if(!vote.active || network.Connected()) return;
     const auto type=vote.type;
     const auto target=vote.target;
-    chat.System(VoteSummary(result,LocalSubject(*this),result==VoteOutcome::Passed,result==VoteOutcome::Rejected));
+    chat.System(VoteSummary(result,LocalSubject(*this),result==VoteOutcome::Passed,result==VoteOutcome::Rejected,i18n::Format));
     vote={};
     menu.ClearSelection();
     if(!VotePassed(result)) {
-        if(result!=VoteOutcome::Cancelled) SetMessage(result==VoteOutcome::Timeout ? "投票超时" : "投票未通过");
+        if(result!=VoteOutcome::Cancelled) SetMessage(i18n::Text(result==VoteOutcome::Timeout ? "投票超时" : "投票未通过"));
     } else if(type==Proposal::Map) {
         ChangeMap(ArenaId(target));
-        SetMessage(std::string("已切换到 ")+ArenaName(arena.id));
+        SetMessage(i18n::Format("已切换到 {0}",{ArenaName(arena.id)}));
     } else MoveBotOut(target,type==Proposal::Kick);
 }
 
@@ -122,7 +123,7 @@ void App::MoveBotOut(int target,bool kick)
     b.respawn=0;
     b.velocity={};
     if(hook.anchor==target) hook.Release();
-    SetMessage("机器人 "+std::to_string(target+1)+(kick ? " 已被踢出" : " 已移至旁观"));
+    SetMessage(i18n::Format(kick ? "{0} 已被踢出" : "{0} 已移至旁观",{TargetName(target)}));
     chat.System(message);
 }
 

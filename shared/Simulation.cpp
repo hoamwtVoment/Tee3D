@@ -17,7 +17,7 @@ void Simulation::InitWorld(ArenaId id)
     Simulation next;
     if(!next.arena.Load(id,next.bots,next.pickups)) {
         arena.error=next.arena.error;
-        message="MAP LOAD FAILED: "+arena.error;
+        SetMessage(Feedback::MapError);
         messageTime=10.f;
         return;
     }
@@ -30,7 +30,15 @@ void Simulation::InitWorld(ArenaId id)
 
 void Simulation::SetMessage(std::string text)
 {
+    SetMessage(Feedback::Literal);
     message = std::move(text);
+}
+
+void Simulation::SetMessage(Feedback kind,int value)
+{
+    feedback=kind;
+    feedbackValue=value;
+    message.clear();
     messageTime = 1.8f;
 }
 
@@ -148,7 +156,7 @@ void Simulation::UpdatePickups(float dt)
             Select(item.weapon);
             Sound(item.weapon==Grenade ? Cue::PickupLob :
                   item.weapon==Shotgun ? Cue::PickupSpread : Cue::Pickup,item.pos,.8f);
-            SetMessage(std::string(WeaponName(item.weapon)) + " + AMMO");
+            SetMessage(Feedback::Refill,item.weapon);
         }
         else
         {
@@ -159,7 +167,7 @@ void Simulation::UpdatePickups(float dt)
             const int amount = std::min(5, 10 - int(stat));
             Sound(isHealth ? Cue::Heal : Cue::Armor,item.pos,.82f);
             stat = std::min(10.f, stat + 5);
-            SetMessage(std::string(isHealth ? "HEALTH +" : "ARMOR +") + std::to_string(amount));
+            SetMessage(isHealth ? Feedback::Health : Feedback::Armor,amount);
         }
         effects.push_back({EffectKind::Pickup, item.pos + V3{0, .78f, 0}});
         item.visible = false;

@@ -148,7 +148,7 @@ void App::DrawScene(bool hud)
         DrawHUD();
         DrawVote();
         if(!console.open && !scoreboard) emotes.Draw(r,*this);
-        if(!console.open && !scoreboard) chat.Draw(r);
+        if(!console.open && !scoreboard) chat.Draw(r,spectator,messageTime>0 && !emotes.open);
     }
     if(profile.open) profile.Draw(*this);
     else if(console.open) console.Draw(*this);

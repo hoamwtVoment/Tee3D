@@ -62,9 +62,9 @@ void App::AdminCommand(std::string_view command,std::string_view arg)
     } else if(command=="tune") {
         const auto space=arg.find(' ');
         if(space==arg.npos) { console.remote.Notice("Use tune <name> <value>.",true); return; }
-        std::string feedback;
-        const bool ok=tuning::Edit(rules,arg.substr(0,space),arg.substr(space+1),feedback);
-        console.remote.Notice(feedback,!ok);
+        std::string result;
+        const bool ok=tuning::Edit(rules,arg.substr(0,space),arg.substr(space+1),result);
+        console.remote.Notice(result,!ok);
     } else if(command=="force_vote") {
         if(!vote.active) console.remote.Notice("No active vote.",true);
         else {

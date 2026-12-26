@@ -1,6 +1,6 @@
 #pragma once
 #include "Room.h"
-#include "Vote.h"
+#include "SystemNotice.h"
 #include "SnapshotDelta.h"
 #include <deque>
 #include <functional>
@@ -27,7 +27,7 @@ private:
     using TickNumber=uint64_t;
     struct Player {
         bool occupied{},kicked{},admin{};
-        bool killFeed{},social{},ninja{},ninjaAudio{},mapChecksum{},announced{},expelled{};
+        bool killFeed{},social{},localized{},ninja{},ninjaAudio{},mapChecksum{},announced{},expelled{};
         TickNumber joinedAt{},mutedUntil{};
         TickNumber lastInput{},window{},nextAuth{},nextObserve{},nextVote{},nextChat{},nextChatHint{};
         unsigned commands{};
@@ -40,7 +40,7 @@ private:
     };
     struct Ballot {
         Proposal type{};
-        std::string subject;
+        SystemNotice subject;
         int target{};
         TickNumber deadline{};
         // 2 = joined after the ballot started; 0 = undecided; +/-1 = cast.
@@ -60,8 +60,8 @@ private:
 
     bool Load(ArenaId map,bool reset);
     void Broadcast(std::string_view text);
-    std::string Label(int id) const;
-    void Announce(const std::string &text);
+    SystemNotice Event(SystemNotice::Kind kind,int id) const;
+    void Announce(const SystemNotice &event);
     void AnnounceJoin(int id);
     void SetSpectator(int id,bool observe,bool forced=false);
     void SetMute(int id,int seconds);

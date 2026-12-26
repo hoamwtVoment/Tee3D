@@ -24,6 +24,7 @@ add_library(tee_simulation STATIC
     shared/Ninja.cpp
     shared/Motion.cpp
     shared/PlayerText.cpp
+    shared/SystemNotice.cpp
     shared/Directory.cpp
     shared/Simulation.cpp
     shared/SimulationCombat.cpp
@@ -60,7 +61,7 @@ if(BUILD_TESTING)
         add_test(NAME map_format COMMAND "${Python3_EXECUTABLE}" -B
             "${CMAKE_CURRENT_SOURCE_DIR}/tests/MapTests.py" $<TARGET_FILE:tee3d-mapcheck>)
     endif()
-    add_executable(killfeed_tests tests/KillFeedTests.cpp client/KillFeed.cpp)
+    add_executable(killfeed_tests tests/KillFeedTests.cpp client/KillFeed.cpp client/Localization.cpp)
     target_include_directories(killfeed_tests PRIVATE client)
     target_link_libraries(killfeed_tests PRIVATE tee_room)
     add_test(NAME killfeed COMMAND killfeed_tests)
@@ -97,7 +98,7 @@ endif()
 # Collect non-ASCII UI text without a script runtime or a bundled font.
 # Reconfigure on changes, but only rebuild the atlas code when text changes.
 set(UI_TEXT "")
-foreach(source Pause.cpp StartMenu.cpp Credits.cpp CreditsRenderer.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp Localization.cpp ../resources/languages/en.txt ../shared/Vote.h ../server/Controller.cpp)
+foreach(source Pause.cpp StartMenu.cpp Credits.cpp CreditsRenderer.cpp Vote.cpp Game.cpp HUD.cpp KillFeed.cpp KillFeedRenderer.cpp Emotes.cpp Console.cpp Network.h Network.cpp Chat.cpp Profile.cpp Nameplates.cpp Spectate.cpp Transport.cpp Showcase.cpp Localization.cpp ../resources/languages/en.txt ../shared/Vote.h ../shared/SystemNotice.cpp ../server/Controller.cpp)
     set(path "${CMAKE_CURRENT_SOURCE_DIR}/client/${source}")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
     file(READ "${path}" content)

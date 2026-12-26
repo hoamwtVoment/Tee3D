@@ -1,4 +1,6 @@
 #include "Game.h"
+#include "Localization.h"
+#include "SystemNotice.h"
 #include "PlayerText.h"
 #include "Protocol.h"
 #include "ControlPacket.h"
@@ -11,6 +13,21 @@
 #include <thread>
 
 namespace tee {
+namespace {
+// Old rooms send these literal protocol strings without a "system" prefix.
+// Never treat an arbitrary server response as a translation key.
+std::string_view LegacyNotice(std::string_view line)
+{
+    if(line=="Map changed.") return "地图已更换";
+    if(line=="Room reset.") return "房间已重置";
+    if(line=="Vote passed.") return "投票通过";
+    if(line=="Vote rejected.") return "投票未通过";
+    if(line=="Vote already running or cooling down.") return "投票进行中或冷却中";
+    if(line=="Please wait before switching.") return "请稍后再切换队伍";
+    return {};
+}
+}
+
 struct NetworkClient::Session {
     explicit Session(const ServerAddress &target) : endpoint(target) {}
     const ServerAddress endpoint;
@@ -39,7 +56,7 @@ struct NetworkClient::Session {
             }
             {
                 std::scoped_lock guard(mutex);
-                retrying=std::string(transport.Error())+"，正在重试";
+                retrying=transport.Error();
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(350));
         }
@@ -135,6 +152,12 @@ struct NetworkClient::Session {
 
 NetworkClient::~NetworkClient() { Disconnect(); }
 
+std::string NetworkClient::Status() const
+{
+    if(id) return i18n::Format("已连接   #{0}",{std::to_string(id)});
+    return i18n::Text(status);
+}
+
 bool NetworkClient::Connect(std::string_view target)
 {
     if(link) return false;
@@ -225,16 +248,16 @@ void NetworkClient::Poll(App &app)
         number=link->number;
         pingMs=link->ping;
         udp=link->udp;
-        if(!id && !link->retrying.empty()) status=link->retrying;
+        if(!id && !link->retrying.empty()) status=i18n::Format("{0}，正在重试",{i18n::Tr(link->retrying)});
         error=link->error;
     }
     auto failure=[&](std::string_view text){
         app.DisconnectRoom(text);
         status=text;
         app.SetMessage(status);
-        app.console.Notice("网络断开："+std::string(text),true);
+        app.console.Notice(i18n::Format("网络断开：{0}",{text}),true);
     };
-    if(!error.empty()) { failure(error); return; }
+    if(!error.empty()) { failure(i18n::Tr(error)); return; }
     for(const auto &move:sent) prediction.Sent(move);
     if(frames.empty()) return;
     const V3 previous=app.player;
@@ -250,12 +273,12 @@ void NetworkClient::Poll(App &app)
         if(end==packet.npos || end>1024 ||
            !(h>>map>>kind>>v.target>>v.remaining>>v.yes>>v.no>>v.total>>v.choice) ||
            map<0 || map>255 || kind<0 || kind>2) {
-            failure("服务器数据错误");
+            failure(i18n::Tr("服务器数据错误"));
             return;
         }
         const auto *installed=ArenaMaps().Find(ArenaId(map));
         if(!installed) {
-            failure("未安装服务器地图 ID "+std::to_string(map));
+            failure(i18n::Format("未安装服务器地图 ID {0}",{std::to_string(map)}));
             return;
         }
         // A legacy room has no fingerprint. Check every marked snapshot
@@ -268,7 +291,7 @@ void NetworkClient::Poll(App &app)
             if(tag=="map1") {
                 uint32_t checksum;
                 if(!(h>>checksum) || checksum!=installed->checksum) {
-                    failure("地图校验不一致："+installed->name);
+                    failure(i18n::Format("地图校验不一致：{0}",{installed->name}));
                     return;
                 }
             } else h.seekg(before);
@@ -288,9 +311,9 @@ void NetworkClient::Poll(App &app)
             app.offline=std::make_unique<Simulation>(static_cast<Simulation &>(app));
             app.offline->inputFrame={};
             roomTitle=link->title;
-            status="已连接   #"+std::to_string(id);
-            app.console.Notice("加入游戏："+roomTitle+"  · 玩家 #"+std::to_string(id));
-            app.chat.System("你加入了游戏");
+            status.clear();
+            app.console.Notice(i18n::Format("加入游戏：{0}  · 玩家 #{1}",{roomTitle,std::to_string(id)}));
+            app.chat.System(i18n::Text("你加入了游戏"));
         }
         const bool changed=joined || map!=int(app.arena.id);
         const float yaw=app.yaw,pitch=app.pitch;
@@ -320,7 +343,7 @@ void NetworkClient::Poll(App &app)
             }
             if(!data.data.empty()) throw wire::Reader::Invalid{};
         } catch(const wire::Reader::Invalid &) {
-            failure("服务器数据错误");
+            failure(i18n::Tr("服务器数据错误"));
             return;
         }
         // A forced respawn can teleport a living player, skipping the
@@ -341,12 +364,17 @@ void NetworkClient::Poll(App &app)
         }
         if(app.vote.active && !v.active) app.menu.ClearSelection();
         app.vote=v;
+        auto systemLine=[&](const std::string &text){
+            app.chat.System(text);
+            app.console.Notice(i18n::Format("系统：{0}",{text}));
+        };
         if(notice.starts_with("frag ")) {
             app.killFeed.Receive(notice);
         } else if(notice.starts_with("system ")) {
-            const auto text=notice.substr(7);
-            app.chat.System(text);
-            app.console.Notice("系统："+text);
+            // Legacy text is opaque; only static, whole-message keys translate.
+            systemLine(i18n::Text(std::string_view(notice).substr(7)));
+        } else if(notice.starts_with("sys1 ")) {
+            if(auto event=SystemNotice::Decode(notice)) systemLine(event->Render(i18n::Format));
         } else if(notice.starts_with("names ")) {
             app.ReceiveNames(std::string_view(notice).substr(6));
         } else if(notice.starts_with("chat ") && notice.size()>7 && notice[5]>='1' && notice[5]<='8') {
@@ -355,12 +383,10 @@ void NetworkClient::Poll(App &app)
             const auto name=app.PeerName(peer);
             app.chat.Receive(peer,hex,name);
             const auto text=playertext::Decode(hex,playertext::MaxChat);
-            app.console.Notice("聊天  "+(name.empty()?"玩家 #"+std::to_string(peer):name)+"："+text);
-        } else if(notice=="Map changed." || notice=="Room reset." ||
-                  notice=="Vote passed." || notice=="Vote rejected." ||
-                  notice=="Vote already running or cooling down." || notice=="Please wait before switching.") {
-            app.chat.System(notice);
-            app.console.Notice("系统："+notice);
+            const auto sender=name.empty() ? i18n::Format("玩家 #{0}",{std::to_string(peer)}) : name;
+            app.console.Notice(i18n::Format("聊天  {0}：{1}",{sender,text}));
+        } else if(auto key=LegacyNotice(notice); !key.empty()) {
+            systemLine(i18n::Text(key));
         } else if(!notice.empty()) {
             app.console.RemoteNotice(std::move(notice));
         }
@@ -385,14 +411,15 @@ bool App::ConnectRoom(std::string_view address)
     if(!network.Connect(address)) return false;
     localAdmin=false;
     console.ResetRemote();
-    console.Notice("正在连接游戏："+network.Address());
+    console.Notice(i18n::Format("正在连接游戏：{0}",{network.Address()}));
     return true;
 }
 
 void App::DisconnectRoom(std::string_view reason)
 {
+    if(reason.empty()) reason=i18n::Tr("你已退出房间");
     if(network.Connected() || network.Connecting())
-        console.Notice("离开游戏："+std::string(reason));
+        console.Notice(i18n::Format("离开游戏：{0}",{reason}));
     network.Disconnect();
     killFeed={};
     peerNames={};
@@ -413,7 +440,7 @@ void App::DisconnectRoom(std::string_view reason)
         menu={};
         UpdateCamera();
     }
-    console.Notice("Local play.");
+    console.Notice(i18n::Text("本地游戏"));
 }
 
 } // namespace tee

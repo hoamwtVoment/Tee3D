@@ -1,5 +1,5 @@
 #pragma once
-#include <string>
+#include "MessageFormat.h"
 
 namespace tee {
 enum class Proposal { Map, Kick, Spectate };
@@ -10,14 +10,14 @@ inline bool VotePassed(VoteOutcome result)
     return result==VoteOutcome::Passed || result==VoteOutcome::ForcedYes;
 }
 
-inline std::string VoteSubject(Proposal kind,const std::string &target)
+inline std::string VoteSubject(Proposal kind,const std::string &target,FormatFn fmt=Substitute)
 {
-    if(kind==Proposal::Map) return "更换地图："+target;
-    if(kind==Proposal::Kick) return "踢出玩家："+target;
-    return "移至旁观："+target;
+    if(kind==Proposal::Map) return fmt("更换地图：{0}",{target});
+    if(kind==Proposal::Kick) return fmt("踢出玩家：{0}",{target});
+    return fmt("移至旁观：{0}",{target});
 }
 
-inline std::string VoteSummary(VoteOutcome result,const std::string &subject,int yes,int no)
+inline std::string VoteSummary(VoteOutcome result,const std::string &subject,int yes,int no,FormatFn fmt=Substitute)
 {
     const char *label="投票已取消";
     switch(result) {
@@ -28,7 +28,7 @@ inline std::string VoteSummary(VoteOutcome result,const std::string &subject,int
     case VoteOutcome::ForcedYes: label="管理员强制通过投票"; break;
     case VoteOutcome::ForcedNo: label="管理员强制否决投票"; break;
     }
-    return std::string(label)+" · "+subject+"（"+std::to_string(yes)+" 赞成，"+std::to_string(no)+" 反对）";
+    return fmt("{0} · {1}（{2} 赞成，{3} 反对）",{fmt(label,{}),subject,std::to_string(yes),std::to_string(no)});
 }
 
 struct Vote {

@@ -77,7 +77,7 @@ void StartMenu::Panel(App &app,bool draw)
         const float nameSize=nameWidth>265*s ? 19*265*s/nameWidth : 19.f;
         text(34,576,nameSize,app.profile.name,white);
         text(388,576,19,Version,light,1);
-        const auto notice=i18n::Tr(app.network.Status());
+        const auto notice=app.network.Status();
         if(!notice.empty()) {
             const float width=r.MeasureText(notice,21*s);
             const float size=width>525*s ? 21*525*s/width : 21.f;
@@ -128,7 +128,7 @@ void StartMenu::Panel(App &app,bool draw)
     menu={};
     if(hit==Online) {
         menu.page=Menu::Browser;
-        app.console.Notice("服务器列表请求：UDP "+ServerAddress::Master());
+        app.console.Notice(i18n::Format("服务器列表请求：UDP {0}",{ServerAddress::Master()}));
         app.browser.Refresh(ServerAddress::Master());
     } else if(hit==Settings) menu.page=Menu::Settings;
     else if(hit==About) menu.page=Menu::About;

@@ -5,6 +5,7 @@
 #include "Motion.h"
 #include "Showcase.h"
 #include "PlayerText.h"
+#include "SystemNotice.h"
 #include <shellapi.h>
 #include <fstream>
 
@@ -448,6 +449,31 @@ std::optional<int> RunPreviewIfRequested(HINSTANCE instance)
             save("settings.png");
             app.menu.page=Menu::About;
             save("about.png");
+            app.SetPaused(false);
+            app.UpdateCamera();
+            app.chat.System(SystemNotice{SystemNotice::Rename,2,"服务器列表",0,"本地游戏"}.Render(i18n::Format));
+            app.chat.Receive(2,playertext::Encode("服务器列表 {0} / 本地游戏"),"本地游戏");
+            app.killFeed.Receive("frag 1 2 101 1 "+playertext::Encode("本地游戏")+" -");
+            app.vote={true,Proposal::Map,int(ArenaId::Baseplate),14.f};
+            app.SetMessage(Simulation::Feedback::Refill,Grenade);
+            save("hud.png");
+            app.messageTime=0;
+            app.vote={};
+            app.scoreboard=true;
+            save("scoreboard.png");
+            app.scoreboard=false;
+            app.SetSpectator(true);
+            save("spectator.png");
+            app.following=0;
+            app.followOrbit=2;
+            app.UpdateCamera();
+            save("watching.png");
+            if(SUCCEEDED(result)) result=app.r.Resize(800,500);
+            app.chat.System(SystemNotice{SystemNotice::Rename,2,"WWWWWWWWWWWWWWWW",0,
+                                         "本地游戏{0}本地游戏{1}"}.Render(i18n::Format));
+            save("compact.png");
+            app.SetConsole(true);
+            save("console.png");
         }
         else if(ninja) {
             app.InitWorld(ArenaId::DM1);

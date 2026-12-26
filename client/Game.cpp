@@ -98,7 +98,7 @@ void App::UpdateInput(float dt)
     if(inputFrame.keysPressed['M']) {
         muted=!muted;
         audio.SetMuted(muted);
-        SetMessage(muted ? "SOUND OFF" : "SOUND ON");
+        SetMessage(muted ? Feedback::Muted : Feedback::Audible);
     }
     if(!network.Connected() && vote.active && (vote.remaining-=dt)<=.0001f)
         ResolveLocalVote(VoteOutcome::Timeout);

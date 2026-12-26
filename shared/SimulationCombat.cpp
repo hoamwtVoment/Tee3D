@@ -52,7 +52,7 @@ void Simulation::HitBot(int index, float damage, V3 point,Weapon cause)
         hook.Release();
     ++kills;
     effects.push_back({EffectKind::Frag, bot.pos + BodyOffset, 0, bot.color});
-    SetMessage("FRAG");
+    SetMessage(Feedback::Frag);
 }
 
 void Simulation::TakeDamage(float amount,int cause)
@@ -69,7 +69,7 @@ void Simulation::TakeDamage(float amount,int cause)
         respawn = 2.2f;
         hook = {};
         effects.push_back({EffectKind::Frag, player + BodyOffset});
-        SetMessage("RESPAWNING");
+        SetMessage(Feedback::Respawn);
     }
 }
 
@@ -107,7 +107,7 @@ void Simulation::Fire()
     {
         if(weapon != Gun)
         {
-            SetMessage("OUT OF AMMO");
+            SetMessage(Feedback::Empty);
             Sound(Cue::NoAmmo,player+BodyOffset,.54f);
             fireCooldown = .2f;
         }

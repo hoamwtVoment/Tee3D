@@ -107,23 +107,27 @@ void Controller::Broadcast(std::string_view text)
     for(Player &p:players) if(p.occupied && !p.kicked) p.Notify(text);
 }
 
-std::string Controller::Label(int id) const
+SystemNotice Controller::Event(SystemNotice::Kind kind,int id) const
 {
-    const auto &name=players[id].name;
-    return (name.empty() ? "玩家" : "「"+name+"」")+" #"+std::to_string(id);
+    SystemNotice notice;
+    notice.kind=kind;
+    notice.actor=id;
+    if(id>=1 && id<=Room::MaxUsers) notice.name=players[id].name;
+    return notice;
 }
 
-void Controller::Announce(const std::string &text)
+void Controller::Announce(const SystemNotice &event)
 {
-    const auto notice="system "+text;
-    for(auto &p:players) if(p.occupied && !p.kicked && p.social) p.Notify(notice);
+    const auto legacy="system "+event.Render(),localized=event.Encode();
+    for(auto &p:players) if(p.occupied && !p.kicked && p.social)
+        p.Notify(p.localized ? localized : legacy);
 }
 
 void Controller::AnnounceJoin(int id)
 {
     if(players[id].announced) return;
     players[id].announced=true;
-    Announce(Label(id)+" 加入了游戏");
+    Announce(Event(SystemNotice::Join,id));
 }
 
 void Controller::SetSpectator(int id,bool observe,bool forced)
@@ -135,24 +139,27 @@ void Controller::SetSpectator(int id,bool observe,bool forced)
     if(!forced) {
         if(now<p.nextObserve) {
             const auto left=(p.nextObserve-now+Second-1)/Second;
-            if(p.social) p.Notify("system 请在 "+std::to_string(left)+" 秒后再切换队伍");
+            auto event=Event(SystemNotice::WaitTeam,id);
+            event.seconds=int(left);
+            if(p.social) p.Notify(p.localized ? event.Encode() : "system "+event.Render());
             else p.Notify("Please wait before switching.");
             return;
         }
         p.nextObserve=now+Second/2;
     }
     room.Observe(id,observe);
-    Announce(Label(id)+(forced ? " 被投票移至旁观队伍" :
-                       observe ? " 加入了旁观队伍" : " 重新加入了游戏"));
+    Announce(Event(forced ? SystemNotice::Forced :
+                   observe ? SystemNotice::Observe : SystemNotice::Return,id));
 }
 
 void Controller::SetMute(int id,int seconds)
 {
     auto &target=players[id];
     target.mutedUntil=seconds ? now+Second*seconds : 0;
-    const auto text=Label(id)+(seconds ? " 被禁言 "+std::to_string(seconds)+" 秒" : " 已解除禁言");
-    Announce(text);
-    if(!target.social) target.Notify(text);
+    auto event=Event(seconds ? SystemNotice::Mute : SystemNotice::Unmute,id);
+    event.seconds=seconds;
+    Announce(event);
+    if(!target.social) target.Notify(event.Render());
 }
 
 bool Controller::Load(ArenaId map,bool reset)
@@ -213,7 +220,7 @@ void Controller::Remove(int id,bool expelled)
     players[id].expelled=expelled;
     Log(expelled ? "expelled" : "leave",id);
     if(players[id].announced || expelled)
-        Announce(Label(id)+(expelled ? " 被踢出了房间" : " 退出了游戏"));
+        Announce(Event(expelled ? SystemNotice::Kicked : SystemNotice::Leave,id));
     for(auto &p:players) p.nextRoster=0;
     room.Leave(id);
     if(ballot && (ballot->votes[id]!=2 || ballot->target==-id)) Resolve(VoteOutcome::Cancelled);
@@ -232,8 +239,7 @@ void Controller::Apply(Proposal type,int target)
         Load(ArenaId(target),false);
     } else if(target>=0) {
         room.BotAction(target,type==Proposal::Kick);
-        Announce("机器人 "+std::to_string(target+1)+
-                 (type==Proposal::Kick ? " 被踢出了房间" : " 被投票移至旁观队伍"));
+        Announce(Event(type==Proposal::Kick ? SystemNotice::Kicked : SystemNotice::Forced,BotId+target));
     } else if(type==Proposal::Kick) {
         Remove(-target,true);
     } else {
@@ -254,7 +260,7 @@ void Controller::Propose(int id,int kind,int target)
     if(type==Proposal::Map) {
         if(target==int(room.map)) return;
         if(!ArenaMaps().Find(ArenaId(target))) {
-            p.Notify("Map not installed on this server.");
+            p.Notify(p.localized ? "system 服务器未安装这张地图" : "Map not installed on this server.");
             return;
         }
     } else if(target<0) {
@@ -277,9 +283,14 @@ void Controller::Propose(int id,int kind,int target)
     }
     p.nextVote=now+3*Second;
     // Keep the original subject even if a player renames or disconnects.
-    b.subject=VoteSubject(type,type==Proposal::Map ? std::string(ArenaName(ArenaId(target))) :
-                          target<0 ? Label(-target) : "机器人 "+std::to_string(target+1));
-    Announce(Label(id)+" 发起投票 · "+b.subject);
+    b.subject=Event(SystemNotice::VoteStart,id);
+    b.subject.proposal=type;
+    if(type==Proposal::Map) b.subject.detail=ArenaName(ArenaId(target));
+    else {
+        b.subject.target=target<0 ? -target : BotId+target;
+        if(target<0) b.subject.detail=players[-target].name;
+    }
+    Announce(b.subject);
 }
 
 void Controller::Vote(int id,int choice)
@@ -300,7 +311,12 @@ void Controller::Resolve(VoteOutcome result)
     const Ballot b=*ballot;
     ballot.reset();
     const bool passed=VotePassed(result);
-    Announce(VoteSummary(result,b.subject,b.yes,b.no));
+    auto end=b.subject;
+    end.kind=SystemNotice::VoteEnd;
+    end.outcome=result;
+    end.yes=b.yes;
+    end.no=b.no;
+    Announce(end);
     if(passed) Apply(b.type,b.target);
     for(auto &p:players) if(p.occupied && !p.kicked && !p.social)
         p.Notify(passed ? "Vote passed." : "Vote rejected.");
@@ -326,6 +342,7 @@ void Controller::Command(int id,std::string_view line)
         if(n==1 && arg=="ninjaaudio1") { p.ninjaAudio=true; return; }
         if(n==1 && arg=="ninja1") { p.ninja=true; return; }
         if(n==1 && arg=="map1") { p.mapChecksum=true; return; }
+        if(n==1 && arg=="sys1") { p.localized=true; return; }
         if(n==1 && arg=="social1") {
             p.social=true;
             return;
@@ -345,9 +362,10 @@ void Controller::Command(int id,std::string_view line)
     } else if(cmd=="name" && n==1) {
         const auto name=playertext::Name(playertext::Decode(arg,playertext::MaxBytes));
         if(name.empty() || p.name==name) return;
-        const auto old=Label(id);
+        auto rename=Event(SystemNotice::Rename,id);
+        rename.detail=name;
         p.name=name;
-        if(p.announced) Announce(old+" 改名为「"+name+"」");
+        if(p.announced) Announce(rename);
         else AnnounceJoin(id);
         for(auto &user:players) user.nextRoster=0;
     } else if(cmd=="chat") {
@@ -363,7 +381,9 @@ void Controller::Command(int id,std::string_view line)
         p.nextChat=now+7*Second/10;
         if(now<p.mutedUntil) {
             const auto left=(p.mutedUntil-now+Second-1)/Second;
-            p.Notify(std::string(p.social ? "system " : "")+"你已被禁言，还剩 "+std::to_string(left)+" 秒");
+            auto event=Event(SystemNotice::WaitChat,id);
+            event.seconds=int(left);
+            p.Notify(p.social && p.localized ? event.Encode() : std::string(p.social ? "system " : "")+event.Render());
             return;
         }
         Broadcast("chat "+std::to_string(id)+" "+std::string(arg));

@@ -34,14 +34,23 @@ std::string Discover(bool ddnet)
 
 fs::path Browse(HWND owner)
 {
+    auto label=[](std::string_view source) {
+        const auto text=i18n::Tr(source);
+        std::wstring wide(text.size(),L'\0');
+        wide.resize(MultiByteToWideChar(CP_UTF8,0,text.data(),int(text.size()),wide.data(),int(wide.size())));
+        return wide;
+    };
+    const auto title=label("选择 DDNet 或 Teeworlds 配置");
+    auto filter=label("配置文件 (*.cfg)");
+    filter.append(L"\0*.cfg\0",7); // c_str() supplies the second terminating NUL.
     wchar_t file[4096]{};
     OPENFILENAMEW dialog{};
     dialog.lStructSize=sizeof(dialog);
     dialog.hwndOwner=owner;
     dialog.lpstrFile=file;
     dialog.nMaxFile=DWORD(std::size(file));
-    dialog.lpstrTitle=i18n::IsEnglish() ? L"Select a DDNet or Teeworlds configuration" : L"选择 DDNet 或 Teeworlds 配置";
-    dialog.lpstrFilter=i18n::IsEnglish() ? L"Configuration files (*.cfg)\0*.cfg\0\0" : L"配置文件 (*.cfg)\0*.cfg\0\0";
+    dialog.lpstrTitle=title.c_str();
+    dialog.lpstrFilter=filter.c_str();
     dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR|OFN_DONTADDTORECENT;
     if(!GetOpenFileNameW(&dialog)) return {};
     return fs::path(file);
@@ -213,14 +222,14 @@ std::string App::PeerName(int id) const
 {
     if(id==network.Id() && !profile.name.empty()) return profile.name;
     if(id>0 && id<int(peerNames.size()) && !peerNames[id].empty()) return peerNames[id];
-    return id ? "玩家 #"+std::to_string(id) : "你";
+    return id ? i18n::Format("玩家 #{0}",{std::to_string(id)}) : i18n::Text("你");
 }
 
 std::string App::TargetName(int target) const
 {
-    if(target>=0) return "机器人 "+std::to_string(target+1);
+    if(target>=0) return i18n::Format("机器人 {0}",{std::to_string(target+1)});
     const int id=-target;
     const auto name=PeerName(id);
-    return name=="玩家 #"+std::to_string(id) ? name : name+"  #"+std::to_string(id);
+    return name==i18n::Format("玩家 #{0}",{std::to_string(id)}) ? name : name+"  #"+std::to_string(id);
 }
 } // namespace tee

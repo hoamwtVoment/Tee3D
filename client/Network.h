@@ -19,7 +19,7 @@ public:
     int Ping() const { return pingMs; }
     bool Udp() const { return udp; }
     uint32_t Ack() const { return lastAck; }
-    std::string_view Status() const { return status; }
+    std::string Status() const;
     const std::string &Address() const { return address; }
     std::string_view RoomTitle() const { return roomTitle; }
     bool Connect(std::string_view target);

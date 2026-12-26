@@ -1,4 +1,5 @@
 #include "Chat.h"
+#include "Localization.h"
 #include "Game.h"
 
 #include "PlayerText.h"
@@ -19,9 +20,18 @@ std::vector<std::string_view> Wrap(Renderer &r,std::string_view text,float width
         while(next<text.size() && (text[next]&0xc0)==0x80) ++next;
         const float advance=r.MeasureText(text.substr(i,next-i),font);
         if(i!=start && used+advance>width) {
-            lines.push_back(text.substr(start,i-start));
-            start=i;
+            // Prefer the previous space over splitting an English word.
+            // Keep hard wrapping for Chinese text and long unbroken names.
+            auto split=i;
+            if(static_cast<unsigned char>(text[i])<128 && text[i]!=' ') {
+                const auto space=text.rfind(' ',i-1);
+                if(space!=text.npos && space>=start && space-start>=(i-start)/2)
+                    split=space+1;
+            }
+            lines.push_back(text.substr(start,split-start));
+            start=i=split;
             used=0;
+            continue;
         }
         used+=advance;
         i=next;
@@ -164,15 +174,15 @@ void Chat::Update(App &app,float dt)
             auto hex=playertext::Encode(draft);
             if(app.network.Connected()) {
                 if(!app.network.Command("chat "+hex)) {
-                    System("消息未发送：发送队列已满，请稍后重试");
+                    System(i18n::Text("消息未发送：发送队列已满，请稍后重试"));
                     return;
                 }
             } else if(app.network.Connecting()) {
-                System("正在连接，进入房间后再发送消息");
+                System(i18n::Text("正在连接，进入房间后再发送消息"));
                 return;
             } else {
                 Receive(0,hex,app.profile.name);
-                app.console.Notice("聊天  你："+draft);
+                app.console.Notice(i18n::Format("聊天  {0}：{1}",{i18n::Tr("你"),draft}));
             }
         }
         draft.clear();
@@ -180,23 +190,34 @@ void Chat::Update(App &app,float dt)
     }
 }
 
-void Chat::Draw(Renderer &r)
+void Chat::Draw(Renderer &r,bool spectator,bool feedbackVisible)
 {
     if(!open && history.empty()) return;
     const float s=std::min({std::clamp(r.height/900.f,.78f,1.8f),r.width/760.f,r.height/480.f});
     if(s<=0) return;
     const float font=23*s,row=28*s,x=17*s,w=std::min(514*s,r.width*.45f);
     float bottom=r.height-18*s;
+    // Leave room for the centered spectator guide and pickup/status text.
+    // In a narrow window a translated line can span both HUD columns.
+    if(spectator && !open) bottom=r.height-94*s;
+    if(feedbackVisible) bottom=r.height-(spectator ? 138 : 69)*s;
+    const float limit=std::min(r.height*(open ? .56f : .72f),bottom-140*s);
     if(open) {
         constexpr float panel[]={.055f,.095f,.14f,.87f},white[]={1,1,1,1},gold[]={1,.83f,.42f,1};
         constexpr float muted[]={.75f,.81f,.88f,.9f};
-        auto lines=Wrap(r,draft,w-106*s,font);
+        const auto mode=i18n::Tr(self ? "聊天" : "本地");
+        const float field=x+std::max(68*s,r.MeasureText(mode,20*s)+22*s);
+        const float available=w-(field-x)-15*s;
+        auto lines=Wrap(r,draft,available,font);
         const int count=std::min(3,int(lines.size()));
         const float h=row*count+14*s;
         r.RoundRect(x,bottom-h,w,h,10*s,panel);
-        r.Label(x+12*s,bottom-h+9*s,20*s,self ? "聊天" : "本地",gold);
-        const float field=x+68*s;
-        if(draft.empty()) r.Label(field+5*s,bottom-row-5*s,19*s,"回车发送   Esc 取消   滚轮查看",muted);
+        r.Label(x+12*s,bottom-h+9*s,20*s,mode,gold);
+        if(draft.empty()) {
+            const auto hint=i18n::Tr("回车发送   Esc 取消   滚轮查看");
+            const float size=19*s*std::min(1.f,available/std::max(1.f,r.MeasureText(hint,19*s)));
+            r.Label(field+5*s,bottom-h*.5f-size*.5f,size,hint,muted);
+        }
         for(int i=0;i<count;++i) {
             const auto line=lines[lines.size()-count+i];
             const float y=bottom-h+7*s+row*i;
@@ -205,14 +226,13 @@ void Chat::Draw(Renderer &r)
         }
         bottom-=h+6*s;
     }
-    const float limit=r.height*(open ? .56f : .72f);
     const auto first=history.rbegin()+(open ? scroll : 0);
     for(auto it=first;it!=history.rend();++it) {
         const float a=open ? 1.f : std::clamp(9.f-it->age,0.f,1.f);
         if(a<=0) break;
         const bool mine=it->sender==self;
         const bool system=it->sender<0;
-        const std::string name=!it->name.empty() ? it->name : mine ? "你" : "#"+std::to_string(it->sender);
+        const std::string name=system ? i18n::Text("系统") : !it->name.empty() ? it->name : mine ? i18n::Text("你") : "#"+std::to_string(it->sender);
         const float nameSize=font*std::min(1.f,(w*.32f)/std::max(1.f,r.MeasureText(name,font)));
         const float inset=std::max(54*s,r.MeasureText(name,nameSize)+23*s);
         float size=font,step=row;

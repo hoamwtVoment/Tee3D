@@ -346,6 +346,33 @@ void InstalledMaps()
     }
 }
 
+void LocalizedNotices()
+{
+    Controller c(Verify);
+    CHECK(c.Join()==1 && c.Join()==2);
+    c.Command(1,"i sys1");
+    for(int id:{1,2}) c.Command(id,"i social1");
+    auto check=[&](SystemNotice::Kind kind,const std::string &expected) {
+        const auto event=SystemNotice::Decode(Read(c,1).notice);
+        CHECK(event && event->kind==kind && event->Render()==expected);
+        CHECK(Read(c,2).notice=="system "+expected);
+    };
+    c.Command(1,"name "+playertext::Encode("本地游戏"));
+    c.Command(2,"name "+playertext::Encode("{0}"));
+    check(SystemNotice::Join,"「本地游戏」 #1 加入了游戏");
+    check(SystemNotice::Join,"「{0}」 #2 加入了游戏");
+    for(int id:{1,2}) CHECK(Read(c,id).notice.starts_with("names "));
+    c.Command(2,"propose 2 -1");
+    check(SystemNotice::VoteStart,"「{0}」 #2 发起投票 · 移至旁观：「本地游戏」 #1");
+    c.Command(1,"name "+playertext::Encode("玩家"));
+    check(SystemNotice::Rename,"「本地游戏」 #1 改名为「玩家」");
+    c.Command(1,"vote 1");
+    CHECK(Read(c,1).notice=="system 你投了赞成票");
+    c.Command(2,"vote 1");
+    check(SystemNotice::VoteEnd,"投票通过 · 移至旁观：「本地游戏」 #1（2 赞成，0 反对）");
+    check(SystemNotice::Forced,"「玩家」 #1 被投票移至旁观队伍");
+}
+
 void NinjaCapability()
 {
     Controller c(Verify);
@@ -614,6 +641,7 @@ int main()
     ChatFeedback();
     ConfigAndLog();
     InstalledMaps();
+    LocalizedNotices();
     NinjaCapability();
     SpectatorChat();
     VoteChat();
