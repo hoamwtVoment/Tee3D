@@ -1,0 +1,17 @@
+Ninslash weapon sounds
+Copyright Ninslash authors and contributors.
+Source: https://github.com/CometOnOrbit/Ninslash/tree/dev/data/audio
+License: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+The ns_*.wav files are conversions of the following Ninslash WavPack recordings
+to 48 kHz mono PCM. These adaptations are distributed under the same license.
+
+wp_electro_fire-01.wv
+wp_bazooka_fire-01.wv
+wp_bouncer_fire-01.wv
+wp_chainsaw_fire.wv
+flamer1.wv
+wp_flump_launch-01.wv
+wp_star_fire-01.wv
+wp_charge1_01.wv
+wp_sword_attack-01.wv
+wp_scythe_fire-01.wv

@@ -20,3 +20,11 @@ Linux
   朋友连接 / Friends: use the host's IPv4 address, not 127.0.0.1.
   普通开房无需运行 tee3d-master 或 tee3d-mapcheck。
   Normal hosting does not need tee3d-master or tee3d-mapcheck.
+
+Ninslash
+  Windows：从设置切换模式；使用 tee3d.exe --classic 强制进入主线。
+  Windows: switch modes in Settings. Run tee3d.exe --classic for the original game.
+  Linux：使用独立服务端，例如 ./tee3d-ninslash-server --port 21454。凭据保存在 ./ninslash/。
+  Linux: host separately with ./tee3d-ninslash-server --port 21454. Credentials live in ./ninslash/.
+  不使用主线 server.cfg。客户端须选择相同的模式、端口，并与服主核对指纹。
+  Does not use the classic server.cfg. Match mode and port, then verify the fingerprint with the host.

@@ -188,6 +188,15 @@ void MenuActions()
     CHECK(app.menu.page==tee::Menu::Server);
     click(1420,71);
     CHECK(app.menu.page==tee::Menu::Settings);
+#ifdef _WIN32
+    app.GiveNinja();
+    const float ninjaTimeBeforeModeSwitch=app.ninja.remaining;
+    CHECK(!app.switchMode && app.weapon==tee::Ninja);
+    click(550,136);
+    CHECK(app.switchMode && app.weapon==tee::Ninja &&
+          app.ninja.remaining==ninjaTimeBeforeModeSwitch);
+    app.switchMode=false;
+#endif
     click(721,191);
     CHECK(app.volume<1.f);
     click(993,191);

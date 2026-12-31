@@ -22,6 +22,7 @@ def package(platform, build, output):
     if win:
         files["OpenSSL-LICENSE.txt"] = build / "OpenSSL-LICENSE.txt"
     else:
+        files["tee3d-ninslash-server"] = build / "mods/ninslash/tee3d-ninslash-server"
         for name in ("server/tee3d.service", "mastersrv/tee3d-master.service",
                      "icons/tee3d-server.svg", "icons/tee3d-server.png", "icons/tee3d.png"):
             files[Path(name).name] = ROOT / name

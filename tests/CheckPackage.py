@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
@@ -28,6 +29,9 @@ def expected_files(target, build):
     tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "resources"], cwd=ROOT)
     expected.update({name: ROOT / name for name in tracked.decode().split("\0") if name})
     expected.update({name: build / name for name in programs})
+    if not win:
+        programs.add("tee3d-ninslash-server")
+        expected["tee3d-ninslash-server"] = build / "mods/ninslash/tee3d-ninslash-server"
     return {folder + name: path for name, path in expected.items()}, {folder + name for name in programs}
 
 
@@ -71,6 +75,9 @@ def smoke(target, archive, build):
         folder = Path(tmp) / ("Tee3D-Win64" if win else "Tee3D-Linux-x64")
         check(folder / ("tee3d-server" + suffix), build.resolve() / ("first_join" + suffix),
               folder / "server.cfg", install=folder)
+        if not win:
+            subprocess.run([sys.executable, "-B", ROOT / "mods/ninslash/tests/FirstRun.py",
+                            folder / "tee3d-ninslash-server"], check=True, timeout=25)
 
 
 if __name__ == "__main__":

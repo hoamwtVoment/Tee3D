@@ -1,0 +1,5 @@
+#pragma once
+namespace ninslash {
+inline constexpr char Version[]="v@PROJECT_VERSION@";
+inline constexpr wchar_t WindowTitle[]=L"Tee 3D - Ninslash  v@PROJECT_VERSION@";
+}

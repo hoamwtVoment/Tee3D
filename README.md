@@ -58,6 +58,14 @@
 - **Server** — [Hosting and certificate setup](docs/guide.md#hosting) · [Server settings](server/server.cfg.example) · [Room administration](docs/guide.md#administration-and-tuning)
 - **Development** — [C++20 build and tests](docs/guide.md#building-from-source) · [Networking](docs/guide.md#networking) · [Rendering benchmarks](docs/guide.md#rendering-benchmark)
 
+### Ninslash
+
+On Windows, choose **Settings → Switch to Ninslash mode**. Confirming ends the current session. Use **Switch to classic Tee3D** in Settings to return. Start with `tee3d.exe --classic` to bypass the saved mode. If the optional assets fail to load, the client returns to classic. This switch does not disable the Ninja weapon.
+
+The modes share your name, audio, camera and sensitivity settings, but remember different server addresses. Ninslash has a separate wardrobe, backpack (I), armory (F9), seeded arenas and bots. Its menus are primarily in Chinese.
+
+For multiplayer, run `./tee3d-ninslash-server --port 21454` from the Linux bundle and enter that port in the Windows Ninslash client. The default port is 21451, so choose a different one if the classic server is running. The protocols are not interchangeable. On first start the server creates its own identity in `./ninslash/`. Save the RCON password shown once in an interactive terminal. Compare the full SHA-256 fingerprint with the host before accepting a new room. To reuse an existing Ninslash identity, pass `--state-dir PATH` pointing to its directory.
+
 ## Community and credits
 
 [Report a bug](https://github.com/hoamwtVoment/Tee3D/issues) · [Pull requests](https://github.com/hoamwtVoment/Tee3D/pulls) · **QQ group** 698247601 · **Author QQ** 3592165443
@@ -70,8 +78,6 @@
 | ffs ([CometOnOrbit](https://github.com/CometOnOrbit) / [ST-Chara](https://github.com/ST-Chara)) | Shared Tee3D with the Teeworlds community and contributed the [Ninslash prototype, 3D menu, and seeded arenas](https://github.com/hoamwtVoment/Tee3D/pull/2) |
 
 **AI-assisted development:** GPT-6.3 Astra.
-
-**Ninslash** is proposed as an optional mode. The [PR #2](https://github.com/hoamwtVoment/Tee3D/pull/2) menu and weapons aren't in the main build.
 
 Thanks to the Teeworlds and [DDNet](https://ddnet.org/) communities. See the [sprite sources and credits](resources/README.md) and [sound credits](resources/audio/README.md).
 

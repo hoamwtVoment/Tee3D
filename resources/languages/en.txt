@@ -294,3 +294,5 @@ Tab  补全      F2  RCON      F1  关闭	Tab  Complete      F2  RCON      F1  C
 请与房主核对服务器窗口中的 SHA-256 指纹，一致后再信任。	Compare this SHA-256 fingerprint with the host's server window before trusting it.
 信任并连接	Trust and connect
 无法保存房间指纹，请检查配置目录	Could not save the room fingerprint. Check the settings directory.
+切换到 Ninslash 模式	Switch to Ninslash mode
+切换到 Tee3D 主线	Switch to Tee3D main game

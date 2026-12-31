@@ -60,6 +60,14 @@
 - **服务端** — [开服与证书配置](docs/guide.zh-CN.md#hosting) · [服务端配置](server/server.cfg.example) · [房间管理与物理调节](docs/guide.zh-CN.md#administration-and-tuning)
 - **开发** — [C++20 编译与测试](docs/guide.zh-CN.md#building-from-source) · [联机协议](docs/guide.zh-CN.md#networking) · [渲染性能对照](docs/guide.zh-CN.md#rendering-benchmark)
 
+### Ninslash
+
+Windows 客户端在「设置 → 切换到 Ninslash 模式」中确认后会结束当前对局。要返回，请在设置中选择「切换到 Tee3D 主线」。也可用 `tee3d.exe --classic` 忽略上次选择。可选资源加载失败时自动返回主线。模式切换不改变主线 Ninja 武器规则。
+
+两种模式共用玩家名、音量、镜头和灵敏度设置，分别记住服务器地址。Ninslash 有独立的换装、背包（I）、武器库（F9）、种子地图和机器人，菜单目前以中文为主。
+
+联机需要独立的 Linux 服务端，与主线协议不通用。在 Linux 合包目录运行 `./tee3d-ninslash-server --port 21454`，Windows 的 Ninslash 客户端连接同一端口。默认端口为 21451，同时开主线服时请另选端口。首次运行会在 `./ninslash/` 生成独立凭据，请保存交互终端仅显示一次的 RCON 密码。第一次连接时请与房主核对完整的 SHA-256 指纹。要沿用旧 Ninslash 服的凭据，请用 `--state-dir 路径` 指向原目录。
+
 ## 社区与鸣谢
 
 [反馈问题](https://github.com/hoamwtVoment/Tee3D/issues) · [参与贡献](https://github.com/hoamwtVoment/Tee3D/pulls) · **QQ 交流群** 698247601 · **作者 QQ** 3592165443
@@ -72,8 +80,6 @@
 | ffs（[CometOnOrbit](https://github.com/CometOnOrbit) / [ST-Chara](https://github.com/ST-Chara)） | 在 Teeworlds 社区推广 Tee3D，贡献 [Ninslash 原型、3D 开始菜单和种子地图](https://github.com/hoamwtVoment/Tee3D/pull/2) |
 
 **AI 辅助开发**：GPT-6.3 Astra。
-
-**Ninslash** 拟作为可选模式。[PR #2](https://github.com/hoamwtVoment/Tee3D/pull/2) 中的菜单和武器目前不包含在主线构建中。
 
 感谢 Teeworlds 和 [DDNet](https://ddnet.org/) 社区。游戏素材的来源和署名见[贴图说明](resources/README.md)与[音效说明](resources/audio/README.md)。
 

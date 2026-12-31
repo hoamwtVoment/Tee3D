@@ -10,9 +10,10 @@ class ServerAddress {
 public:
     static constexpr unsigned DefaultPort=21451;
     static std::optional<ServerAddress> Parse(std::string_view text);
-    static ServerAddress Load();
+    enum class History { Classic, Ninslash };
+    static ServerAddress Load(History history=History::Classic);
     static std::string Master();
-    void Save() const;
+    void Save(History history=History::Classic) const;
     std::string TrustedPin() const;
     bool CanRememberPin() const;
     bool RememberPin(std::string_view digest) const;

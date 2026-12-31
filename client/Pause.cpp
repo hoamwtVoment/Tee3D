@@ -348,6 +348,12 @@ class PauseMenu {
     void Settings()
     {
         Panel(67,427,"设置");
+#ifdef _WIN32
+        if(Button({34,68,268,29},i18n::Text("切换到 Ninslash 模式"),false,true,19)) {
+            app.switchMode=true;
+            return;
+        }
+#endif
         if(Button({817,68,244,29},i18n::IsEnglish() ? "简体中文" : "English",false,true,20)) {
             i18n::English(!i18n::IsEnglish());
             app.SaveSettings();

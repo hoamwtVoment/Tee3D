@@ -19,6 +19,7 @@
 namespace tee {
 
 struct App : Simulation {
+    bool switchMode{};
     NativeWindow hwnd{};
     Renderer r;
     Input input;

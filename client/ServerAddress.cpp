@@ -62,11 +62,11 @@ std::optional<ServerAddress> ServerAddress::Parse(std::string_view text)
     return result;
 }
 
-ServerAddress ServerAddress::Load()
+ServerAddress ServerAddress::Load(History history)
 {
     const auto dir=UserDir();
     if(dir.empty()) return {};
-    return Parse(ReadValue(dir/L"server.txt")).value_or(ServerAddress{});
+    return Parse(ReadValue(dir/(history==History::Classic ? "server.txt" : "ninslash-server.txt"))).value_or(ServerAddress{});
 }
 
 std::string ServerAddress::Master()
@@ -81,13 +81,13 @@ std::string ServerAddress::Master()
     return target;
 }
 
-void ServerAddress::Save() const
+void ServerAddress::Save(History history) const
 {
     const auto dir=UserDir();
     if(dir.empty()) return;
     std::error_code ec;
     fs::create_directories(dir,ec);
-    if(!ec) std::ofstream(dir/L"server.txt")<<Text()<<'\n';
+    if(!ec) std::ofstream(dir/(history==History::Classic ? "server.txt" : "ninslash-server.txt"))<<Text()<<'\n';
 }
 
 bool ServerAddress::CanRememberPin() const

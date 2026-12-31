@@ -1,0 +1,5 @@
+#pragma once
+#include <string_view>
+namespace ninslash {
+inline constexpr std::wstring_view UiCharacters = L"@UI_TEXT@";
+}
